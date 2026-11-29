@@ -5,7 +5,11 @@
 @classId = 1
 @registrationId = 1
 
-### Student: request a course, not a class (choose an actual published course)
+### Student: check conflicts against their own active timetable
+GET {{base}}/api/student/courses/{{courseId}}/classes
+Authorization: Bearer {{studentToken}}
+
+### Student: request a course (409 when all open classes with seats overlap)
 POST {{base}}/api/student/course-registrations
 Authorization: Bearer {{studentToken}}
 Content-Type: application/json

@@ -43,16 +43,28 @@ public static class ClassCalendar
             .FirstOrDefault(s => s.Date > today || (s.Date == today && s.Slot.EndTime > time));
     }
 
-    // Hai lớp có trùng giờ học không: cùng thứ, giờ chồng nhau và khoảng ngày của hai lớp chồng nhau
+    // Lịch tuần chỉ trùng nếu có ngày học chung trong khoảng giao nhau.
     public static bool Overlaps(DateOnly aStart, DateOnly aEnd, IEnumerable<Slot> aSlots,
-        DateOnly bStart, DateOnly bEnd, IEnumerable<Slot> bSlots, out Slot? clash)
+        DateOnly bStart, DateOnly bEnd, IEnumerable<Slot> bSlots, out Slot? clash, DateTime? from = null)
     {
         clash = null;
-        if (aStart > bEnd || bStart > aEnd) return false;
+        var start = aStart > bStart ? aStart : bStart;
+        var end = aEnd < bEnd ? aEnd : bEnd;
+        var fromDay = from.HasValue ? DateOnly.FromDateTime(from.Value) : start;
+        if (fromDay > start) start = fromDay;
+        if (start > end) return false;
+
+        var startDay = AppTime.DayNo(start);
         foreach (var a in aSlots)
             foreach (var b in bSlots)
                 if (a.DayOfWeek == b.DayOfWeek && a.StartTime < b.EndTime && b.StartTime < a.EndTime)
                 {
+                    var daysUntilClass = (a.DayOfWeek - startDay + 7) % 7;
+                    var overlapEnd = a.EndTime < b.EndTime ? a.EndTime : b.EndTime;
+                    if (daysUntilClass == 0 && start == fromDay && from.HasValue
+                        && overlapEnd <= TimeOnly.FromDateTime(from.Value))
+                        daysUntilClass += 7;
+                    if (daysUntilClass > end.DayNumber - start.DayNumber) continue;
                     clash = b;
                     return true;
                 }

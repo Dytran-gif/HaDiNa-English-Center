@@ -161,8 +161,7 @@ public class CoursesController : StudentControllerBase
         });
     }
 
-    // GET api/student/courses/{courseId}/classes - các lớp còn mở của khóa để học viên chọn lớp đăng ký.
-    // Mỗi lớp kèm sĩ số, học phí, và lý do không đăng ký được (đầy / trùng lịch / đang học khóa này).
+    // Các lớp của khóa và tình trạng xếp lớp theo lịch học hiện tại của học viên.
     [HttpGet("{courseId:int}/classes")]
     public async Task<IActionResult> GetClasses(int courseId)
     {

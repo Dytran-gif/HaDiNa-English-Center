@@ -9,7 +9,7 @@ namespace EnglishCenter.Api.Controllers.StudentPortal;
 
 [Route("api/student/course-registrations")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class CourseRegistrationsController(AppDbContext db) : StudentControllerBase(db)
+public class CourseRegistrationsController(AppDbContext db, EnrollmentService enrollments) : StudentControllerBase(db)
 {
     [HttpGet]
     public async Task<IActionResult> List() => Ok(await CourseRegistrationQueries.Project(Db.CourseRegistrations.AsNoTracking()
@@ -30,6 +30,15 @@ public class CourseRegistrationsController(AppDbContext db) : StudentControllerB
         if (await Db.Enrollments.AnyAsync(e => e.StudentId == StudentId && e.Class.CourseId == request.CourseId
             && (e.Status == "Active" || e.Status == "OnHold") && e.Class.EndDate >= AppTime.Today))
             return Error(409, "Bạn đã được xếp lớp đang học hoặc bảo lưu trong khóa này");
+
+        var today = AppTime.Today;
+        var classIds = await Db.Classes.Where(c => c.CourseId == request.CourseId && c.EndDate >= today)
+            .OrderBy(c => c.StartDate).ThenBy(c => c.Id).Select(c => c.Id).ToListAsync();
+        var checks = await enrollments.CheckAsync(StudentId, classIds);
+        var openClasses = checks.Values.Where(c => !c.IsFull && !c.IsFinished).ToList();
+        if (openClasses.Count > 0 && openClasses.All(c => c.Conflict != null))
+            return Error(409, $"Tất cả lớp còn chỗ của khóa này đều trùng lịch. Trùng với {openClasses[0].Conflict}. Vui lòng chọn khóa khác hoặc liên hệ trung tâm.");
+
         var registration = new CourseRegistration { StudentId = StudentId, CourseId = request.CourseId, CreatedAt = AppTime.Now };
         Db.CourseRegistrations.Add(registration);
         await Db.SaveChangesAsync();
