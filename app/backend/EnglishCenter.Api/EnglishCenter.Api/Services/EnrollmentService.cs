@@ -84,11 +84,13 @@ public class EnrollmentService
             c.Slots.Select(s => new ClassCalendar.Slot(s.DayOfWeek, s.StartTime, s.EndTime)).ToList()))
         .ToList();
 
-    // Kiểm tra nhiều lớp cùng lúc cho một học viên (trang chọn lớp)
+    // Kiểm tra nhiều lớp cùng lúc cho một học viên.
     public async Task<Dictionary<int, ClassAvailability>> CheckAsync(int studentId, IEnumerable<int> classIds)
     {
         var ids = classIds.Distinct().ToList();
-        var today = AppTime.Today;
+        if (ids.Count == 0) return new Dictionary<int, ClassAvailability>();
+        var now = AppTime.Now;
+        var today = DateOnly.FromDateTime(now);
         var targets = await LoadClassesAsync(_db.Classes.Where(c => ids.Contains(c.Id)));
         var counts = await _db.Enrollments.AsNoTracking()
             .Where(e => ids.Contains(e.ClassId) && e.Status == "Active")
@@ -105,7 +107,7 @@ public class EnrollmentService
             var same = mine.FirstOrDefault(m => m.CourseId == t.CourseId && m.Id != t.Id);
             string? conflict = null;
             foreach (var m in mine.Where(m => m.Id != t.Id))
-                if (ClassCalendar.Overlaps(t.StartDate, t.EndDate, t.Slots, m.StartDate, m.EndDate, m.Slots, out var clash))
+                if (ClassCalendar.Overlaps(t.StartDate, t.EndDate, t.Slots, m.StartDate, m.EndDate, m.Slots, out var clash, now))
                 {
                     conflict = $"{m.CourseName} ({m.Name}) {ClassCalendar.DayNameVi(clash!.DayOfWeek)} " +
                                $"{clash.StartTime:HH\\:mm}-{clash.EndTime:HH\\:mm}";

@@ -1,5 +1,11 @@
 # Nhật ký bàn giao
 
+## [2026-11-29] Cảnh báo trùng lịch khi học viên đăng ký khóa học
+
+- Hộp đăng ký Student hiển thị lớp, thứ và giờ trùng. Còn lớp phù hợp thì vẫn cho gửi. Khi tất cả lớp còn chỗ trùng, API trả 409 trước khi tạo yêu cầu.
+- Dùng ghi danh Active và lịch thực tế còn lại theo giờ Việt Nam. Admin vẫn kiểm tra lại khi xếp lớp. Xem `docs/api/COURSE-REGISTRATIONS.md`.
+- Build FE/BE đạt. Đã kiểm tra 7 ca API và 4 thao tác Chrome trên dữ liệu local, không phát sinh bản ghi. Không cần migration.
+
 ## [2026-11-27] Xóa yêu cầu tư vấn sau khi xử lý
 
 - Admin → Yêu cầu tư vấn có nút Xóa đỏ và xác nhận tên người gửi; thành công cập nhật danh sách/tổng số. Lỗi giữ dialog để thử lại.

@@ -714,7 +714,7 @@ export function useStudentQuery<T>(path: string | null) {
   const [loading, setLoading] = useState(path !== null);
   const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
-    if (!path || !/^(course-registrations|enrollments|dashboard|tuition|schedule)([/?]|$)/.test(path)) return;
+    if (!path || !/^(course-registrations|courses\/\d+\/classes|enrollments|dashboard|tuition|schedule)([/?]|$)/.test(path)) return;
     const refresh = () => setReloadKey(v => v + 1);
     const storage = (e: StorageEvent) => { if (e.key === "ecw_courses_revision") refresh(); };
     window.addEventListener("focus", refresh); window.addEventListener("courses-changed", refresh); window.addEventListener("storage", storage);
@@ -753,7 +753,7 @@ export interface StudentClassOption {
   reason?: string | null;
 }
 
-// GET api/student/courses/{courseId}/classes - lớp còn mở của khóa (để chọn lớp khi đăng ký)
+// GET api/student/courses/{courseId}/classes - kiểm tra lịch các lớp trước khi đăng ký khóa.
 export const useStudentCourseClasses = (courseId: string | null) =>
   useStudentQuery<StudentClassOption[]>(courseId ? `courses/${courseId}/classes` : null);
 

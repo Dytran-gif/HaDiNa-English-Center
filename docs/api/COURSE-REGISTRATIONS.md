@@ -5,7 +5,7 @@
 ## Quy trình
 
 1. Website hiển thị nhiều lớp của cùng khóa, mỗi lớp có lịch/giáo viên/sĩ số riêng; không còn nút đăng ký từng lớp. Các cột khai giảng, giáo viên và còn chỗ căn cùng hàng. Đội ngũ giảng dạy liệt kê tất cả hồ sơ public liên quan thay vì người đầu tiên.
-2. Trong cổng Student, học viên có thể xác nhận gửi yêu cầu khóa học. Nút đăng ký ngoài website hiện dùng form tư vấn riêng, theo cập nhật phía trên.
+2. Trong cổng Student, hộp đăng ký kiểm tra lịch lớp còn chỗ và hiển thị tên lớp, thứ, giờ bị trùng với lịch đang/sắp học. Học viên vẫn có thể gửi nếu còn lớp phù hợp. Khi mọi lớp còn chỗ đều trùng, Student được hướng dẫn chọn khóa khác hoặc liên hệ trung tâm.
 3. Yêu cầu Pending hiện trong Khóa của tôi — Chờ xếp lớp. Chưa tạo Enrollment, không chiếm chỗ, chưa tạo phiếu thu. Học phí tại bước này là tham khảo, giá/ưu đãi được chốt theo BE khi Admin ghi danh.
 4. Admin vào Đào tạo → Đăng ký khóa học, chọn Xếp lớp. Chỉ liệt kê các lớp còn chỗ thuộc đúng khóa, kèm tên giáo viên. Không có lớp thì Admin tạo lớp rồi quay lại xử lý.
 5. API kiểm tra đúng khóa, sĩ số, lịch trùng và học viên hợp lệ. Tạo Enrollment và đổi Pending → Assigned cùng transaction; Student thấy lớp/giáo viên/lịch/học phí trong Khóa của tôi. Chọn nhóm Sắp học được mặc định đúng sau khi dữ liệu tải về.
@@ -17,7 +17,8 @@ Một khóa có nhiều lớp và mỗi lớp có giáo viên riêng. Admin vẫ
 | Vai trò | API | Hành vi |
 |---|---|---|
 | Student | GET `/api/student/course-registrations` | Chỉ danh sách của chính mình, gồm Pending/Assigned/Cancelled |
-| Student | POST `/api/student/course-registrations` `{ courseId }` | Tạo Pending trả201; yêu cầu Pending trùng trả200 cùng ID, không tạo thêm dòng |
+| Student | GET `/api/student/courses/{courseId}/classes` | Danh sách lớp chưa kết thúc, có `isFull` và `conflict` dựa trên ghi danh Active của học viên hiện tại |
+| Student | POST `/api/student/course-registrations` `{ courseId }` | Tạo Pending trả201, yêu cầu Pending đã có trả200 cùng ID. Trả409 kèm chi tiết nếu tất cả các lớp còn chỗ đều trùng lịch. |
 | Student | DELETE `/api/student/course-registrations/{id}` | Hủy Pending của mình, trả204; yêu cầu người khác404, đã xử lý409 |
 | Admin | GET `/api/admin/course-registrations?status=Pending&page=1&pageSize=10` | Phân trang theo Pending/Assigned/Cancelled; ẩn hồ sơ học viên đã xóa |
 | Admin | POST `/api/admin/course-registrations/{id}/assign` `{ classId }` | Xếp lớp, trả200 với enrollmentId; sai khóa400, lớp không tồn tại404, hết chỗ/trùng lịch/đã xử lý409 |
@@ -26,6 +27,8 @@ Một khóa có nhiều lớp và mỗi lớp có giáo viên riêng. Admin vẫ
 GET enrollments/điểm danh/học phí vẫn dùng Enrollment đã xếp lớp, không trộn với yêu cầu chờ. Hủy ghi danh tương lai theo luật cũ vẫn được hỗ trợ và đổi request Assigned tương ứng sang Cancelled. Xóa học viên hủy các Pending trong cùng transaction, giữ các lịch sử còn lại.
 
 API list không cache. Các màn hình liên quan làm mới sau mutation, khi focus hoặc nhận storage event giữa các tab. Không có websocket/polling giữa các thiết bị.
+
+Khi khóa chưa có lớp còn chỗ, học viên vẫn có thể gửi yêu cầu để chờ trung tâm mở lớp. Hệ thống tính trùng dựa trên buổi thực tế còn lại theo lịch tuần, dùng giờ Việt Nam. Khi Admin xếp lớp, máy chủ kiểm tra lại lớp được chọn.
 
 ## DB và an toàn
 
