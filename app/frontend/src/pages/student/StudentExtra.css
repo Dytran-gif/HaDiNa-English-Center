@@ -225,7 +225,7 @@
 .sx-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .sx-table th, .sx-table td { padding: 10px; border-bottom: 1px solid #f1f5f9; text-align: left; vertical-align: top; }
 .sx-table th { font-size: 12px; color: #6b7280; font-weight: 700; }
-.sx-table td.is-money { text-align: right; white-space: nowrap; }
+.sx-table th.is-money, .sx-table td.is-money { text-align: right; white-space: nowrap; }
 .sx-bank { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
 .sx-qr { width: 96px; height: 96px; border-radius: 12px; background: repeating-linear-gradient(45deg, #1e3a8a 0 6px, #ffffff 6px 12px); opacity: 0.85; }
 .sx-field { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13px; font-weight: 700; color: #374151; }

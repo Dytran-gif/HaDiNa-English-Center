@@ -99,4 +99,15 @@ public class TuitionController : StudentControllerBase
         if (!result.Success) return Error(result.StatusCode, result.Message);
         return StatusCode(201, new { message = result.Message, id = result.PaymentId });
     }
+
+    // POST api/student/tuition/transfer-requests/batch { items: [{ enrollmentId, amount }], transferRef?, note? }
+    // Một lần chuyển khoản cho nhiều lớp: tất cả cùng thành công hoặc không khoản nào được ghi.
+    [HttpPost("transfer-requests/batch")]
+    public async Task<IActionResult> RequestTransferBatch(TransferBatchRequestDto req)
+    {
+        var items = req.Items.Select(i => (i.EnrollmentId, i.Amount)).ToList();
+        var result = await _payments.RequestTransfersAsync(UserId, StudentId, items, req.TransferRef, req.Note);
+        if (!result.Success) return Error(result.StatusCode, result.Message);
+        return StatusCode(201, new { message = result.Message });
+    }
 }
