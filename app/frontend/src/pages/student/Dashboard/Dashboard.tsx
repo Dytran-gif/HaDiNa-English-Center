@@ -4,7 +4,8 @@ import "./Dashboard.css";
 import { useStudentDashboard, useStudentTuition } from "../../../services/student/useStudentApi";
 import PresentLessonFE from "./Components/PresentLesson";
 import CourseFE from "./Components/Course";
-import QuickActionFE from "./Components/QuickAction";
+import { Link } from "react-router-dom";
+import { PortalIcon, PortalQuickActions, type PortalIconName } from "../../../components/layout/PortalLayout";
 import SessionDetail from "../Components/Session/SessionDetail";
 import { useLang } from "../../../i18n/LanguageContext";
 
@@ -30,19 +31,37 @@ export default function StudentDashboard() {
     const totalSessions = (data?.courses ?? []).reduce((sum, c) => sum + (c.classTotalSessions ?? c.totalSessions), 0);
     const unpaidTotal = (tuition ?? []).filter(i => i.enrollmentStatus !== "Dropped").reduce((sum, i) => sum + (i.remainingAmount ?? 0), 0);
 
-    const kpis = [
-        { icon: "fa-solid fa-book-open", tone: "blue", label: t("dash.kpiCourses"), value: String(data?.courses.length ?? 0) },
-        { icon: "fa-solid fa-layer-group", tone: "violet", label: t("dash.kpiSessions"), value: String(totalSessions) },
+    // Thẻ KPI cùng kiểu Admin; giá trị dạng chữ (ngày, tiền) dùng cỡ chữ nhỏ hơn để không tràn
+    const kpis: { icon: PortalIconName; to: string; label: string; value: string; text?: boolean; hint?: string }[] = [
+        { icon: "book", to: "/student/courses", label: t("dash.kpiCourses"), value: String(data?.courses.length ?? 0) },
+        { icon: "classes", to: "/student/courses", label: t("dash.kpiSessions"), value: String(totalSessions) },
         {
-            icon: "fa-solid fa-calendar-day", tone: "green", label: t("dash.kpiNext"),
+            icon: "clock", to: "/student/schedule", label: t("dash.kpiNext"), text: true,
             value: nextLesson?.nextDate ? date(nextLesson.nextDate) : t("dash.noUpcoming"),
             hint: nextLesson?.startTime ? `${nextLesson.startTime.slice(0, 5)} - ${nextLesson.endTime?.slice(0, 5) ?? ""}` : undefined
         },
-        { icon: "fa-solid fa-wallet", tone: "amber", label: t("dash.kpiUnpaid"), value: money(unpaidTotal) }
+        { icon: "payments", to: "/student/tuition", label: t("dash.kpiUnpaid"), value: money(unpaidTotal), text: true }
     ];
 
     return (
-        <div className="container dash">
+        <div className="container dash portal-overview">
+            <PortalQuickActions title={t("quick.title")} actions={[
+                { label: t("quick.viewSchedule"), to: "/student/schedule", icon: "clock", primary: true },
+                { label: t("quick.checkCourses"), to: "/student/courses", icon: "book" },
+                { label: t("nav.tuition"), to: "/student/tuition", icon: "payments" },
+            ]} />
+
+            <div className="admin-kpi-grid" aria-label={t("page.dashboard")}>
+                {kpis.map((k) => (
+                    <Link key={k.label} className="admin-kpi-card" to={k.to}>
+                        <span className="admin-kpi-icon"><PortalIcon name={k.icon} /></span>
+                        <strong className={`admin-kpi-value${k.text ? " portal-kpi-value--text" : ""}`}>{k.value}</strong>
+                        <span className="admin-kpi-label">{k.label}</span>
+                        {k.hint && <span className="portal-kpi-hint">{k.hint}</span>}
+                    </Link>
+                ))}
+            </div>
+
             <section className="dash-top">
                 <PresentLessonFE
                     lesson={nextLesson ? {
@@ -59,23 +78,6 @@ export default function StudentDashboard() {
                     } : undefined}
                     onOpen={nextLesson ? () => setOpenLesson(true) : undefined}
                 />
-
-                <QuickActionFE />
-            </section>
-
-            <section className="dash-kpis">
-                {kpis.map((k) => (
-                    <article key={k.label} className={`dash-kpi ${k.tone}`}>
-                        <span className="dash-kpi-icon">
-                            <i className={k.icon}></i>
-                        </span>
-                        <div className="dash-kpi-text">
-                            <span className="dash-kpi-label">{k.label}</span>
-                            <strong className="dash-kpi-value">{k.value}</strong>
-                            {k.hint && <em className="dash-kpi-hint">{k.hint}</em>}
-                        </div>
-                    </article>
-                ))}
             </section>
 
             <section>

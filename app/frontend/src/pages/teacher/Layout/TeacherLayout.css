@@ -1,26 +1,2 @@
-.teacher-layout {
-    min-height: 100vh;
-    background-color: var(--paper-alt);
-}
-
-.teacher-main {
-    min-height: 100vh;
-    margin-left: 270px;
-    display: flex;
-    flex-direction: column;
-}
-
-.teacher-content {
-    flex: 1;
-    padding: 32px;
-    box-sizing: border-box;
-}
-
-@media (max-width: 900px) {
-    .teacher-main { margin-left: 230px; }
-}
-
-@media (max-width: 768px) {
-    .teacher-main { margin-left: 0; }
-    .teacher-content { padding: 20px 16px; }
-}
+/* Khung trang Giáo viên dùng PortalLayout (CSS của Admin + components/layout/PortalLayout.css).
+   File này chỉ giữ phần riêng của Giáo viên nếu cần thêm sau. */
