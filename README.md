@@ -86,7 +86,7 @@ Tài khoản demo, mật khẩu `123456`: `admin@demo.com` · `teacher@demo.com`
 | Public | `src/pages/*.tsx` | `api/public` | `Controllers/Public/` | Done |
 | Admin | `src/pages/admin/` | `api/admin` | `Controllers/Admin/` | Hoàng |
 | Teacher | `src/pages/teacher/` | `api/teacher` | `Controllers/TeacherPortal/` | Duy |
-| Student | `src/pages/student/` | `api/student` | `Controllers/StudentPortal/` | Nam |
+| Student | `src/pages/student/` | `api/student` | `Controllers/Student/` | Nam |
 
 ---
 

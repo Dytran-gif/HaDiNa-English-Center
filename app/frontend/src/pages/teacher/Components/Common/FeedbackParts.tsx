@@ -5,6 +5,7 @@ import { errorMessage, useTeacherApi } from "../../../../services/teacher/teache
 import type { FeedbackItem } from "../../../../types/teacherApi";
 import { Empty, Notice } from "./Feedback";
 import { fmtDateTime } from "./format";
+import ConfirmDialog from "../../../admin/Components/Ui/ConfirmDialog";
 
 const MAX = 1000;
 
@@ -50,17 +51,24 @@ export function FeedbackList({ items, onChanged, showStudent = true, showClass =
 }) {
   const api = useTeacherApi();
   const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState<FeedbackItem | null>(null);   // hỏi xác nhận trong app trước khi xóa
 
-  async function remove(f: FeedbackItem) {
-    if (!window.confirm("Xóa nhận xét này? Học viên sẽ không còn thấy nữa.")) return;
-    try { await api.send("DELETE", `feedbacks/${f.id}`); onChanged(); }
-    catch (e) { setError(errorMessage(e)); }
+  function remove(f: FeedbackItem) { setError(""); setDeleting(f); }
+  async function confirmRemove() {
+    if (!deleting) return;
+    try { await api.send("DELETE", `feedbacks/${deleting.id}`); }
+    catch (e) { throw new Error(errorMessage(e)); }
+    onChanged();
   }
 
   if (items.length === 0) return <Empty>Chưa có nhận xét nào.</Empty>;
   return (
     <>
       <Notice message={error} tone="error" onClose={() => setError("")} />
+      <ConfirmDialog open={deleting !== null} title="Xóa nhận xét?" confirmLabel="Xóa nhận xét"
+        onClose={() => setDeleting(null)} onConfirm={confirmRemove}>
+        Xóa nhận xét này? Học viên sẽ không còn thấy nữa.
+      </ConfirmDialog>
       <ul className="t-list">
         {items.map(f => (
           <li key={f.id}>

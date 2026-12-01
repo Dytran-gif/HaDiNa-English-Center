@@ -68,13 +68,13 @@ Message viết **tiếng Việt, có dấu**, câu ngắn cho người dùng cu�
 ## Service
 
 - Đăng ký `builder.Services.AddScoped<XxxService>()` trong `Program.cs`.
-- Lỗi nghiệp vụ trả `ServiceResult.Fail(status, message)` (xem `SubmissionService.cs`). Controller map sang HTTP:
+- Lỗi nghiệp vụ trả `EnrollmentResult.Fail` / `PaymentResult.Fail(status, message)` (xem `EnrollmentService.cs`, `PaymentService.cs`). Controller map sang HTTP:
   ```csharp
-  var r = await _submissions.SubmitAsync(...);
+  var r = await _enrollments.EnrollAsync(studentId, classId);
   if (!r.Success) return Error(r.StatusCode, r.Message);
   ```
-- Hàm thuần (không DB) để `static` (vd `IeltsBands.Overall`, `SessionService.StatusOf`) cho dễ test.
-- Service dùng chung giữa các vùng: `SubmissionService` (Student nộp bài, Teacher chấm), `NotificationService`, `SessionService`, `EnrollmentService`, `StatsService`.
+- Hàm thuần (không DB) để `static` (vd `ClassCalendar.Overlaps`, `EnrollmentService.Quote`, `PaymentService.Balance`) cho dễ test.
+- Service dùng chung giữa các vùng: `EnrollmentService` (ghi danh + giới hạn đăng ký), `PaymentService` (học phí), `ScheduleService` (trùng lịch GV/phòng), `ClassCalendar` (lịch buổi học), `ClassLifecycle`/`StudentLifecycle` (khóa đồng thời), `FileStorageService`, `AssignmentFileStorage`, `TokenService`, `AppTime`.
 
 ## Entity & migration
 

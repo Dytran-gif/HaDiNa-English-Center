@@ -26,18 +26,24 @@ function ClassEditor({item,close,saved}:{item:ClassResponse|null;close:()=>void;
  const api=useAdminApi();const courses=useAdminQuery<PagedResponse<AdminRecord>>("courses?pageSize=100", true);const teachers=useAdminQuery<PagedResponse<AdminRecord>>("teachers?pageSize=100&status=Teaching", true);const rooms=useAdminQuery<AdminRecord[]>("rooms");
  const [form,setForm]=useState<ClassForm>(item?{name:item.name,courseId:item.courseId,teacherId:item.teacherId,startDate:item.startDate,endDate:item.endDate,maxStudents:item.maxStudents,schedules:item.schedules.map(s=>({...s,startTime:s.startTime.slice(0,5),endTime:s.endTime.slice(0,5)}))}:blank);
  const [busy,setBusy]=useState(false);const [error,setError]=useState("");
+ // Lịch mới trùng lịch học viên: hiện cảnh báo ngay trong form + nút "Vẫn lưu" (thay window.confirm)
+ const [clash,setClash]=useState<{message:string;body:object}|null>(null);
  const course=courses.data?.items.find(c=>c.id===form.courseId);
  function changeSchedule(index:number,key:keyof Schedule,value:string|number){setForm(v=>({...v,schedules:v.schedules.map((s,i)=>i===index?{...s,[key]:value}:s)}));}
- async function submit(e:FormEvent){e.preventDefault();if(busy)return;setError("");
+ async function forceSave(){if(!clash||busy||!item)return;setBusy(true);setError("");
+  try{await api.send("PUT",`classes/${item.id}`,{...clash.body,force:true});setClash(null);saved();close();}
+  catch(e){setError(e instanceof Error?e.message:"Không lưu được lớp.");}finally{setBusy(false);}
+ }
+ async function submit(e:FormEvent){e.preventDefault();if(busy)return;setError("");setClash(null);
   if(form.schedules.some(s=>s.startTime>=s.endTime)){setError("Giờ kết thúc phải sau giờ bắt đầu.");return;}
   // Đổi lịch làm trùng lịch học viên trong lớp: hỏi lại rồi gửi force = true
   const body={...form,endDate:form.endDate||null,schedules:form.schedules.map(s=>({dayOfWeek:s.dayOfWeek,startTime:s.startTime.length===5?s.startTime+":00":s.startTime,endTime:s.endTime.length===5?s.endTime+":00":s.endTime,roomId:s.roomId}))};
   setBusy(true);try{
    try{await api.send(item?"PUT":"POST",`classes${item?`/${item.id}`:""}`,body);}
-   catch(e){if(e instanceof Error&&e.message.startsWith("Lịch mới trùng lịch học")&&window.confirm(`${e.message}\n\nVẫn lưu lịch mới?`)){await api.send("PUT",`classes/${item!.id}`,{...body,force:true});}else throw e;}
+   catch(e){if(item&&e instanceof Error&&e.message.startsWith("Lịch mới trùng lịch học")){setClash({message:e.message,body});return;}throw e;}
    saved();close();}catch(e){setError(e instanceof Error?e.message:"Không lưu được lớp.");}finally{setBusy(false);}
  }
- return <Modal open busy={busy} title={item?"Sửa lớp học":"Tạo lớp học"} onClose={()=>{if(!busy)close();}}><form className="admin-api-stack" onSubmit={submit}><Feedback error={error||courses.error||teachers.error||rooms.error}/>
+ return <Modal open busy={busy} title={item?"Sửa lớp học":"Tạo lớp học"} onClose={()=>{if(!busy)close();}}><form className="admin-api-stack" onSubmit={submit}><Feedback error={error||courses.error||teachers.error||rooms.error}/>{clash&&<Notice tone="warning" title="Lịch mới trùng lịch học viên trong lớp" action={<Button variant="danger" loading={busy} onClick={()=>void forceSave()}>Vẫn lưu lịch mới</Button>}>{clash.message}</Notice>}
   <fieldset className="admin-api-fieldset admin-api-stack" disabled={busy}><InputField label="Tên lớp" required maxLength={150} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/>
   <SelectField label="Khóa học" required value={form.courseId||""} onChange={e=>setForm({...form,courseId:Number(e.target.value)})} options={[{value:"",label:"Chọn khóa"},...(courses.data?.items??[]).map(c=>({value:String(c.id),label:String(c.name)}))]}/>
   <SelectField label="Giáo viên" required value={form.teacherId||""} onChange={e=>setForm({...form,teacherId:Number(e.target.value)})} options={[{value:"",label:"Chọn giáo viên"},...(teachers.data?.items??[]).map(t=>({value:String(t.id),label:String(t.fullName)}))]}/>

@@ -4,6 +4,7 @@ using EnglishCenter.Api.Dtos.Common;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using EnglishCenter.Api.Entities;
 using Microsoft.Data.SqlClient;
@@ -23,6 +24,8 @@ public class AuthController : ControllerBase
         _tokens = tokens;
     }
 
+    // Giới hạn 10 lần/phút/IP (Program.cs, policy "auth") để chống dò mật khẩu
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest req)
     {
@@ -46,6 +49,7 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterStudentInput input, CancellationToken ct)
     {

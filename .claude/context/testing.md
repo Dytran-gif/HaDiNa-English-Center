@@ -28,6 +28,6 @@
 
 ## Khi thêm test tự động (plan 90, chưa bắt buộc)
 
-- BE: project `EnglishCenter.Api.Tests` (xUnit) trong `app/backend/EnglishCenter.Api/`, thêm vào `.slnx`. Ưu tiên test **hàm static thuần**: `IeltsBands.Overall`, `SessionService.StatusOf`, `SubmissionService.GradeQuiz`, `ScheduleService.ComputeEndDate`.
+- BE: project `EnglishCenter.Api.Tests` (xUnit) trong `app/backend/EnglishCenter.Api/`, thêm vào `.slnx`. Ưu tiên test **hàm static thuần**: `ClassCalendar.Overlaps` / `TotalSessions`, `EnrollmentService.Quote`, `PaymentService.Balance`, `Codes.Slugify`.
 - FE: cần thêm Vitest (là thư viện mới, phải bàn nhóm trước).
 - Có test rồi thì thêm `dotnet test` / `npm run test` vào `/validate` và hook Stop.

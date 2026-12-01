@@ -4,8 +4,25 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using EnglishCenter.Api.Data;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Claims; 
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// ---- Khóa ký JWT: KHÔNG để trong appsettings.json (file được commit) ----
+// Đặt bằng user-secrets (máy dev) hoặc biến môi trường Jwt__Key (máy chủ), tối thiểu 32 byte.
+// Máy dev chưa đặt thì tạo khóa ngẫu nhiên tạm thời (khởi động lại API thì phải đăng nhập lại).
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    if (!builder.Environment.IsDevelopment())
+        throw new InvalidOperationException("Thiếu Jwt:Key (>= 32 byte). Đặt biến môi trường Jwt__Key trước khi chạy.");
+    jwtKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+    builder.Configuration["Jwt:Key"] = jwtKey;   // TokenService đọc cùng khóa này
+    Console.WriteLine("[Cảnh báo] Chưa đặt Jwt:Key: dùng khóa tạm. Chạy: dotnet user-secrets set \"Jwt:Key\" \"<chuỗi ngẫu nhiên>\"");
+}
 builder.Services.AddDbContext<AppDbContext>(opt =>
     opt.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddScoped<TokenService>();
@@ -31,8 +48,7 @@ builder.Services
             ValidateIssuerSigningKey = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
         };
         opt.Events = new JwtBearerEvents
         {
@@ -62,6 +78,23 @@ builder.Services
 // Add services to the container.
 
 builder.Services.AddControllers();
+
+// ---- Chống dò mật khẩu: giới hạn số lần đăng nhập / đăng ký theo địa chỉ IP ----
+// 10 lần mỗi phút / IP; vượt thì trả 429 kèm thông báo, chờ hết phút rồi thử lại.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.OnRejected = async (ctx, ct) =>
+    {
+        if (ctx.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retry))
+            ctx.HttpContext.Response.Headers.RetryAfter = ((int)retry.TotalSeconds).ToString();
+        await ctx.HttpContext.Response.WriteAsJsonAsync(
+            new { message = "Bạn thử quá nhiều lần. Vui lòng đợi 1 phút rồi thử lại." }, ct);
+    };
+});
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -83,6 +116,7 @@ if (!app.Environment.IsDevelopment())
 // Phục vụ file upload (tài liệu, ảnh đề, audio) tại /uploads/...
 app.UseStaticFiles();
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
