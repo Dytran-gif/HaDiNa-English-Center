@@ -7,8 +7,10 @@ import { useEffect } from "react";
 import { useAdminQuery } from "../../../../services/admin/useAdminApi";
 import type { AdminProfile } from "../../Profile/profileTypes";
 import AdminAvatarControl from "../Ui/AdminAvatarControl";
+import useLogoutConfirm from "../../../../components/layout/useLogoutConfirm";
 export default function Header({ menuOpen, onOpenMenu }: { menuOpen: boolean; onOpenMenu: () => void }) {
-  const { pathname } = useLocation(); const { user, logout, updateProfile } = useAuth();
+  const { pathname } = useLocation(); const { user, updateProfile } = useAuth();
+  const { requestLogout, logoutDialog } = useLogoutConfirm();
   const profile = useAdminQuery<AdminProfile>("profile");
   useEffect(() => { if (profile.data) updateProfile(profile.data.userId, profile.data); }, [profile.data, updateProfile]);
   const navigate = useNavigate();
@@ -20,9 +22,10 @@ export default function Header({ menuOpen, onOpenMenu }: { menuOpen: boolean; on
       <Button className="admin-profile-trigger" variant="ghost" aria-label={`Xem thông tin tài khoản ${name}`} onClick={() => navigate("/admin/profile")}>
         <span className="admin-user-info"><strong title={name}>{name}</strong><span title={user?.email}>{user?.email ?? ""}</span></span>
       </Button>
-      <Button className="admin-header-logout" variant="ghost" icon="logout" onClick={logout}>Đăng xuất</Button>
+      <Button className="admin-header-logout" variant="ghost" icon="logout" onClick={requestLogout}>Đăng xuất</Button>
     </div>
   </header>
+  {logoutDialog}
 
   </>;
 }

@@ -20,7 +20,7 @@ const pageTitleKeys: Record<string, string> = {
 // Cùng khung với Admin (PortalLayout); nhãn theo ngôn ngữ đang chọn (VI/EN).
 function StudentShell() {
     const { pathname } = useLocation();
-    const { user, logout } = useAuth();
+    const { user } = useAuth();
     const { t, lang } = useLang();
     const { data: profile } = useStudentProfile();
     const vi = lang === "vi";
@@ -42,13 +42,6 @@ function StudentShell() {
 
     const name = profile?.fullName ?? user?.full_name ?? "";
 
-    // Xóa phiên rồi về trang chủ công khai. Dùng location.replace để guard của route
-    // /student không chen ngang điều hướng SPA (nếu không sẽ bị đẩy về /dang-nhap).
-    const handleLogout = () => {
-        logout();
-        window.location.replace("/");
-    };
-
     return (
         <PortalLayout
             className="student-layout"
@@ -69,11 +62,10 @@ function StudentShell() {
             }}
             headerExtra={<LanguageSwitch />}
             logoutLabel={t("nav.logout")}
-            onLogout={handleLogout}
-            logoutConfirm={{
+            logoutConfirmLabels={{
                 title: t("logout.confirmTitle"),
                 message: t("logout.confirmMsg"),
-                cancelLabel: t("logout.cancel"),
+                cancel: t("logout.cancel"),
             }}
         >
             <Outlet />

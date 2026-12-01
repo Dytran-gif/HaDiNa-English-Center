@@ -7,7 +7,6 @@
    ============================================================ */
 
 .portal-layout .portal-button-content { display: inline-flex; align-items: center; gap: var(--admin-space-2); }
-.portal-layout .portal-dialog-text { margin: 0; color: var(--admin-muted); font-size: var(--admin-font-sm); }
 
 /* ---- Nút: Button dùng chung (.btn) + nút riêng của Học viên (.sx-btn, .sp-btn) ---- */
 .portal-layout :is(.btn:not(.admin-button), .sx-btn, .sp-btn) {

@@ -29,7 +29,7 @@ const groups: PortalNavGroup[] = [
 
 function TeacherLayout() {
     const { pathname } = useLocation();
-    const { user, token, logout } = useAuth();
+    const { user, token } = useAuth();
     const { data: profile } = useTeacherQuery<TeacherProfile>(token ? "profile" : null);
 
     const page = findTeacherPageTitle(pathname) ?? { title: "Giáo viên", subtitle: "Trang giáo viên." };
@@ -53,7 +53,6 @@ function TeacherLayout() {
                 profileLabel: "Xem hồ sơ",
             }}
             logoutLabel="Đăng xuất"
-            onLogout={logout}
         >
             <Outlet />
         </PortalLayout>
