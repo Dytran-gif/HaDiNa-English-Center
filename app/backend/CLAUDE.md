@@ -22,8 +22,8 @@ Máy dùng LocalDB / SQL Express thì đổi trong `appsettings.Development.json
 | `Controllers/AuthController.cs` | `api/auth/login`, `api/auth/me` | Chung |
 | `Controllers/Admin/` | `api/admin/*`, `[Authorize(Roles="admin")]` | Admin |
 | `Controllers/TeacherPortal/` | `api/teacher/*`, kế thừa `TeacherControllerBase` (bản tối giản trên 14 bảng) | Teacher |
-| `Controllers/StudentPortal/` | `api/student/*`, **chưa có**: xem README trong thư mục | Student |
-| `Controllers/Public/` | `api/public/*`, **chưa có**: xem README trong thư mục | Public |
+| `Controllers/Student/` | `api/student/*`, kế thừa `StudentControllerBase` (namespace `...StudentPortal`) | Student |
+| `Controllers/Public/` | `api/public/*` (khóa học, giáo viên, đánh giá, tư vấn, thông tin trung tâm) | Public |
 | `Dtos/<Vùng>/` | Request/Response | theo vùng |
 | `Entities/` | Entity EF | dùng chung |
 | `Data/` | `AppDbContext` (partial theo vùng), Seeder | dùng chung |
@@ -39,6 +39,8 @@ dotnet build
 `dotnet build` báo khóa file (MSB3027) nghĩa là API đang chạy. Dừng `dotnet run` rồi build lại.
 
 ## Hiện trạng cần biết
-- Bảng Teacher riêng (ClassSessions, Submissions, Exams…) **đã bỏ** 14/11/2026. Mọi bảng khai báo trong `AppDbContext.cs` (+ `AppDbContext.Student.cs`), tổng 15 bảng (14 bảng chung + `Attendances`).
-- **Chưa có CORS**. `UseHttpsRedirection` và `UseAuthorization` đang gọi 2 lần (plan `01`).
+- Bảng Teacher riêng (ClassSessions, Submissions, Exams…) **đã bỏ** 14/11/2026. Bảng khai báo trong `AppDbContext.cs` và các file partial `AppDbContext.*.cs` (xem `.claude/context/data-model.md`).
+- **Chưa có CORS** (FE dev dùng Vite proxy). `UseHttpsRedirection` chỉ bật ngoài Development.
+- Khóa JWT: `dotnet user-secrets set "Jwt:Key" "<chuỗi ngẫu nhiên ≥ 32 ký tự>"` trong thư mục project (một lần mỗi máy). Ngoài Development thiếu khóa thì API không chạy.
+- Rate limit policy `"auth"` (10 lần/phút/IP) cho `api/auth/login` và `register`.
 - Chưa có project test (plan `90`).

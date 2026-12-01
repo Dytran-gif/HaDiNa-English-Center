@@ -12,8 +12,8 @@
 | GET | `/api/public/courses/{idOrSlug}` | Chi tiết + `upcomingClasses` (lớp `Upcoming` còn chỗ: tên, ngày khai giảng, lịch tuần, `seatsLeft`) + syllabus | ⬜ |
 | GET | `/api/public/teachers` | `[{ id, slug?, fullName, specialty, degree, avatarUrl, ratingAverage, ratingCount }]` (chỉ `Teaching`) | ⬜ |
 | GET | `/api/public/teachers/{idOrSlug}` | + lớp đang dạy, vài nhận xét đánh giá (ẩn tên học viên) | ⬜ |
-| GET | `/api/public/posts?page=1&pageSize=9` | Bài `Published`, mới nhất trước (phân trang) | ⬜ |
-| GET | `/api/public/posts/{idOrSlug}` | Chi tiết bài. 404 nếu chưa publish | ⬜ |
+| GET | `/api/public/posts` | Bài `Published` đã tới ngày đăng, mới nhất trước: `[{ id, slug, title, category, thumbnailUrl, publishedAt, content[] }]` | ✅ |
+| GET | `/api/public/posts/{slug}` | Chi tiết bài. 404 nếu là nháp / chưa tới ngày đăng / không có | ✅ |
 | POST | `/api/public/contact` | (tùy chọn) form tư vấn `{ fullName, phone, email?, courseId?, message }`. Cần bảng mới | ⬜ |
 
 **Cần chốt (plan 40):** FE đang dùng route theo **slug** (`/khoa-hoc/:slug`, `/giao-vien/:slug`, `/blog/:slug`), DB chưa có cột `Slug`.

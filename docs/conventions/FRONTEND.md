@@ -33,7 +33,7 @@ File này là "luật code"; tech stack đã chốt xem docs/conventions/TECH-ST
 - Không dùng Tailwind/Bootstrap (xem docs/conventions/TECH-STACK.md).
 
 ## Dữ liệu thật và minh họa
-- Data giả LUÔN ở src/data/*.ts, export qua src/data/index.ts.
+- Dữ liệu lấy từ API qua `src/services/*` (page không fetch trực tiếp). Data tĩnh còn lại (menu, tiêu đề trang) ở `src/data/<Vùng>Data/*.ts`; không thêm mock data mới.
 - Type của data đặt trong src/types/*.ts, export qua src/types/index.ts.
 - KHÔNG hardcode data rải rác trong page. KHÔNG dùng dữ liệu cũ ở docs/do-an/du-lieu-cu/ (app không dùng).
 

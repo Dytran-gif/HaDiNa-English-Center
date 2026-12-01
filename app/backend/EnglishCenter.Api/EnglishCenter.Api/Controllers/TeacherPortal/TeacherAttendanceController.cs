@@ -157,9 +157,10 @@ public class TeacherAttendanceController : TeacherControllerBase
 
         var ids = req.Items.Select(i => i.StudentId).ToList();
         var enrolled = await Db.Enrollments
-            .Where(e => e.ClassId == req.ClassId && ids.Contains(e.StudentId) && e.Student.DeletedAt == null)
+            // Chỉ học viên còn đang học (Active): người đã nghỉ (Dropped) / bảo lưu (OnHold) không điểm danh thêm
+            .Where(e => e.ClassId == req.ClassId && ids.Contains(e.StudentId) && e.Status == "Active" && e.Student.DeletedAt == null)
             .Select(e => e.StudentId).ToListAsync();
-        if (enrolled.Count != ids.Count) return Error(400, "Có học viên không thuộc lớp này");
+        if (enrolled.Count != ids.Count) return Error(400, "Có học viên không thuộc lớp này hoặc đã nghỉ / bảo lưu");
 
         var existing = await Db.Attendances
             .Where(a => a.ClassId == req.ClassId && a.Date == req.Date && ids.Contains(a.StudentId))

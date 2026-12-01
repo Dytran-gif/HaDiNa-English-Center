@@ -18,7 +18,7 @@ npm run build
 BẮT BUỘC: `npm run lint && npm run typecheck` phải XANH trước khi push.
 
 ## Dữ liệu
-- Admin có 7 trang API thật: Khóa/GV/HV/Lớp/Học phí/Phòng/Cài đặt. Dashboard KPI và Reports dùng API dashboard; Blog còn minh họa; Teacher/Student/Public vẫn có dữ liệu demo. JSON cũ ở docs/do-an/du-lieu-cu không dùng trực tiếp.
+- Admin có 7 trang API thật: Khóa/GV/HV/Lớp/Học phí/Phòng/Cài đặt. Dashboard KPI và Reports dùng API dashboard; Blog dùng API thật (`services/usePublicPosts.ts`, `pages/admin/Blog`); Teacher/Student/Public dùng API thật (đã xóa mock data Student 01/12/2026). JSON cũ ở docs/do-an/du-lieu-cu không dùng trực tiếp.
 - Backend thật: `../backend/` (ASP.NET Core). Hợp đồng API: `../../docs/api/`.
 - API qua src/services/apiClient.ts và services/admin/useAdminApi.ts; type Admin API tại types/adminApi.ts. Page không fetch trực tiếp.
 
@@ -33,12 +33,13 @@ const { user, logout } = useAuth();   // user.role = "student" | "teacher" | "ad
 
 ## Ai giữ phần nào
 Bảng đầy đủ ở `../../.claude/context/ownership.md`. Tóm tắt:
-- Hoàng: trang public (`src/pages/*.tsx`, `components/sections/`, `components/layout/`) + nền auth (`context/`, `ProtectedRoute.tsx`).
-- Nam: `src/pages/student/`, `src/data/StudentData/`, `src/types/StudentTypes/`.
+- Hoàng: trang public (`src/pages/*.tsx`, `components/sections/`, `components/layout/`) + nền auth (`context/`, `ProtectedRoute.tsx`) + Blog Admin & ảnh trang chủ (plan 21, `pages/admin/Blog/`).
+- Tên / mô tả / email dự phòng khi backend tắt: `src/data/siteConfig.ts` (phải khớp Cài đặt trung tâm trong DB).
+- Nam: `src/pages/student/`, `src/types/StudentTypes/`, `src/i18n/`.
 - Dytran-gif (Duy): `src/pages/admin/`, `src/pages/teacher/` + `src/data/AdminData/`, `src/data/TeacherData/`.
 
 ## FILE DÙNG CHUNG: sửa phải báo nhóm trước
-`src/routes.tsx` · `src/styles/tokens.css` · `src/components/ui/` · `src/context/` · `src/services/apiClient.ts` · `src/data/index.ts` · `src/types/index.ts` · `package.json`
+`src/routes.tsx` · `src/styles/tokens.css` · `src/components/ui/` · `src/context/` · `src/services/apiClient.ts` · `src/types/index.ts` · `package.json`
 (chỗ dễ đẻ component trùng và gây conflict nhất, vd 3 người tự làm 3 cái Sidebar)
 
 ## GIAO DIỆN PUBLIC: màu & animation (do Hoàng làm)

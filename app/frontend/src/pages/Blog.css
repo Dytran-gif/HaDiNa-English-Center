@@ -15,3 +15,19 @@
   gap: 24px;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
+/* Trạng thái tải / lỗi / rỗng của danh sách bài viết (dữ liệu từ API) */
+.blog-list__state {
+  margin: 32px 0;
+  padding: 28px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  text-align: center;
+  color: var(--muted);
+}
+
+.blog-list__state--error {
+  border-style: solid;
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}

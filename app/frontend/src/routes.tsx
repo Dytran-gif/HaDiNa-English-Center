@@ -1,57 +1,67 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import Home from "./pages/Home";
-import About from "./pages/About";
-import Courses from "./pages/Courses";
-import CourseDetail from "./pages/CourseDetail";
-import Teachers from "./pages/Teachers";
-import TeacherDetail from "./pages/TeacherDetail";
-import Blog from "./pages/Blog";
-import BlogDetail from "./pages/BlogDetail";
-import Contact from "./pages/Contact";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Profile from "./pages/Profile";
-import NotFound from "./pages/NotFound";
-import ProtectedRoute from "./components/ProtectedRoute";
-import StudentLayout from "./pages/student/Layout/StudentLayout";
-import StudentDashboard from "./pages/student/Dashboard/Dashboard";
-import StudentCourse from "./pages/student/Course/Course";
-import StudentSchedule from "./pages/student/Schedule/Schedule";
-import StudentTuition from "./pages/student/Tuition/Tuition";
-import StudentFeedback from "./pages/student/Feedback/Feedback";
-import StudentProfile from "./pages/student/Profile/Profile";
 
-import AdminLayout from "./pages/admin/Layout/AdminLayout";
-import AdminDashboard from "./pages/admin/Dashboard/Dashboard";
-import CoursesManagement from "./pages/admin/Courses/CoursesManagement";
-import BlogManagement from "./pages/admin/Blog/BlogManagement";
-import PaymentsManagement from "./pages/admin/Payments/PaymentsManagement";
-import ReviewsManagement from "./pages/admin/Reviews/ReviewsManagement";
-import Reports from "./pages/admin/Reports/Reports";
-import Consultations from "./pages/admin/Consultations/Consultations";
-import RoomsManagement from "./pages/admin/Rooms/RoomsManagement";
-import TeachersManagement from "./pages/admin/Teachers/TeachersManagement";
-import StudentsManagement from "./pages/admin/Students/StudentsManagement";
-import ClassesManagement from "./pages/admin/Classes/ClassesManagement";
-import CourseRegistrations from "./pages/admin/CourseRegistrations/CourseRegistrations";
-import ClassProfile from "./pages/admin/Classes/ClassProfile";
-import AdminProfile from "./pages/admin/Profile/Profile";
-import Settings from "./pages/admin/Settings/Settings";
-import AccountProfile from "./pages/admin/Components/Api/AccountProfile";
-import TeacherLayout from "./pages/teacher/Layout/TeacherLayout";
-import TeacherDashboard from "./pages/teacher/Dashboard/Dashboard";
-import TeacherClasses from "./pages/teacher/Classes/Classes";
-import TeacherSchedule from "./pages/teacher/Schedule/Schedule";
-import TeacherProfile from "./pages/teacher/Profile/Profile";
-import TeacherAssignments from "./pages/teacher/Assignments/Assignments";
-import TeacherClassDetail from "./pages/teacher/Classes/ClassDetail";
-import TeacherStudents from "./pages/teacher/Students/Students";
-import TeacherStudentDetail from "./pages/teacher/Students/StudentDetail";
-import TeacherFeedback from "./pages/teacher/Feedback/Feedback";
-import TeacherAttendance from "./pages/teacher/Attendance/Attendance";
+// Mỗi trang tách thành 1 file JS riêng, chỉ tải khi mở trang đó (trước đây 1 file ~600 KB tải hết từ đầu).
+// Trang chủ tải ngay để vào web nhanh nhất.
+import Home from "./pages/Home";
+const About = lazy(() => import("./pages/About"));
+const Courses = lazy(() => import("./pages/Courses"));
+const CourseDetail = lazy(() => import("./pages/CourseDetail"));
+const Teachers = lazy(() => import("./pages/Teachers"));
+const TeacherDetail = lazy(() => import("./pages/TeacherDetail"));
+const Blog = lazy(() => import("./pages/Blog"));
+const BlogDetail = lazy(() => import("./pages/BlogDetail"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const Profile = lazy(() => import("./pages/Profile"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+import ProtectedRoute from "./components/ProtectedRoute";
+const StudentLayout = lazy(() => import("./pages/student/Layout/StudentLayout"));
+const StudentDashboard = lazy(() => import("./pages/student/Dashboard/Dashboard"));
+const StudentCourse = lazy(() => import("./pages/student/Course/Course"));
+const StudentSchedule = lazy(() => import("./pages/student/Schedule/Schedule"));
+const StudentTuition = lazy(() => import("./pages/student/Tuition/Tuition"));
+const StudentFeedback = lazy(() => import("./pages/student/Feedback/Feedback"));
+const StudentProfile = lazy(() => import("./pages/student/Profile/Profile"));
+
+const AdminLayout = lazy(() => import("./pages/admin/Layout/AdminLayout"));
+const AdminDashboard = lazy(() => import("./pages/admin/Dashboard/Dashboard"));
+const CoursesManagement = lazy(() => import("./pages/admin/Courses/CoursesManagement"));
+const BlogManagement = lazy(() => import("./pages/admin/Blog/BlogManagement"));
+const PaymentsManagement = lazy(() => import("./pages/admin/Payments/PaymentsManagement"));
+const ReviewsManagement = lazy(() => import("./pages/admin/Reviews/ReviewsManagement"));
+const Reports = lazy(() => import("./pages/admin/Reports/Reports"));
+const Consultations = lazy(() => import("./pages/admin/Consultations/Consultations"));
+const RoomsManagement = lazy(() => import("./pages/admin/Rooms/RoomsManagement"));
+const TeachersManagement = lazy(() => import("./pages/admin/Teachers/TeachersManagement"));
+const StudentsManagement = lazy(() => import("./pages/admin/Students/StudentsManagement"));
+const ClassesManagement = lazy(() => import("./pages/admin/Classes/ClassesManagement"));
+const CourseRegistrations = lazy(() => import("./pages/admin/CourseRegistrations/CourseRegistrations"));
+const ClassProfile = lazy(() => import("./pages/admin/Classes/ClassProfile"));
+const AdminProfile = lazy(() => import("./pages/admin/Profile/Profile"));
+const Settings = lazy(() => import("./pages/admin/Settings/Settings"));
+const AccountProfile = lazy(() => import("./pages/admin/Components/Api/AccountProfile"));
+const TeacherLayout = lazy(() => import("./pages/teacher/Layout/TeacherLayout"));
+const TeacherDashboard = lazy(() => import("./pages/teacher/Dashboard/Dashboard"));
+const TeacherClasses = lazy(() => import("./pages/teacher/Classes/Classes"));
+const TeacherSchedule = lazy(() => import("./pages/teacher/Schedule/Schedule"));
+const TeacherProfile = lazy(() => import("./pages/teacher/Profile/Profile"));
+const TeacherAssignments = lazy(() => import("./pages/teacher/Assignments/Assignments"));
+const TeacherClassDetail = lazy(() => import("./pages/teacher/Classes/ClassDetail"));
+const TeacherStudents = lazy(() => import("./pages/teacher/Students/Students"));
+const TeacherStudentDetail = lazy(() => import("./pages/teacher/Students/StudentDetail"));
+const TeacherFeedback = lazy(() => import("./pages/teacher/Feedback/Feedback"));
+const TeacherAttendance = lazy(() => import("./pages/teacher/Attendance/Attendance"));
+
+// Hiện trong lúc tải file JS của trang (thường chỉ vài trăm ms)
+function RouteFallback() {
+    return <div role="status" style={{ minHeight: "60vh", display: "grid", placeItems: "center", color: "#64748b", fontSize: 14 }}>Đang tải…</div>;
+}
 
 export default function AppRoutes() {
     return (
+        <Suspense fallback={<RouteFallback />}>
         <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/ve-chung-toi" element={<About />} />
@@ -133,5 +143,6 @@ export default function AppRoutes() {
             </Route>
             <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
     );
 }

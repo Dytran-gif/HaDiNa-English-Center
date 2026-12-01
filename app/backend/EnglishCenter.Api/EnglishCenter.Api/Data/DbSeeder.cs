@@ -11,7 +11,7 @@ public static class DbSeeder
         if (await db.Users.AnyAsync()) return;
 
         // 1. Thông tin trung tâm (Id = 1)
-        db.CenterSettings.Add(new CenterSetting { Id = 1, Name = "English Center" });
+        db.CenterSettings.Add(new CenterSetting { Id = 1, Name = "HaDI English Center" });
 
         // 2. Tài khoản admin / teacher / student
         var admin = new User
@@ -38,7 +38,7 @@ public static class DbSeeder
         var teacher = new Teacher
         {
             User = teacherUser,
-            FullName = "Nguyen Van A",
+            FullName = "Nguyễn Văn An",
             Phone = "0900000001",
             Specialty = "IELTS",
             Status = "Teaching"
@@ -47,7 +47,7 @@ public static class DbSeeder
         {
             User = studentUser,
             Code = "HV0001",
-            FullName = "Tran Thi B",
+            FullName = "Phạm Văn Dũng",
             Phone = "0900000002",
             Status = "Studying"
         };

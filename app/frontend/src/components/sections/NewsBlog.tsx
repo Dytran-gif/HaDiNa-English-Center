@@ -5,7 +5,8 @@ import usePublicPosts from "../../services/usePublicPosts";
 import "./NewsBlog.css";
 
 export default function NewsBlog() {
-  const featured = usePublicPosts().slice(0, 3);
+  const featured = usePublicPosts().posts.slice(0, 3);
+  if (featured.length === 0) return null;   // chưa có bài đã đăng hoặc không tải được: ẩn khối Tin tức
 
   return (
     <section className="news-blog">

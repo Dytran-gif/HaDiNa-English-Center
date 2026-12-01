@@ -224,6 +224,9 @@ public partial class AppDbContext : DbContext
         b.Entity<Post>(e =>
         {
             e.Property(x => x.Title).HasMaxLength(250).IsRequired();
+            e.Property(x => x.Slug).HasMaxLength(200).IsRequired();
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.Property(x => x.Category).HasMaxLength(100);
             e.Property(x => x.ThumbnailUrl).HasMaxLength(500);
             e.Property(x => x.Status).HasMaxLength(20).IsRequired();
             e.Property(x => x.CreatedAt).HasDefaultValueSql("SYSUTCDATETIME()");

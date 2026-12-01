@@ -1,40 +1,40 @@
 # Mô hình dữ liệu (EF Core → SQL Server `EnglishCenterDb`)
 
-ERD gốc của đồ án: `docs/do-an/ERD-website-trung-tam-tieng-anh.mmd`. Code là nguồn sự thật, ERD nào lệch thì cập nhật ERD.
+ERD gốc của đồ án: `docs/do-an/ERD-website-trung-tam-tieng-anh.mmd`. **Code là nguồn sự thật**, ERD nào lệch thì cập nhật ERD.
+Cập nhật 01/12/2026 theo code thực tế (bản cũ mô tả `ClassSession`, `Submission`, `Exam`… đã bị bỏ từ 14/11/2026).
 
-## Nhóm bảng
+## Nhóm bảng (15 bảng nghiệp vụ, file trong `Entities/`)
 
-| Nhóm | Entity (file trong `Entities/`) | Ai ghi | Ai đọc |
+| Nhóm | Entity (bảng) | Ai ghi | Ai đọc |
 |---|---|---|---|
-| Tài khoản | `User`, `Teacher`, `Student` | Admin | tất cả |
+| Tài khoản | `User`, `Teacher`, `Student` | Admin (HV tự đăng ký qua `api/auth/register`) | tất cả |
 | Đào tạo | `Course`, `CourseClass` (bảng `Classes`), `ClassSchedule`, `Room` | Admin | Teacher, Student, Public |
-| Ghi danh & học phí | `Enrollment`, `Payment` | Admin | Student (học phí của mình) |
-| Nội dung trang | `Post`, `HomepageImage`, `CenterSetting` | Admin | Public |
-| Buổi học | `ClassSession`, `SyllabusLesson`, `SessionMaterial` | Teacher (sinh tự động bởi `SessionService.SyncAsync`) | Student |
-| Điểm danh | `Attendance` | Teacher | Student |
-| Bài tập | `Assignment`, `AssignmentStudent`, `AssignmentQuestion` | Teacher | Student |
-| Bài nộp | `Submission`, `SubmissionAnnotation`, `CommentTemplate` | **Student nộp** (`SubmissionService.SubmitAsync`), Teacher chấm | cả hai |
-| Kiểm tra & điểm | `Exam`, `ExamResult`, `GradeConfig` | Teacher | Student |
-| Đánh giá | `StudentReview`, `PromotionRecommendation` | Teacher | Student, Admin |
-| | `TeacherRating` | **Student** | Teacher, Admin |
-| Đơn từ | `TeacherRequest` (GV → Admin) | Teacher | Admin |
-| | `StudentRequest` (HV → GV) | **Student** | Teacher |
-| Lịch 1 kèm 1 | `TeacherAvailability`, `OneOnOneSession` | Teacher khai báo, Student đặt | cả hai |
-| Thông báo | `Notification`, `Announcement` | hệ thống (`NotificationService`), Teacher | người nhận |
+| Đăng ký khóa | `CourseRegistration` | **Student** gửi, Admin xếp lớp | Admin, Student |
+| Ghi danh & học phí | `Enrollment`, `Payment` | Admin; Student chỉ tạo `Payment` Pending (báo chuyển khoản) | Admin, Student (của mình) |
+| Điểm danh | `Attendance` | Teacher | Teacher, Student |
+| Bài tập & bài nộp | `AssignmentFile` (bảng `Assignments`) | Teacher giao (`FileType=Teacher`), Student nộp (`FileType=Student`) | cả hai |
+| Nhận xét | `StudentFeedback` (GV → HV) | Teacher | Student |
+| Đánh giá GV | `TeacherReview` (HV → GV) | **Student**, Admin duyệt (`IsPublished`) | Admin, Public |
+| Trang công khai | `PublicTeacherProfile`, `CenterSetting`, `ConsultationRequest` | Teacher/Admin; khách gửi tư vấn | Public, Admin |
+| Blog | `Post` (`Slug` duy nhất, `Category`) | Admin (`api/admin/posts`) | Public (`api/public/posts`, chỉ bài `Published`) |
+| Ảnh trang chủ (chưa có API) | `HomepageImage` | — (plan 21) | — |
 
-DbSet: nhóm Tài khoản/Đào tạo/Ghi danh/Nội dung nằm trong `Data/AppDbContext.cs`, phần còn lại trong `Data/AppDbContext.Teacher.cs`.
-Bảng mới của Student thì đặt trong `Data/AppDbContext.Student.cs`.
+**Buổi học không có bảng riêng**: buổi được tính từ lịch tuần (`ClassSchedule`) trong khoảng `StartDate`–`EndDate`
+bằng `Services/ClassCalendar.cs` (số buổi, buổi kế tiếp, trạng thái lớp, trùng lịch).
+
+DbSet chia partial theo vùng trong `Data/`: `AppDbContext.cs` (lõi), `.Student.cs` (`StudentFeedbacks`),
+`.Reviews.cs` (`TeacherReviews`), `.Public.cs` (`PublicTeacherProfiles`), `.Consultations.cs`, `.CourseRegistrations.cs`.
 
 ## Quan hệ chính
 
 ```
-User 1─1 Teacher 1─* CourseClass *─1 Course 1─* SyllabusLesson
+User 1─1 Teacher 1─* CourseClass *─1 Course
 User 1─1 Student 1─* Enrollment *─1 CourseClass 1─* ClassSchedule *─1 Room
-                     Enrollment 1─0..1 Payment
-CourseClass 1─* ClassSession 1─* Attendance *─1 Student
-                ClassSession 1─* SessionMaterial
-CourseClass 1─* Assignment 1─* Submission *─1 Student
-CourseClass 1─* Exam 1─* ExamResult *─1 Student
+                     Enrollment 1─* Payment            (nhiều đợt đóng / hoàn tiền)
+Student 1─* CourseRegistration *─1 Course   (Assigned thì có ClassId)
+CourseClass 1─* Attendance *─1 Student      (theo ngày: ClassId + StudentId + Date)
+Teacher 1─* AssignmentFile (Teacher) 1─* AssignmentFile (Student, AssignmentId = bài gốc)
+Teacher 1─0..1 PublicTeacherProfile
 ```
 
 ## Giá trị trạng thái (chuỗi)
@@ -45,23 +45,20 @@ CourseClass 1─* Exam 1─* ExamResult *─1 Student
 | `Student.Status` | `Studying` · `OnHold` · `Dropped` |
 | `Teacher.Status` | `Teaching` · `OnLeave` |
 | `Enrollment.Status` | `Active` · `OnHold` · `Dropped` |
-| `ClassSession.Status` (lưu) | `Scheduled` · `Cancelled`. Hiển thị `Upcoming/Ongoing/Done` là **tính ra** |
-| `ClassSession.Type` | `Regular` · `Makeup` |
-| `Attendance.Status` | `Present` · `Late` · `Absent` · `Excused` |
-| `Assignment.Type` / `Skill` | `Writing·Speaking·Quiz` / `Writing·Speaking·Reading·Listening` |
-| `Submission.Status` | `Submitted` · `Draft` · `Published` · `Returned` |
-| `Exam.Type` | `Periodic` · `Midterm` · `Final` |
-| `*Request.Status` | `Pending` · `Approved` · `Rejected` · `Cancelled` |
-| `StudentRequest.Type` | `Leave` · `Reschedule` · `OneOnOneBooking` · `OneOnOneCancel` |
-| `TeacherRequest.Type` | `Leave` · `Reschedule` · `AttendanceUnlock` |
+| `CourseRegistration.Status` | `Pending` · `Assigned` · `Cancelled` |
+| `Payment.Kind` / `Status` | `Payment` · `Refund` / `Pending` · `Confirmed` · `Rejected` · `Cancelled` |
 | `Payment.Method` | `Cash` · `Transfer` |
+| `Attendance.Status` | `Present` · `Late` · `Absent` · `Excused` |
+| `AssignmentFile.FileType` | `Teacher` (bài giao) · `Student` (bài nộp) |
+| Trạng thái lớp (tính ra, không lưu) | `Upcoming` · `Ongoing` · `Finished` (`ClassCalendar.Status`) |
 | `Post.Status` | `Draft` · `Published` |
 
-## Luật dữ liệu dùng chung (Student ↔ Teacher), trích `docs/api/TEACHER_API.md`
+## Luật dữ liệu quan trọng
 
-- Học viên chỉ thấy điểm bài nộp khi `Submission.Status = Published`.
-- Nộp bài **bắt buộc** gọi `SubmissionService.SubmitAsync(studentId, assignmentId, content, audioUrl, answers)`, không tự insert `Submission`.
-- Link "Tham gia ngay" = `ClassSession.MeetingUrl ?? CourseClass.MeetingUrl` (`SessionService.EffectiveMeetingUrl`).
-- % hoàn thành khóa = số buổi `IsTaught` / số bài syllabus.
-- Thông báo cho học viên: `Notification.RecipientUserId` = `Student.UserId` (không phải `Student.Id`).
-- Đặt 1 kèm 1: chỉ được chọn `TeacherAvailability` có `IsBooked = false`.
+- Học phí chỉ tính phiếu `Confirmed` (`Payment` cộng, `Refund` trừ). Học viên báo chuyển khoản tạo phiếu `Pending`;
+  Admin xác nhận mới thành phiếu thu (`ReceiptNo`). Xem `Services/PaymentService.cs`.
+- Ghi danh luôn qua `EnrollmentService.EnrollAsync`: lớp chưa kết thúc, còn chỗ, không trùng lịch, không học trùng khóa,
+  và giới hạn đăng ký (≤ 3 khóa đang mở, nợ ≤ 8.000.000đ). **Không insert `Enrollments` bằng SQL tay.**
+- Điểm danh chỉ cho ngày lớp có lịch, không phải ngày tương lai, chỉ học viên `Active` của lớp.
+- File bài tập và bài nộp (`AssignmentFile`) chỉ lưu 7 ngày: `AssignmentFileCleanupService.RetentionDays` tự dọn file quá hạn.
+- Thông báo chấm đỏ không có bảng riêng: tính từ các bảng trên (xem `docs/api/NOTIFICATIONS.md`).

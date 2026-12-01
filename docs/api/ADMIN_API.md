@@ -103,7 +103,7 @@ Theo yêu cầu ngày 2026-10-31, đã xóa GET /api/admin/teacher-requests và 
 
 | Nhóm | Plan |
 |---|---|
-| Blog `api/admin/posts`, ảnh trang chủ `api/admin/homepage-images` | [plans/21](../../plans/21-be-admin-blog-trang-chu.md) |
+| Ảnh trang chủ `api/admin/homepage-images` (Blog đã xong, xem mục Blog bên dưới) | [plans/21](../../plans/21-be-admin-blog-trang-chu.md) |
 | Dashboard còn lại (học viên mới/lớp sắp đầy); báo cáo mở rộng `api/admin/reports/*` | [plans/22](../../plans/22-be-admin-bao-cao.md) |
 
 ## 8. Học phí: `api/admin/payments` — đợt 1
@@ -152,7 +152,7 @@ Giá là giá hiện tại của khóa dành cho ghi danh mới; finalTuition = 
 
 ## FE Admin (2026-10-30)
 
-Các trang FE hiện gọi đúng API đã có: teachers, students, courses, classes, rooms, payments và settings. /admin/users chuyển hướng sang /admin/students. Email update và logo upload chưa được FE gửi vì BE chưa hỗ trợ. Dashboard KPI và Reports dùng API dashboard; Blog còn minh họa. Chi tiết route, chạy thử và giới hạn: [FE-ADMIN.md](../admin/FE-ADMIN.md).
+Các trang FE hiện gọi đúng API đã có: teachers, students, courses, classes, rooms, payments và settings. /admin/users chuyển hướng sang /admin/students. Email update và logo upload chưa được FE gửi vì BE chưa hỗ trợ. Dashboard KPI và Reports dùng API dashboard; Blog dùng `api/admin/posts`. Chi tiết route, chạy thử và giới hạn: [FE-ADMIN.md](../admin/FE-ADMIN.md).
 
 ## 9. Dashboard / nguồn số liệu Báo cáo — 2026-10-31
 
@@ -175,3 +175,20 @@ FE Dashboard và Reports gọi chung hai API này qua useAdminQuery; lỗi hiể
 
 ## Cập nhật 2026-11-25
 Xem [CAP-NHAT-2026-11-25.md](CAP-NHAT-2026-11-25.md) — mã lớp, học phí nhiều phiếu/xác nhận, đăng ký theo lớp, đánh giá GV. Các mục cũ mâu thuẫn với file đó coi như đã thay.
+
+## Blog (2026-12-01)
+
+| Method | URL | Mô tả |
+|---|---|---|
+| GET | `/api/admin/posts?search=&status=Draft\|Published&page=1&pageSize=10` | Danh sách `{ items, total, page, pageSize, totalPages }` |
+| GET | `/api/admin/posts/{id}` | Chi tiết |
+| GET | `/api/admin/posts/categories` | Danh mục đang dùng (gợi ý khi soạn) |
+| POST | `/api/admin/posts` | Tạo. Body `{ title, content: string[], status, category?, thumbnailUrl?, slug?, publishedAt? }` → 201 |
+| PUT | `/api/admin/posts/{id}` | Sửa (cùng body). Sửa tiêu đề **giữ nguyên slug** để link cũ không gãy |
+| DELETE | `/api/admin/posts/{id}` | Xóa |
+| POST | `/api/admin/posts/thumbnail` | multipart `file` (JPG/PNG/WebP ≤ 2 MB) → `{ url: "/uploads/posts/..." }` |
+
+- `slug` bỏ trống thì tạo từ tiêu đề (trùng thì thêm `-2`, `-3`…); slug tự đặt bị trùng → 409.
+- `Published` bắt buộc có nội dung; `PublishedAt` = ngày gửi (hoặc ngày đăng lần đầu). Về `Draft` thì xóa `PublishedAt` → ẩn khỏi trang công khai.
+- `thumbnailUrl` chỉ nhận `/uploads/posts/...` hoặc link http(s). Nội dung lưu dạng văn bản thuần (đoạn cách nhau 1 dòng trống), FE hiển thị không chạy HTML.
+- Migration `20261201164521_PostSlugCategory` thêm cột `Slug` (unique) và `Category`.

@@ -42,7 +42,7 @@ Có 3 vai trò: `admin` · `teacher` · `student`. Khách (chưa đăng nhập) 
 | FE component + file | `PascalCase.tsx`, CSS đi kèm cùng tên | `CourseCard.tsx` + `CourseCard.css` |
 | FE hàm/biến | `camelCase` | `getClassesByTeacher`, `isLoading` |
 | FE type/interface | `PascalCase` trong `src/types/` | `Assignment`, `UserRole` |
-| BE class/method/property | `PascalCase` | `SessionService.SyncAsync` |
+| BE class/method/property | `PascalCase` | `EnrollmentService.EnrollAsync` |
 | BE biến cục bộ/tham số | `camelCase`, field private `_camelCase` | `classId`, `_db` |
 | BE method async | hậu tố `Async` | `OwnsClassAsync` |
 | BE DTO | `<Thứ>Request` / `<Thứ>Response` | `RoomRequest`, `RoomResponse` |
@@ -55,7 +55,7 @@ Có 3 vai trò: `admin` · `teacher` · `student`. Khách (chưa đăng nhập) 
 ## Pattern cốt lõi (tóm tắt, chi tiết xem context)
 
 **Backend**
-- Controller chia theo **vùng vai trò**: `Controllers/Admin/`, `Controllers/TeacherPortal/`, `Controllers/StudentPortal/` (chưa có), `Controllers/Public/` (chưa có).
+- Controller chia theo **vùng vai trò**: `Controllers/Admin/`, `Controllers/TeacherPortal/`, `Controllers/Student/` (namespace `...StudentPortal`), `Controllers/Public/`.
 - Controller của portal kế thừa lớp base của vùng (vd `TeacherControllerBase`). Lớp base lấy hồ sơ từ JWT và **luôn lọc theo chủ sở hữu** (lớp mình dạy, bài của mình).
 - Lỗi trả về `{ "message": "..." }` với mã 400/401/403/404/409/423. Service trả `ServiceResult` / `EnrollmentResult`, **không throw** cho lỗi nghiệp vụ.
 - Ngày giờ dùng **giờ địa phương**: `DateOnly` / `TimeOnly` / `DateTime` không có `Z`. Lấy "bây giờ" qua `AppTime`, không gọi `DateTime.Now` rải rác.
@@ -65,7 +65,7 @@ Có 3 vai trò: `admin` · `teacher` · `student`. Khách (chưa đăng nhập) 
 - Trang theo vai trò nằm ở `src/pages/<role>/<Feature>/<Feature>.tsx`, khai báo route trong `src/routes.tsx`, bọc `<ProtectedRoute role="...">`.
 - Lấy user bằng `useAuth()`, không tạo context/auth mới.
 - Nền dùng src/styles/tokens.css; Admin dùng thêm token --admin-* scoped .admin-layout ở pages/admin/Components/Ui/AdminTokens.css. Không đổi token Public/Teacher/Student để sửa Admin. Không Tailwind/Bootstrap hoặc tự cài thư viện.
-- Admin nối API cho Khóa/GV/HV/Lớp/Học phí/Phòng/Cài đặt và Dashboard KPI/Reports; Đơn giáo viên đã gỡ, Blog còn minh họa. Gọi qua src/services, không fetch trong page. Design Admin scoped trong pages/admin/Components/Ui; xem docs/design/DESIGN-SYSTEM.md.
+- Admin nối API cho Khóa/GV/HV/Lớp/Học phí/Phòng/Cài đặt và Dashboard KPI/Reports; Đơn giáo viên đã gỡ. Blog dùng API thật (`api/admin/posts`, `api/public/posts`) từ 01/12/2026. Gọi qua src/services, không fetch trong page. Design Admin scoped trong pages/admin/Components/Ui; xem docs/design/DESIGN-SYSTEM.md.
 
 ---
 
@@ -126,7 +126,10 @@ Chạy cả bộ bằng `/validate` trước khi mở PR. Hook Stop tự chạy 
 - DB tự dựng khi chạy API ở Development (`Data/DatabaseBootstrapper.cs`), không cần `dotnet ef database update`. Bảng mới phải đi qua migration, không tạo tay trong SSMS.
 - 14/11/2026: bỏ toàn bộ bảng riêng của Teacher; cổng Giáo viên viết lại tối giản trên 14 bảng chung + bảng `Attendances` cho điểm danh (`docs/api/TEACHER_API.md`). Bài tập dùng chung bảng `Assignments` dạng file (`FileType` Teacher/Student) với module Student.
 - Lỗi validate DTO (`[Required]`, `[Range]`…) do `[ApiController]` trả dạng **ProblemDetails** `{ title, errors: { Field: [..] } }`, **không** phải `{ message }`. FE phải xử lý cả hai dạng.
-- `ClassSession.Status` trong DB chỉ có `Scheduled | Cancelled`. `Upcoming/Ongoing/Done` là trạng thái **tính ra** (`SessionService.StatusOf`), không lưu.
+- Không có bảng buổi học: buổi và trạng thái lớp `Upcoming/Ongoing/Finished` được **tính ra** từ lịch tuần (`Services/ClassCalendar.cs`), không lưu.
+- Khóa ký JWT **không** nằm trong `appsettings.json`: đặt bằng `dotnet user-secrets set "Jwt:Key" "<chuỗi ≥ 32 ký tự>"` (máy dev) hoặc biến môi trường `Jwt__Key` (máy chủ). Dev chưa đặt thì API dùng khóa tạm (khởi động lại phải đăng nhập lại).
+- Đăng nhập / đăng ký giới hạn 10 lần mỗi phút / IP (trả 429).
+- Không chạy SQL tay để thêm ghi danh / học phí: luôn đi qua API để giữ luật trùng lịch, sĩ số, giới hạn đăng ký. DB mẫu sạch: `tools/db/EnglishCenterDb.bak` (cập nhật 01/12/2026).
 - Backend chưa bật CORS cho request chéo origin. FE dev có Vite proxy /api và /uploads tới localhost:5220; production cần reverse proxy hoặc CORS phù hợp.
 - FE mặc định đăng nhập thật qua POST /api/auth/login, có lựa chọn demo khi chưa có DB. Token chỉ nằm trong session AuthContext.
 - Sáu lỗi typecheck cũ ở Student/import/export đã được sửa tối thiểu trong plan 23; lint còn một warning Fast Refresh ở AuthContext, không có lỗi.

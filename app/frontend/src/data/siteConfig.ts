@@ -3,12 +3,14 @@ export interface NavLink {
   to: string;
 }
 
-export const siteName = "Hadi IELTS";
-export const siteFullName = "Trung tâm Anh ngữ Hadi IELTS";
+// Giá trị DỰ PHÒNG khi chưa tải được Cài đặt trung tâm từ API (GET /api/public/center).
+// Phải khớp dữ liệu thật trong DB (Admin > Cài đặt chung) để web không đổi tên khi backend tắt.
+// Địa chỉ / số điện thoại KHÔNG có dự phòng: chỉ hiện khi API trả về (không bịa thông tin liên hệ).
+export const siteName = "HaDI English Center";
 export const siteTagline =
-  "Trung tâm Anh ngữ hàng đầu chuyên luyện thi IELTS, SAT và giảng dạy tiếng Anh cho mọi trình độ.";
+  "Trung tâm Anh ngữ chuyên luyện thi IELTS, TOEIC và tiếng Anh giao tiếp cho mọi trình độ.";
 export const siteAbout =
-  "Hadi IELTS là tổ chức giáo dục chuyên đào tạo luyện thi IELTS, SAT, và giảng dạy Tiếng Anh ở mọi trình độ. Hadi IELTS kết hợp các giải pháp công nghệ mới nhất cùng khả năng chuyên môn tối ưu nhằm đem lại chất lượng giảng dạy cao nhất.";
+  "HaDI English Center đào tạo luyện thi IELTS, TOEIC cùng tiếng Anh giao tiếp và công sở cho mọi trình độ. Trung tâm kết hợp công nghệ học tập mới với đội ngũ giáo viên giàu chuyên môn để mang lại chất lượng giảng dạy tốt nhất.";
 
 export const primaryNav: NavLink[] = [
   { label: "Trang chủ", to: "/" },
@@ -19,22 +21,9 @@ export const primaryNav: NavLink[] = [
   { label: "Liên hệ", to: "/lien-he" },
 ];
 
-export interface OfficeLocation {
-  city: string;
-  lines: string[];
-}
-
-// Contact details below are placeholders for this student project — not the
-// reference center's real hotline/email — kept in the same city/format style.
-export const offices = [
-  {
-    city: "Cơ sở chính",
-    lines: ["123 Đường ABC, Quận 1, TP. Hồ Chí Minh"],
-  },
-];
-
-export const contactEmail = "hi@hadiielts.vn";
-export const contactPhone = "1900 0000";
+// Email liên hệ: Cài đặt trung tâm chưa có trường email nên dùng giá trị cố định này
+// (địa chỉ mẫu của đồ án, cùng thương hiệu HaDI English Center).
+export const contactEmail = "lienhe@hadienglish.vn";
 
 export const footerPolicyNav: NavLink[] = [
   { label: "Chính sách bảo hành", to: "/lien-he" },

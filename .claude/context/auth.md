@@ -6,7 +6,8 @@
   - Sai email hoặc mật khẩu: 401 `{ message: "Email hoặc mật khẩu không đúng" }` (cùng một câu để không lộ email tồn tại).
   - Tài khoản khóa: 403.
 - `GET /api/auth/me` trả `{ email, role }` (cần token).
-- Token JWT HS256, cấu hình `Jwt:Key|Issuer|Audience|ExpireHours` trong `appsettings.json` (mặc định 8 giờ).
+- Token JWT HS256. `Jwt:Issuer|Audience|ExpireHours` trong `appsettings.json` (mặc định 8 giờ); **`Jwt:Key` đặt bằng user-secrets / biến môi trường `Jwt__Key`**, không commit.
+- Đăng nhập và đăng ký giới hạn 10 lần/phút/IP (rate limit policy `auth`), vượt trả 429 kèm `{ message }`.
 - Claims: `NameIdentifier` = `User.Id`, `Email`, `Role` (`admin|teacher|student`), `tokenVersion`.
 - **Thu hồi token**: mỗi request, `Program.cs` (`OnTokenValidated`) so `tokenVersion` với DB và kiểm tra `IsLocked`. Tăng `User.TokenVersion` = đăng xuất mọi nơi (đổi mật khẩu, logout, admin khóa tài khoản).
 - Phân quyền theo vai trò bằng `[Authorize(Roles = "admin")]`, hoặc qua lớp base của portal (`[Authorize(Roles = "teacher")]`).

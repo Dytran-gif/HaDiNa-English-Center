@@ -1,4 +1,5 @@
-﻿using EnglishCenter.Api.Data;
+using EnglishCenter.Api.Services;
+using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.Admin;
 using EnglishCenter.Api.Dtos.Common;
 using EnglishCenter.Api.Entities;
@@ -144,7 +145,7 @@ public class TeachersController : ControllerBase
         _db.PublicTeacherProfiles.Add(new PublicTeacherProfile
         {
             Teacher = teacher,
-            Slug = $"giao-vien-{Guid.NewGuid():N}",
+            Slug = await UniqueTeacherSlugAsync(teacher.FullName),
             FullName = teacher.FullName,
             Title = teacher.Degree ?? teacher.Specialty,
             Bio = "", CredentialsJson = "[]", IsPublished = true
@@ -246,5 +247,15 @@ public class TeachersController : ControllerBase
         await _db.SaveChangesAsync();
 
         return Ok(new { message = "Đã mở khóa tài khoản" });
+    }
+
+    // Slug trang giáo viên công khai dễ đọc: tên không dấu ("Trần Minh Khoa" -> "tran-minh-khoa"), trùng thì thêm -2, -3...
+    private async Task<string> UniqueTeacherSlugAsync(string fullName)
+    {
+        var baseSlug = Codes.Slugify(fullName);
+        if (baseSlug.Length == 0) baseSlug = "giao-vien";
+        var slug = baseSlug;
+        for (var i = 2; await _db.PublicTeacherProfiles.AnyAsync(p => p.Slug == slug); i++) slug = $"{baseSlug}-{i}";
+        return slug;
     }
 }

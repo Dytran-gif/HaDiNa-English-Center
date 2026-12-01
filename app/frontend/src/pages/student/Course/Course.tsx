@@ -16,6 +16,8 @@ import { useStudentQuery } from "../../../services/student/useStudentApi";
 import type { CourseRegistration } from "../../../types/courseRegistration";
 import CourseHistoryFE from "./Components/CourseHistory";
 import { useLang } from "../../../i18n/LanguageContext";
+import Dialog from "../../admin/Components/Ui/Dialog";
+import Button from "../../admin/Components/Ui/Button";
 
 import type { Course } from '../../../types/StudentTypes/MainTypes';
 
@@ -33,6 +35,18 @@ export default function StudentCourse() {
     const registrations = useStudentQuery<CourseRegistration[]>("course-registrations");
     const pending = (registrations.data ?? []).filter(r => r.status === "Pending");
     const [picking, setPicking] = useState<Course | null>(null);
+    // Hộp xác nhận trong app (thay window.confirm / window.alert của trình duyệt)
+    const [confirming, setConfirming] = useState<{ title: string; message: string; action: string; failMessage: string; run: () => Promise<void> } | null>(null);
+    const [confirmBusy, setConfirmBusy] = useState(false);
+    const [confirmError, setConfirmError] = useState("");
+    const askConfirm = (c: NonNullable<typeof confirming>) => { setConfirmError(""); setConfirming(c); };
+    async function runConfirmed() {
+        if (!confirming || confirmBusy) return;
+        setConfirmBusy(true); setConfirmError("");
+        try { await confirming.run(); setConfirming(null); }
+        catch (err) { setConfirmError(err instanceof Error ? err.message : confirming.failMessage); }
+        finally { setConfirmBusy(false); }
+    }
 
     // Tab lấy từ URL (?tab=browse) để trang Đăng ký public chuyển thẳng sang bước chọn khóa
     const tabParam = params.get('tab');
@@ -51,15 +65,11 @@ export default function StudentCourse() {
     }, [tab, lookup, courses, picking]);
 
     // Hủy đăng ký: chỉ lớp chưa khai giảng và chưa đóng tiền (BE kiểm tra lại)
-    const handleCancel = async (item: StudentEnrollmentItem) => {
-        if (!window.confirm(t("sx.confirmCancel", { code: item.className }))) return;
-        try {
-            await api.send("DELETE", `enrollments/${item.enrollmentId}`);
-            reloadEnrollments();
-        } catch (err) {
-            window.alert(err instanceof Error ? err.message : t("alerts.unregisterFailed"));
-        }
-    };
+    const handleCancel = async (item: StudentEnrollmentItem) => askConfirm({
+        title: t("sx.cancelTitle"), message: t("sx.confirmCancel", { code: item.className }),
+        action: t("sx.cancelBtn"), failMessage: t("alerts.unregisterFailed"),
+        run: async () => { await api.send("DELETE", `enrollments/${item.enrollmentId}`); reloadEnrollments(); },
+    });
 
     const tabs: { key: TabKey; label: string; icon: string; count: number }[] = [
         { key: 'registered', label: t("courses.tabMine"), icon: 'fa-book-bookmark', count: activeEnrollments.length + pending.length },
@@ -104,7 +114,11 @@ export default function StudentCourse() {
                 <div className="col-12">
                     <div className="course-panel" key={tab}>
                         {registrations.error && <p role="alert">{registrations.error} <button type="button" onClick={registrations.reload}>Thử lại</button></p>}
-                        {tab === 'registered' && pending.length > 0 && <section className="course-registration-pending"><h2>Khóa đã đăng ký — chờ xếp lớp</h2>{pending.map(row => <div className="course-registration-pending__row" key={row.id}><strong>{row.courseName}</strong><span>Trung tâm đang sắp xếp lớp và giáo viên.</span><button className="sx-btn" type="button" onClick={async () => { if (!window.confirm("Hủy yêu cầu đăng ký khóa học này?")) return; try { await api.send("DELETE", `course-registrations/${row.id}`); registrations.reload(); } catch (reason) { window.alert(reason instanceof Error ? reason.message : "Không hủy được yêu cầu."); } }}>Hủy yêu cầu</button></div>)}</section>}
+                        {tab === 'registered' && pending.length > 0 && <section className="course-registration-pending"><h2>Khóa đã đăng ký — chờ xếp lớp</h2>{pending.map(row => <div className="course-registration-pending__row" key={row.id}><strong>{row.courseName}</strong><span>Trung tâm đang sắp xếp lớp và giáo viên.</span><button className="sx-btn" type="button" onClick={() => askConfirm({
+                            title: t("sx.cancelRequestTitle"), message: t("sx.cancelRequestMsg", { name: row.courseName }),
+                            action: t("sx.cancelRequestBtn"), failMessage: t("sx.cancelRequestFailed"),
+                            run: async () => { await api.send("DELETE", `course-registrations/${row.id}`); registrations.reload(); },
+                        })}>{t("sx.cancelRequestBtn")}</button></div>)}</section>}
                         {tab === 'registered' && (activeEnrollments.length > 0 || pending.length === 0) && (
                             <MyCourses items={activeEnrollments} onCancel={handleCancel} onBrowse={() => setTab('browse')} />
                         )}
@@ -127,6 +141,20 @@ export default function StudentCourse() {
                     onDone={() => { registrations.reload(); reloadEnrollments(); }}
                 />
             )}
+
+            <Dialog
+                open={confirming !== null}
+                title={confirming?.title ?? ""}
+                busy={confirmBusy}
+                onClose={() => setConfirming(null)}
+                footer={<>
+                    <Button autoFocus disabled={confirmBusy} onClick={() => setConfirming(null)}>{t("sx.keep")}</Button>
+                    <Button variant="danger" loading={confirmBusy} onClick={() => void runConfirmed()}>{confirming?.action}</Button>
+                </>}
+            >
+                <p style={{ margin: 0 }}>{confirming?.message}</p>
+                {confirmError && <p className="sx-error" role="alert" style={{ margin: 0 }}>{confirmError}</p>}
+            </Dialog>
         </div>
     );
 }

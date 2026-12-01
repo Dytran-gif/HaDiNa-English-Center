@@ -31,7 +31,7 @@ export const whyDifferentItems: WhyDifferentItem[] = [
     title: "Khoá học trực tuyến bổ trợ chất lượng cao",
     bullets: [
       "Tất cả khoá học đều đi kèm Online Courses bổ trợ miễn phí 100%",
-      "Video bài giảng học thuật biên soạn bởi đội ngũ chuyên gia Hadi IELTS",
+      "Video bài giảng học thuật biên soạn bởi đội ngũ chuyên gia HaDI English Center",
       "Bổ trợ kiến thức, giúp học viên rèn luyện mọi lúc mọi nơi",
     ],
   },
@@ -48,6 +48,6 @@ export const whyDifferentItems: WhyDifferentItem[] = [
 export const heroUsps: string[] = [
   "Mô hình học tiên phong University Lecture",
   "Nâng band cấp tốc chỉ sau 90 giờ học",
-  "Chuyên đào tạo IELTS / SAT / Tiếng Anh Trẻ Em",
+  "Chuyên đào tạo IELTS / TOEIC / Tiếng Anh giao tiếp",
   "Cam kết chất lượng đầu ra",
 ];

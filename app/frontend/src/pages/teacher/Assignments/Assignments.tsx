@@ -8,6 +8,7 @@ import { errorMessage, query, useTeacherApi, useTeacherQuery } from "../../../se
 import type { AssignmentSubmissions, ClassOption, TeacherAssignment } from "../../../types/teacherApi";
 import { Empty, Notice, QueryState } from "../Components/Common/Feedback";
 import { fmtDateTime } from "../Components/Common/format";
+import ConfirmDialog from "../../admin/Components/Ui/ConfirmDialog";
 
 const ACCEPT = ".pdf,.doc,.docx";
 const MAX_MB = 15;
@@ -24,20 +25,28 @@ export default function Assignments() {
   const [notice, setNotice] = useState<NoticeState>({ text: "", tone: "ok" });
   const [showForm, setShowForm] = useState(false);
   const [viewing, setViewing] = useState<TeacherAssignment | null>(null);
+  const [deleting, setDeleting] = useState<TeacherAssignment | null>(null);   // hỏi xác nhận trong app trước khi xóa
 
   async function download(path: string, name: string) {
     try { await api.download(path, name); }
     catch (e) { setNotice({ text: errorMessage(e), tone: "error" }); }
   }
-  async function remove(a: TeacherAssignment) {
-    if (!window.confirm(`Xóa bài tập "${a.title}"?`)) return;
-    try { await api.send("DELETE", `assignments/${a.id}`); setNotice({ text: "Đã xóa bài tập", tone: "ok" }); reload(); }
-    catch (e) { setNotice({ text: errorMessage(e), tone: "error" }); }
+  function remove(a: TeacherAssignment) { setDeleting(a); }
+  // Lỗi (vd đã có bài nộp) hiện ngay trong hộp xác nhận nhờ ConfirmDialog
+  async function confirmRemove() {
+    if (!deleting) return;
+    try { await api.send("DELETE", `assignments/${deleting.id}`); }
+    catch (e) { throw new Error(errorMessage(e)); }
+    setNotice({ text: "Đã xóa bài tập", tone: "ok" }); reload();
   }
 
   return (
     <div className="t-page">
       <Notice message={notice.text} tone={notice.tone} onClose={() => setNotice({ text: "", tone: "ok" })} />
+      <ConfirmDialog open={deleting !== null} title="Xóa bài tập?" confirmLabel="Xóa bài tập"
+        onClose={() => setDeleting(null)} onConfirm={confirmRemove}>
+        Xóa bài tập "{deleting?.title}"? Học viên sẽ không còn thấy bài này.
+      </ConfirmDialog>
       <div className="t-row t-row--between">
         <select className="t-input" value={classFilter} aria-label="Lớp"
           onChange={e => setParams(e.target.value ? { class: e.target.value } : {})}>
