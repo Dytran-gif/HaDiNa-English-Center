@@ -16,7 +16,7 @@
 .site-header__logo {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  font-size: clamp(1.5rem, 2vw, 2.1rem);
   letter-spacing: 0.01em;
   color: var(--blue-dark);
   flex-shrink: 0;
@@ -25,6 +25,7 @@
 .site-header__nav {
   display: none;
   flex-grow: 1;
+  min-width: 0;
 }
 
 .site-header__nav > ul {
@@ -38,6 +39,7 @@
 }
 
 .site-header__nav a {
+  white-space: nowrap; /* "Về chúng tôi", "Liên hệ"... không bị xuống dòng */
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--ink);
@@ -292,7 +294,8 @@
   justify-content: center;
 }
 
-@media (min-width: 960px) {
+/* Menu ngang chỉ bật khi đủ chỗ cho logo + 6 mục + 2 nút; hẹp hơn thì dùng nút ☰ */
+@media (min-width: 1200px) {
   .site-header__nav,
   .site-header__actions {
     display: flex;
@@ -304,5 +307,28 @@
 
   .site-header__mobile {
     display: none;
+  }
+}
+
+/* Màn hình laptop (1200–1439px): thu khoảng cách để menu vừa một hàng */
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .site-header__bar {
+    gap: 20px;
+  }
+
+  .site-header__nav > ul {
+    gap: 16px;
+  }
+
+  .site-header__nav a {
+    font-size: 0.9rem;
+  }
+
+  .site-header__actions {
+    gap: 8px;
+  }
+
+  .site-header__actions .btn {
+    padding: 0.7em 1.1em;
   }
 }
