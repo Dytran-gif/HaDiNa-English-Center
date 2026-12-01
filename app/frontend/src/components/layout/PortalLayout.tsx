@@ -64,6 +64,9 @@ interface PortalLayoutProps {
   /** class riêng của vai trò (vd "teacher-layout") — CSS cũ của trang vẫn bám được */
   className?: string;
   brandSubtitle: string;
+  /** bấm logo thì về trang này (Dashboard của vai trò) */
+  homePath: string;
+  homeLabel: string;
   footerSubtitle: string;
   navLabel: string;
   groups: PortalNavGroup[];
@@ -81,14 +84,14 @@ interface PortalLayoutProps {
   children: ReactNode;
 }
 
-function PortalSidebar({ groups, navLabel, brandSubtitle, footerSubtitle, drawer = false, onNavigate }: Pick<PortalLayoutProps, "groups" | "navLabel" | "brandSubtitle" | "footerSubtitle"> & { drawer?: boolean; onNavigate?: () => void }) {
+function PortalSidebar({ groups, navLabel, brandSubtitle, homePath, homeLabel, footerSubtitle, drawer = false, onNavigate }: Pick<PortalLayoutProps, "groups" | "navLabel" | "brandSubtitle" | "homePath" | "homeLabel" | "footerSubtitle"> & { drawer?: boolean; onNavigate?: () => void }) {
   return (
     <aside className={`admin-sidebar ${drawer ? "admin-sidebar--drawer" : "admin-sidebar--desktop"}`}>
       {!drawer && (
-        <div className="admin-sidebar-brand">
+        <Link to={homePath} className="admin-sidebar-brand" aria-label={homeLabel}>
           <span className="admin-brand-mark" aria-hidden="true">H</span>
           <div><strong>HaDI</strong><p>{brandSubtitle}</p></div>
-        </div>
+        </Link>
       )}
       <nav className="admin-sidebar-menu" aria-label={navLabel}>
         {groups.map(group => (

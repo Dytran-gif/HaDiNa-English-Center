@@ -38,6 +38,8 @@ function TeacherLayout() {
         <PortalLayout
             className="teacher-layout"
             brandSubtitle="Cổng giáo viên"
+            homePath="/teacher/dashboard"
+            homeLabel="HaDI English Center: về Dashboard giáo viên"
             footerSubtitle="Không gian giảng dạy"
             navLabel="Điều hướng giáo viên"
             menuLabel="Mở menu giáo viên"
