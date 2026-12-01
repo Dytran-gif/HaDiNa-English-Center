@@ -61,3 +61,97 @@
         padding: 18px 16px;
     }
 }
+
+/* =========================================
+   Bảng học phí + thẻ chuyển khoản
+   Trước đây 2 khối chia đôi bằng auto-fit(300px, 1fr): bảng (cột tiền không xuống dòng)
+   rộng hơn nửa của nó nên tràn sang và bị thẻ chuyển khoản che mất cột
+   "Phải đóng" / "Còn nợ". Giờ bảng chiếm phần co giãn, thẻ có bề rộng cố định,
+   màn hẹp thì thẻ xuống dưới bảng; điện thoại thì mỗi lớp là một khối dọc.
+========================================= */
+.tuition-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    gap: 20px;
+    align-items: start;
+}
+
+.tuition-table-wrap {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.tuition-table td.tuition-remaining {
+    color: #b42318;
+    font-weight: 700;
+}
+
+/* Mã lớp + chip trạng thái được xuống dòng thay vì đẩy bảng rộng ra */
+.tuition-table .sx-code,
+.tuition-table .sx-chip {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.tuition-table .sx-chip {
+    margin-top: 4px;
+}
+
+.tuition-stats .sx-stat b {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 1320px) {
+    .tuition-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .tuition-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tuition-table thead {
+        display: none;
+    }
+
+    .tuition-table tr {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        column-gap: 8px;
+        padding: 12px 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .tuition-table td {
+        padding: 2px 0;
+        border-bottom: 0;
+    }
+
+    .tuition-table td:first-child {
+        grid-row: span 3;
+        padding-top: 4px;
+    }
+
+    .tuition-table td.is-money {
+        grid-column: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        white-space: normal;
+    }
+
+    .tuition-table td.is-money::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        color: #6b7280;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .tuition-table .tuition-amount {
+        text-align: right;
+    }
+}

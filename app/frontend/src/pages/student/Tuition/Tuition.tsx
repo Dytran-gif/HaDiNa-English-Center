@@ -57,7 +57,7 @@ export default function StudentTuition() {
             <div className="row g-3">
                 <div className="col-12">
                     <section className="sx-panel" style={{ display: "grid", gap: 16 }}>
-                        <div className="sx-stats" style={{ marginTop: 0 }}>
+                        <div className="sx-stats tuition-stats" style={{ marginTop: 0 }}>
                             <div className="sx-stat"><span>{t("sx.totalRemaining")}</span><b style={{ color: "#b42318" }}>{money(totalRemaining)}</b></div>
                             <div className="sx-stat"><span>{t("sx.totalPending")}</span><b style={{ color: "#a35b00" }}>{money(totalPending)}</b></div>
                             <div className="sx-stat"><span>{t("sx.classesOwing")}</span><b>{owing.length}</b></div>
@@ -66,9 +66,9 @@ export default function StudentTuition() {
                         {owing.length === 0 ? (
                             <div className="sx-empty">{t("sx.noDebt")}</div>
                         ) : (
-                            <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
-                                <div>
-                                    <table className="sx-table">
+                            <div className="tuition-layout">
+                                <div className="tuition-table-wrap">
+                                    <table className="sx-table tuition-table">
                                         <thead>
                                             <tr><th></th><th>{t("sx.className")}</th><th className="is-money">{t("sx.mustPay")}</th><th className="is-money">{t("sx.remainingCol")}</th></tr>
                                         </thead>
@@ -83,12 +83,16 @@ export default function StudentTuition() {
                                                         <span className={`sx-chip is-${i.paymentStatus.toLowerCase()}`}>{t(`sx.pay.${i.paymentStatus}`)}</span>
                                                         {i.pendingAmount > 0 && <span className="sx-chip is-pending" style={{ marginLeft: 6 }}>{t("sx.pendingShort", { amount: money(i.pendingAmount) })}</span>}
                                                     </td>
-                                                    <td className="is-money">
-                                                        {money(i.finalTuitionFee)}
-                                                        {i.discountAmount > 0 && <div className="sx-muted">{t("sx.discounted", { amount: money(i.discountAmount) })}</div>}
-                                                        {i.discountNote && <div className="sx-muted">{i.discountNote}</div>}
+                                                    <td className="is-money" data-label={t("sx.mustPay")}>
+                                                        <div className="tuition-amount">
+                                                            {money(i.finalTuitionFee)}
+                                                            {i.discountAmount > 0 && <div className="sx-muted">{t("sx.discounted", { amount: money(i.discountAmount) })}</div>}
+                                                            {i.discountNote && <div className="sx-muted">{i.discountNote}</div>}
+                                                        </div>
                                                     </td>
-                                                    <td className="is-money" style={{ color: "#b42318", fontWeight: 700 }}>{money(i.remainingAmount)}</td>
+                                                    <td className="is-money tuition-remaining" data-label={t("sx.remainingCol")}>
+                                                        <div className="tuition-amount">{money(i.remainingAmount)}</div>
+                                                    </td>
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -96,7 +100,7 @@ export default function StudentTuition() {
                                 </div>
 
                                 {selected && (
-                                    <div className="sx-card" style={{ borderTopColor: "#1e3a8a" }}>
+                                    <div className="sx-card tuition-transfer" style={{ borderTopColor: "#1e3a8a" }}>
                                         <h4>{t("sx.transferTitle")}</h4>
                                         <div className="sx-bank">
                                             <div className="sx-qr" aria-hidden="true" />
