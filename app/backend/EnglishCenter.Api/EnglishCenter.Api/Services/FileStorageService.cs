@@ -28,7 +28,7 @@ public class FileStorageService
 
     private static readonly HashSet<string> AllowedFolders = new(StringComparer.OrdinalIgnoreCase)
     {
-        "materials", "assignments", "feedback", "avatars", "submissions", "misc"
+        "materials", "assignments", "feedback", "avatars", "submissions", "posts", "misc"
     };
 
     private readonly IWebHostEnvironment _env;

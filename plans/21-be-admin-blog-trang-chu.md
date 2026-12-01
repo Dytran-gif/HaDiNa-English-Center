@@ -1,8 +1,8 @@
 # 21 — BE Admin: blog + ảnh trang chủ
 
-- **Loại:** backlog
+- **Loại:** backlog — **Blog: XONG 01/12/2026** (`api/admin/posts`, `api/public/posts`); còn ảnh trang chủ
 - **Vùng:** Admin
-- **Người làm:** ⟨cần điền⟩
+- **Người làm:** Hoàng
 - **Phụ thuộc:** —
 - **Độ khó:** Thấp
 

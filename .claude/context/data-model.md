@@ -16,7 +16,8 @@ Cập nhật 01/12/2026 theo code thực tế (bản cũ mô tả `ClassSession`
 | Nhận xét | `StudentFeedback` (GV → HV) | Teacher | Student |
 | Đánh giá GV | `TeacherReview` (HV → GV) | **Student**, Admin duyệt (`IsPublished`) | Admin, Public |
 | Trang công khai | `PublicTeacherProfile`, `CenterSetting`, `ConsultationRequest` | Teacher/Admin; khách gửi tư vấn | Public, Admin |
-| Nội dung (chưa có API) | `Post`, `HomepageImage` | — (dành cho plan 21) | — |
+| Blog | `Post` (`Slug` duy nhất, `Category`) | Admin (`api/admin/posts`) | Public (`api/public/posts`, chỉ bài `Published`) |
+| Ảnh trang chủ (chưa có API) | `HomepageImage` | — (plan 21) | — |
 
 **Buổi học không có bảng riêng**: buổi được tính từ lịch tuần (`ClassSchedule`) trong khoảng `StartDate`–`EndDate`
 bằng `Services/ClassCalendar.cs` (số buổi, buổi kế tiếp, trạng thái lớp, trùng lịch).

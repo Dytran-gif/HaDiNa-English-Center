@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useAuth } from "../../../context/AuthContext";
 
@@ -35,8 +35,6 @@ function AdminLayout() {
         desktop.addEventListener("change", closeOnDesktop);
         return () => desktop.removeEventListener("change", closeOnDesktop);
     }, []);
-    const { pathname } = useLocation();
-    const illustrative = ["/admin/blog"].includes(pathname);
     return (
         <div className="admin-layout">
             <ToastProvider>
@@ -48,8 +46,9 @@ function AdminLayout() {
             <div className="admin-main">
                 <Header menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} notificationBell={<NotificationBell counts={notifications.counts} total={notifications.total} texts={notificationTexts} />}/>
                 <main className="admin-content" id="admin-main-content" tabIndex={-1}>
-                    {(!token || illustrative) && <div className="admin-content-notice"><Notice tone="info" inlineAction={pathname === "/admin/blog"} action={!token ? <Button to="/dang-nhap" variant="secondary">Đăng nhập tài khoản thật</Button> : undefined}>
-                        {pathname === "/admin/blog" ? "Dữ liệu bài viết hiện chỉ lưu minh họa trên trình duyệt, chưa đồng bộ với máy chủ." : !token ? `Bạn đang xem chế độ demo.${illustrative ? " Dữ liệu trên trang này chỉ để minh họa." : ""} Đăng nhập bằng máy chủ để xem và lưu dữ liệu thật.` : "Dữ liệu trên trang này chỉ để minh họa, chưa kết nối với dữ liệu quản lý thật."}
+                    {/* Blog đã nối API (api/admin/posts): mọi trang Admin dùng dữ liệu thật, chỉ báo khi chưa đăng nhập */}
+                    {!token && <div className="admin-content-notice"><Notice tone="info" action={<Button to="/dang-nhap" variant="secondary">Đăng nhập tài khoản thật</Button>}>
+                        Bạn đang xem chế độ demo. Đăng nhập bằng máy chủ để xem và lưu dữ liệu thật.
                     </Notice></div>}
                     <Outlet />
                 </main>

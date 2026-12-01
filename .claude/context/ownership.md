@@ -10,6 +10,7 @@ Cập nhật bảng này khi phân công thay đổi. Tên lấy theo `app/front
 | Student | `src/pages/student/`, `src/types/StudentTypes/`, `src/i18n/` | `Controllers/Student/`, `Dtos/Student/`, `Dtos/StudentPortal/`, `Data/AppDbContext.Student.cs` | Nam |
 | Teacher | `src/pages/teacher/`, `src/data/TeacherData/` | `Controllers/TeacherPortal/`, `Dtos/TeacherPortal/` | Duy (Dytran-gif) |
 | Admin | `src/pages/admin/`, `src/data/AdminData/` | `Controllers/Admin/`, `Dtos/Admin/` | ⟨cần điền⟩ |
+| Blog + ảnh trang chủ (plan 21) | `src/pages/admin/Blog/`, `src/services/usePublicPosts.ts`, trang `Blog`/`BlogDetail` | `Controllers/Admin/PostsController.cs`, `Controllers/Public/PostsController.cs`, (sắp tới) `HomepageImagesController` | Hoàng |
 
 ## File DÙNG CHUNG: sửa thì báo nhóm trước, PR riêng càng tốt
 

@@ -24,7 +24,7 @@ export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);     // menu con mở bằng nút ▾ (cảm ứng / bàn phím)
   const [mobileSub, setMobileSub] = useState<string | null>(null);   // menu con đang mở trong menu mobile
-  const posts = usePublicPosts();
+  const { posts } = usePublicPosts();
   const { teachers } = usePublicTeachers();
   const { courses } = usePublicCourses();
   const submenus: Record<string, SubLink[]> = {

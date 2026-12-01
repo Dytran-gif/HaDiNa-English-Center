@@ -10,7 +10,7 @@ import "./Blog.css";
 
 export default function Blog() {
   const brand = useBrandName();
-  const blogPosts = usePublicPosts();
+  const { posts: blogPosts, loading, error } = usePublicPosts();
   const blogCategories = useMemo(
     () => Array.from(new Set(blogPosts.map((p) => p.category))),
     [blogPosts],
@@ -61,11 +61,19 @@ export default function Blog() {
           ))}
         </div>
 
-        <div className="blog-list__grid">
-          {filtered.map((post) => (
-            <BlogCard post={post} key={post.post_id} />
-          ))}
-        </div>
+        {loading && blogPosts.length === 0 ? (
+          <p className="blog-list__state" role="status">Đang tải bài viết…</p>
+        ) : error ? (
+          <p className="blog-list__state blog-list__state--error" role="alert">Chưa tải được bài viết. Vui lòng thử lại sau.</p>
+        ) : filtered.length === 0 ? (
+          <p className="blog-list__state">Chưa có bài viết nào.</p>
+        ) : (
+          <div className="blog-list__grid">
+            {filtered.map((post) => (
+              <BlogCard post={post} key={post.post_id} />
+            ))}
+          </div>
+        )}
 
         <MiniCta />
       </div>

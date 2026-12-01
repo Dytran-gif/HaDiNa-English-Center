@@ -16,9 +16,21 @@ const formatter = new Intl.DateTimeFormat("vi-VN", {
 
 export default function BlogDetail() {
   const { slug = "" } = useParams();
-  const blogPosts = usePublicPosts();
+  const { posts: blogPosts, loading, error } = usePublicPosts();
   const post = blogPosts.find(item => item.slug === slug);
 
+  // Chỉ báo "không tìm thấy" khi đã tải xong; đang tải / lỗi kết nối thì báo đúng tình trạng
+  if (!post && (loading || error)) {
+    return (
+      <PageShell>
+        <div className="container blog-detail">
+          <p className="blog-list__state" role={error ? "alert" : "status"}>
+            {error ? "Chưa tải được bài viết. Vui lòng thử lại sau." : "Đang tải bài viết…"}
+          </p>
+        </div>
+      </PageShell>
+    );
+  }
   if (!post) {
     return <NotFound />;
   }

@@ -54,3 +54,13 @@
   gap: 20px;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
+
+/* Trạng thái đang tải / lỗi khi mở thẳng link bài viết (dữ liệu từ API) */
+.blog-detail .blog-list__state {
+  margin: 32px 0;
+  padding: 28px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  text-align: center;
+  color: var(--muted);
+}
