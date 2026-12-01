@@ -1,0 +1,176 @@
+/* ============================================================
+   PORTAL (Giáo viên + Học viên) — đồng bộ giao diện với Admin.
+   Khung (sidebar/header/nút) dùng nguyên CSS của Admin; file này chỉ
+   "nắn" các class cũ của trang GV/HV về cùng kích thước, bo góc, màu
+   với Admin. Mọi rule đều nằm trong .portal-layout nên không ảnh hưởng
+   trang Public hay Admin.
+   ============================================================ */
+
+.portal-layout .portal-button-content { display: inline-flex; align-items: center; gap: var(--admin-space-2); }
+.portal-layout .portal-dialog-text { margin: 0; color: var(--admin-muted); font-size: var(--admin-font-sm); }
+
+/* ---- Nút: Button dùng chung (.btn) + nút riêng của Học viên (.sx-btn, .sp-btn) ---- */
+.portal-layout :is(.btn:not(.admin-button), .sx-btn, .sp-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--admin-space-2);
+  min-height: var(--admin-control-height);
+  padding: var(--admin-space-2) var(--admin-space-4);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-control);
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  font-family: var(--font-body);
+  font-size: var(--admin-font-sm);
+  font-weight: 600;
+  line-height: var(--admin-leading);
+  box-shadow: none;
+  transform: none;
+  transition: background var(--admin-motion), border-color var(--admin-motion);
+}
+.portal-layout :is(.btn:not(.admin-button), .sx-btn, .sp-btn):hover:not(:disabled) {
+  background: var(--admin-canvas);
+  border-color: var(--admin-muted);
+  box-shadow: none;
+  transform: none;
+  text-decoration: none;
+}
+.portal-layout :is(.btn--primary:not(.admin-button), .sx-btn.is-primary, .sp-btn.primary) {
+  background: var(--admin-primary);
+  border-color: var(--admin-primary);
+  color: var(--admin-surface);
+}
+.portal-layout :is(.btn--primary:not(.admin-button), .sx-btn.is-primary, .sp-btn.primary):hover:not(:disabled) {
+  background: var(--admin-primary-hover);
+  border-color: var(--admin-primary-hover);
+}
+.portal-layout .btn--ghost:not(.admin-button) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--admin-primary);
+}
+.portal-layout .btn--ghost:not(.admin-button):hover {
+  background: var(--admin-primary-soft);
+  border-color: transparent;
+  color: var(--admin-primary-ink);
+}
+.portal-layout .sx-btn.is-danger { color: var(--admin-danger); border-color: var(--admin-border); }
+.portal-layout .sx-btn.is-danger:hover:not(:disabled) { background: var(--admin-danger-soft); border-color: var(--admin-danger); }
+.portal-layout :is(.btn:not(.admin-button), .sx-btn, .sp-btn):disabled {
+  background: var(--admin-disabled-bg);
+  border-color: var(--admin-border);
+  color: var(--admin-disabled-text);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* ---- Thẻ: Card dùng chung + thẻ của Học viên ---- */
+.portal-layout .card {
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-panel);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-1);
+}
+.portal-layout .card--padded { padding: var(--admin-space-6); }
+.portal-layout .t-card-title {
+  margin: 0 0 var(--admin-space-4);
+  color: var(--admin-text);
+  font-family: var(--font-body);
+  font-size: var(--admin-font-section);
+  font-weight: 600;
+  line-height: var(--admin-leading);
+}
+
+/* Thẻ số liệu cũ của GV (.t-stat) -> giống thẻ KPI Admin */
+.portal-layout .t-stat {
+  padding: var(--admin-space-5);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-panel);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-1);
+}
+.portal-layout .t-stat__value { color: var(--admin-text); font-size: var(--admin-font-stat); font-weight: 700; line-height: 1.25; }
+.portal-layout .t-stat--warn .t-stat__value { color: var(--admin-danger); }
+.portal-layout .t-stat__label { color: var(--admin-muted); font-size: var(--admin-font-sm); }
+
+/* Tab, ô nhập, bảng của GV: cùng chiều cao / màu với Admin */
+.portal-layout .t-tab.active { color: var(--admin-primary-ink); border-bottom-color: var(--admin-primary); }
+.portal-layout .t-input { min-height: var(--admin-control-height); border-color: var(--admin-border); border-radius: var(--admin-radius-control); font-size: var(--admin-font-sm); }
+.portal-layout .t-input--sm { min-height: 36px; }
+.portal-layout .teacher-table th { color: var(--admin-muted); font-size: var(--admin-font-sm); border-bottom-color: var(--admin-border); }
+.portal-layout .teacher-table td { border-bottom-color: var(--admin-border); }
+
+/* ---- Bố cục trang Học viên: bỏ khung .container riêng, dùng lề của Admin ---- */
+.portal-layout .portal-content > .container {
+  max-width: none;
+  padding-inline: 0;
+}
+
+/* ---- Dashboard GV/HV: thẻ KPI dùng class Admin, thêm vài biến thể ---- */
+.portal-layout .portal-kpi-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.portal-layout .portal-kpi-card--warn .admin-kpi-value { color: var(--admin-danger); }
+.portal-layout .portal-kpi-card--warn .admin-kpi-icon { background: var(--admin-danger-soft); color: var(--admin-danger); }
+/* Giá trị dạng chữ (ngày, số tiền) nhỏ hơn số đếm để không tràn thẻ */
+.portal-layout .portal-kpi-value--text { font-size: var(--admin-font-lg); line-height: 1.6; overflow-wrap: anywhere; }
+.portal-layout .portal-kpi-hint { color: var(--admin-muted); font-size: var(--admin-font-xs); }
+
+.portal-layout .portal-overview { display: flex; flex-direction: column; }
+.portal-layout .portal-section-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--admin-space-6); align-items: start; }
+.portal-layout .portal-section-grid > .admin-section-card { height: auto; }
+
+@media (max-width: 74.999em) {
+  .portal-layout .portal-kpi-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portal-layout .portal-section-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 39.999em) {
+  .portal-layout .portal-kpi-grid--3 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Nút đổi ngôn ngữ VI/EN của Học viên, theo kích thước control Admin ---- */
+.portal-layout .lang-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 3px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-control);
+  background: var(--admin-canvas);
+  user-select: none;
+}
+.portal-layout .lang-switch-thumb {
+  position: absolute;
+  inset-block: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: calc(var(--admin-radius-control) - 3px);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-1);
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.portal-layout .lang-switch-thumb.vi { transform: translateX(100%); }
+.portal-layout .lang-option {
+  position: relative;
+  z-index: 1;
+  width: 40px;
+  height: 34px;
+  border: 0;
+  border-radius: calc(var(--admin-radius-control) - 3px);
+  background: transparent;
+  color: var(--admin-muted);
+  font-size: var(--admin-font-xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: color var(--admin-motion);
+}
+.portal-layout .lang-option.active { color: var(--admin-primary-ink); }
+.portal-layout .lang-option:hover:not(.active) { color: var(--admin-text); }
+
+/* Header hẹp (mobile): tên/email co lại và hiện "…" thay vì đè lên nút Đăng xuất */
+.portal-layout .admin-profile-trigger,
+.portal-layout .admin-profile-trigger > span,
+.portal-layout .admin-profile-trigger .admin-user-info { min-width: 0; overflow: hidden; }
+@media (max-width: 48em) {
+  .portal-layout .admin-header-logout { flex-shrink: 0; }
+}
