@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from "react-router-dom";
 
 import PortalLayout, { type PortalNavGroup } from "../../../components/layout/PortalLayout";
+import { viNotificationTexts } from "../../../components/layout/useNotifications";
 import { findTeacherPageTitle } from "../../../data/TeacherData/pageTitles";
 import { useAuth } from "../../../context/AuthContext";
 import { useTeacherQuery } from "../../../services/teacher/teacherApi";
@@ -26,6 +27,9 @@ const groups: PortalNavGroup[] = [
         { label: "Hồ sơ", path: "/teacher/profile", icon: "user" },
     ] },
 ];
+
+// Chấm đỏ: bài nộp mới của học viên (mục Bài tập)
+const notificationTexts = viNotificationTexts({ assignments: "Bài nộp mới (Bài tập)" });
 
 function TeacherLayout() {
     const { pathname } = useLocation();
@@ -55,6 +59,8 @@ function TeacherLayout() {
                 profileLabel: "Xem hồ sơ",
             }}
             logoutLabel="Đăng xuất"
+            notificationRole="teacher"
+            notificationTexts={notificationTexts}
         >
             <Outlet />
         </PortalLayout>

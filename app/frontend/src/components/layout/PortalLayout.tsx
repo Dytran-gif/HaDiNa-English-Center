@@ -9,6 +9,8 @@ import Dialog from "../../pages/admin/Components/Ui/Dialog";
 import AdminAvatar from "../../pages/admin/Components/Ui/AdminAvatar";
 import type { IconName } from "../../pages/admin/Components/Ui/types";
 import useLogoutConfirm, { type LogoutConfirmLabels } from "./useLogoutConfirm";
+import useNotifications, { type NotificationRole, type NotificationTexts } from "./useNotifications";
+import { NotificationBadge, NotificationBell, NotificationToasts } from "./Notifications";
 
 import "../../pages/admin/Components/Ui/AdminTokens.css";
 import "../../pages/admin/Components/Ui/AdminUi.css";
@@ -81,10 +83,13 @@ interface PortalLayoutProps {
   logoutLabel: string;
   /** chữ trong hộp thoại xác nhận đăng xuất (mặc định tiếng Việt) */
   logoutConfirmLabels?: Partial<LogoutConfirmLabels>;
+  /** chấm đỏ: vai trò để hỏi API + chữ hiển thị */
+  notificationRole: NotificationRole;
+  notificationTexts: NotificationTexts;
   children: ReactNode;
 }
 
-function PortalSidebar({ groups, navLabel, brandSubtitle, homePath, homeLabel, footerSubtitle, drawer = false, onNavigate }: Pick<PortalLayoutProps, "groups" | "navLabel" | "brandSubtitle" | "homePath" | "homeLabel" | "footerSubtitle"> & { drawer?: boolean; onNavigate?: () => void }) {
+function PortalSidebar({ groups, navLabel, brandSubtitle, homePath, homeLabel, footerSubtitle, drawer = false, onNavigate, countFor }: Pick<PortalLayoutProps, "groups" | "navLabel" | "brandSubtitle" | "homePath" | "homeLabel" | "footerSubtitle"> & { drawer?: boolean; onNavigate?: () => void; countFor: (path: string) => number }) {
   return (
     <aside className={`admin-sidebar ${drawer ? "admin-sidebar--drawer" : "admin-sidebar--desktop"}`}>
       {!drawer && (
@@ -101,6 +106,7 @@ function PortalSidebar({ groups, navLabel, brandSubtitle, homePath, homeLabel, f
               <NavLink key={item.path} to={item.path} onClick={onNavigate} className={({ isActive }) => `admin-sidebar-link${isActive ? " is-active" : ""}`}>
                 <PortalIcon name={item.icon} />
                 <span>{item.label}</span>
+                <NotificationBadge count={countFor(item.path)} />
               </NavLink>
             ))}
           </section>
@@ -112,7 +118,8 @@ function PortalSidebar({ groups, navLabel, brandSubtitle, homePath, homeLabel, f
 }
 
 export default function PortalLayout(props: PortalLayoutProps) {
-  const { className = "", title, subtitle, account, headerExtra, menuLabel, drawerTitle, logoutLabel, logoutConfirmLabels, children } = props;
+  const { className = "", title, subtitle, account, headerExtra, menuLabel, drawerTitle, logoutLabel, logoutConfirmLabels, notificationRole, notificationTexts, children } = props;
+  const notifications = useNotifications(notificationRole);
   const [menuOpen, setMenuOpen] = useState(false);
   const { requestLogout, logoutDialog } = useLogoutConfirm({ labels: { confirm: logoutLabel, ...logoutConfirmLabels } });
 
@@ -127,9 +134,9 @@ export default function PortalLayout(props: PortalLayoutProps) {
   return (
     <div className={`admin-layout portal-layout ${className}`.trim()}>
       <a className="admin-skip-link" href="#portal-main-content">Đến nội dung chính</a>
-      <PortalSidebar {...props} />
+      <PortalSidebar {...props} countFor={notifications.countFor} />
       <Dialog open={menuOpen} title={drawerTitle} className="admin-nav-drawer" onClose={() => setMenuOpen(false)}>
-        <PortalSidebar {...props} drawer onNavigate={() => setMenuOpen(false)} />
+        <PortalSidebar {...props} countFor={notifications.countFor} drawer onNavigate={() => setMenuOpen(false)} />
       </Dialog>
 
       <div className="admin-main">
@@ -143,6 +150,7 @@ export default function PortalLayout(props: PortalLayoutProps) {
           </div>
           <div className="admin-header-account">
             {headerExtra}
+            <NotificationBell counts={notifications.counts} total={notifications.total} texts={notificationTexts} />
             <Link className="admin-avatar-trigger" to={account.profilePath} aria-label={account.profileLabel} tabIndex={-1}>
               <AdminAvatar className="admin-user-avatar" url={account.avatarUrl} name={account.name || "?"} />
             </Link>
@@ -159,6 +167,7 @@ export default function PortalLayout(props: PortalLayoutProps) {
       </div>
 
       {logoutDialog}
+      <NotificationToasts toasts={notifications.toasts} onDismiss={notifications.dismiss} texts={notificationTexts} />
     </div>
   );
 }

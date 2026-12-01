@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from "react-router-dom";
 
 import PortalLayout, { type PortalNavGroup } from "../../../components/layout/PortalLayout";
+import { viNotificationTexts, type NotificationTexts } from "../../../components/layout/useNotifications";
 import LanguageSwitch from "../Components/Header/LanguageSwitch";
 import { LanguageProvider, useLang } from "../../../i18n/LanguageContext";
 import { useAuth } from "../../../context/AuthContext";
@@ -42,6 +43,15 @@ function StudentShell() {
 
     const name = profile?.fullName ?? user?.full_name ?? "";
 
+    // Chấm đỏ: phản hồi mới cho học viên (song ngữ theo nút VI/EN)
+    const notificationTexts: NotificationTexts = vi
+        ? viNotificationTexts({ courses: "Khóa học đã được xếp lớp", tuition: "Học phí đã xác nhận / từ chối", feedback: "Nhận xét mới của giáo viên" })
+        : {
+            labels: { courses: "Course assigned to a class", tuition: "Payment confirmed / rejected", feedback: "New teacher feedback" },
+            bell: "Notifications", empty: "No new updates", newCount: n => `${n} new`,
+            toast: (label, n) => `${n} new: ${label}`, open: "View", close: "Dismiss",
+        };
+
     return (
         <PortalLayout
             className="student-layout"
@@ -63,6 +73,8 @@ function StudentShell() {
                 profileLabel: t("profile.title"),
             }}
             headerExtra={<LanguageSwitch />}
+            notificationRole="student"
+            notificationTexts={notificationTexts}
             logoutLabel={t("nav.logout")}
             logoutConfirmLabels={{
                 title: t("logout.confirmTitle"),
