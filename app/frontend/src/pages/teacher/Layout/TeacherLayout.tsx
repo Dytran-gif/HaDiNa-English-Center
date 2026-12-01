@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from "react-router-dom";
 
 import PortalLayout, { type PortalNavGroup } from "../../../components/layout/PortalLayout";
+import { viNotificationTexts } from "../../../components/layout/useNotifications";
 import { findTeacherPageTitle } from "../../../data/TeacherData/pageTitles";
 import { useAuth } from "../../../context/AuthContext";
 import { useTeacherQuery } from "../../../services/teacher/teacherApi";
@@ -27,9 +28,12 @@ const groups: PortalNavGroup[] = [
     ] },
 ];
 
+// Chấm đỏ: bài nộp mới của học viên (mục Bài tập)
+const notificationTexts = viNotificationTexts({ assignments: "Bài nộp mới (Bài tập)" });
+
 function TeacherLayout() {
     const { pathname } = useLocation();
-    const { user, token, logout } = useAuth();
+    const { user, token } = useAuth();
     const { data: profile } = useTeacherQuery<TeacherProfile>(token ? "profile" : null);
 
     const page = findTeacherPageTitle(pathname) ?? { title: "Giáo viên", subtitle: "Trang giáo viên." };
@@ -38,6 +42,8 @@ function TeacherLayout() {
         <PortalLayout
             className="teacher-layout"
             brandSubtitle="Cổng giáo viên"
+            homePath="/teacher/dashboard"
+            homeLabel="HaDI English Center: về Dashboard giáo viên"
             footerSubtitle="Không gian giảng dạy"
             navLabel="Điều hướng giáo viên"
             menuLabel="Mở menu giáo viên"
@@ -53,7 +59,8 @@ function TeacherLayout() {
                 profileLabel: "Xem hồ sơ",
             }}
             logoutLabel="Đăng xuất"
-            onLogout={logout}
+            notificationRole="teacher"
+            notificationTexts={notificationTexts}
         >
             <Outlet />
         </PortalLayout>

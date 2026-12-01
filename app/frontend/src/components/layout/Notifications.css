@@ -1,0 +1,109 @@
+/* Chấm đỏ thông báo (Admin / Giáo viên / Học viên) — dùng token --admin-* nên đặt trong .admin-layout */
+.admin-layout {
+  --notif-red: #dc2626;
+  --notif-red-dark: #b91c1c;
+}
+
+.admin-layout .notif-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--notif-red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Trong menu: đẩy về cuối dòng */
+.admin-layout .admin-sidebar-link .notif-badge { margin-inline-start: auto; }
+
+/* ---- Chuông ở header ---- */
+.admin-layout .notif-bell { position: relative; flex-shrink: 0; }
+.admin-layout .notif-bell__button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--admin-control-height);
+  height: var(--admin-control-height);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-control);
+  background: var(--admin-surface);
+  color: var(--admin-muted);
+  cursor: pointer;
+  transition: background var(--admin-motion), color var(--admin-motion);
+}
+.admin-layout .notif-bell__button:hover { background: var(--admin-canvas); color: var(--admin-text); }
+.admin-layout .notif-bell__button.has-new { color: var(--notif-red); border-color: #fecaca; background: #fef2f2; }
+.admin-layout .notif-badge--corner { position: absolute; top: -7px; right: -7px; box-shadow: 0 0 0 2px var(--admin-surface); }
+
+.admin-layout .notif-bell__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: min(300px, calc(100vw - 32px));
+  padding: var(--admin-space-3);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-panel);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-2);
+}
+.admin-layout .notif-bell__title { display: block; margin-bottom: var(--admin-space-2); font-size: var(--admin-font-sm); }
+.admin-layout .notif-bell__empty { margin: 0; color: var(--admin-muted); font-size: var(--admin-font-sm); }
+.admin-layout .notif-bell__panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.admin-layout .notif-bell__panel a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--admin-space-3);
+  padding: var(--admin-space-2) var(--admin-space-3);
+  border-radius: var(--admin-radius-control);
+  color: var(--admin-text);
+  font-size: var(--admin-font-sm);
+  text-decoration: none;
+}
+.admin-layout .notif-bell__panel a:hover { background: var(--admin-canvas); }
+
+.admin-layout .notif-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- Pop-up đỏ ---- */
+.admin-layout .notif-toasts {
+  position: fixed;
+  top: calc(var(--admin-header-height) + var(--admin-space-3));
+  right: var(--admin-space-6);
+  z-index: 2100;
+  display: grid;
+  gap: var(--admin-space-2);
+  width: min(380px, calc(100vw - 32px));
+}
+.admin-layout .notif-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-3);
+  padding: var(--admin-space-3) var(--admin-space-3) var(--admin-space-3) var(--admin-space-4);
+  border-radius: var(--admin-radius-control);
+  background: var(--notif-red);
+  color: #fff;
+  box-shadow: var(--admin-shadow-2);
+  font-size: var(--admin-font-sm);
+  font-weight: 600;
+  animation: notif-in 220ms ease-out;
+}
+.admin-layout .notif-toast__text { flex: 1; min-width: 0; }
+.admin-layout .notif-toast__open { color: #fff; font-weight: 700; text-decoration: underline; white-space: nowrap; }
+.admin-layout .notif-toast__close {
+  width: 28px; height: 28px; border: 0; border-radius: 6px;
+  background: transparent; color: #fff; font-size: 20px; line-height: 1; cursor: pointer;
+}
+.admin-layout .notif-toast__close:hover { background: var(--notif-red-dark); }
+.admin-layout .notif-toast :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+@keyframes notif-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .admin-layout .notif-toast { animation: none; } }
+@media (max-width: 48em) { .admin-layout .notif-toasts { right: var(--admin-space-4); top: var(--admin-space-4); } }

@@ -31,6 +31,11 @@ public class CourseRegistrationsController(AppDbContext db, EnrollmentService en
             && (e.Status == "Active" || e.Status == "OnHold") && e.Class.EndDate >= AppTime.Today))
             return Error(409, "Bạn đã được xếp lớp đang học hoặc bảo lưu trong khóa này");
 
+        // Tối đa 3 khóa đang mở hoặc nợ học phí > 8.000.000đ thì phải thanh toán / học xong trước
+        var limitError = await enrollments.RegistrationLimitErrorAsync(StudentId);
+        if (limitError != null)
+            return Error(409, limitError);
+
         var today = AppTime.Today;
         var classIds = await Db.Classes.Where(c => c.CourseId == request.CourseId && c.EndDate >= today)
             .OrderBy(c => c.StartDate).ThenBy(c => c.Id).Select(c => c.Id).ToListAsync();

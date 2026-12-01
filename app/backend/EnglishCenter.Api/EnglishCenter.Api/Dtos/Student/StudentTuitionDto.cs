@@ -68,3 +68,26 @@ public class BankInfoDto
     public string AccountName { get; set; } = "";
     public string? Branch { get; set; }
 }
+
+// Báo MỘT lần chuyển khoản cho NHIỀU khoản học phí (gộp nhiều lớp vào một giao dịch ngân hàng).
+public class TransferBatchItemDto
+{
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Hãy chọn khoản học phí")]
+    public int EnrollmentId { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Range(1000, 1000000000, ErrorMessage = "Số tiền không hợp lệ")]
+    public decimal Amount { get; set; }
+}
+
+public class TransferBatchRequestDto
+{
+    [System.ComponentModel.DataAnnotations.MinLength(1, ErrorMessage = "Hãy chọn ít nhất một khoản học phí")]
+    [System.ComponentModel.DataAnnotations.MaxLength(20, ErrorMessage = "Tối đa 20 khoản mỗi lần")]
+    public List<TransferBatchItemDto> Items { get; set; } = new();
+
+    [System.ComponentModel.DataAnnotations.StringLength(100, ErrorMessage = "Mã giao dịch tối đa 100 ký tự")]
+    public string? TransferRef { get; set; }
+
+    [System.ComponentModel.DataAnnotations.StringLength(300)]
+    public string? Note { get; set; }
+}

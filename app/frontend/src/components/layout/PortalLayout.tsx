@@ -8,6 +8,9 @@ import Button, { IconButton } from "../../pages/admin/Components/Ui/Button";
 import Dialog from "../../pages/admin/Components/Ui/Dialog";
 import AdminAvatar from "../../pages/admin/Components/Ui/AdminAvatar";
 import type { IconName } from "../../pages/admin/Components/Ui/types";
+import useLogoutConfirm, { type LogoutConfirmLabels } from "./useLogoutConfirm";
+import useNotifications, { type NotificationRole, type NotificationTexts } from "./useNotifications";
+import { NotificationBadge, NotificationBell, NotificationToasts } from "./Notifications";
 
 import "../../pages/admin/Components/Ui/AdminTokens.css";
 import "../../pages/admin/Components/Ui/AdminUi.css";
@@ -59,16 +62,13 @@ export interface PortalNavGroup {
   items: { label: string; path: string; icon: PortalIconName }[];
 }
 
-export interface PortalLogoutConfirm {
-  title: string;
-  message: string;
-  cancelLabel: string;
-}
-
 interface PortalLayoutProps {
   /** class riêng của vai trò (vd "teacher-layout") — CSS cũ của trang vẫn bám được */
   className?: string;
   brandSubtitle: string;
+  /** bấm logo thì về trang này (Dashboard của vai trò) */
+  homePath: string;
+  homeLabel: string;
   footerSubtitle: string;
   navLabel: string;
   groups: PortalNavGroup[];
@@ -81,20 +81,22 @@ interface PortalLayoutProps {
   /** tiêu đề drawer menu trên mobile (vd "Menu giáo viên") */
   drawerTitle: string;
   logoutLabel: string;
-  onLogout: () => void;
-  /** có thì hỏi lại trước khi đăng xuất */
-  logoutConfirm?: PortalLogoutConfirm;
+  /** chữ trong hộp thoại xác nhận đăng xuất (mặc định tiếng Việt) */
+  logoutConfirmLabels?: Partial<LogoutConfirmLabels>;
+  /** chấm đỏ: vai trò để hỏi API + chữ hiển thị */
+  notificationRole: NotificationRole;
+  notificationTexts: NotificationTexts;
   children: ReactNode;
 }
 
-function PortalSidebar({ groups, navLabel, brandSubtitle, footerSubtitle, drawer = false, onNavigate }: Pick<PortalLayoutProps, "groups" | "navLabel" | "brandSubtitle" | "footerSubtitle"> & { drawer?: boolean; onNavigate?: () => void }) {
+function PortalSidebar({ groups, navLabel, brandSubtitle, homePath, homeLabel, footerSubtitle, drawer = false, onNavigate, countFor }: Pick<PortalLayoutProps, "groups" | "navLabel" | "brandSubtitle" | "homePath" | "homeLabel" | "footerSubtitle"> & { drawer?: boolean; onNavigate?: () => void; countFor: (path: string) => number }) {
   return (
     <aside className={`admin-sidebar ${drawer ? "admin-sidebar--drawer" : "admin-sidebar--desktop"}`}>
       {!drawer && (
-        <div className="admin-sidebar-brand">
+        <Link to={homePath} className="admin-sidebar-brand" aria-label={homeLabel}>
           <span className="admin-brand-mark" aria-hidden="true">H</span>
           <div><strong>HaDI</strong><p>{brandSubtitle}</p></div>
-        </div>
+        </Link>
       )}
       <nav className="admin-sidebar-menu" aria-label={navLabel}>
         {groups.map(group => (
@@ -104,6 +106,7 @@ function PortalSidebar({ groups, navLabel, brandSubtitle, footerSubtitle, drawer
               <NavLink key={item.path} to={item.path} onClick={onNavigate} className={({ isActive }) => `admin-sidebar-link${isActive ? " is-active" : ""}`}>
                 <PortalIcon name={item.icon} />
                 <span>{item.label}</span>
+                <NotificationBadge count={countFor(item.path)} />
               </NavLink>
             ))}
           </section>
@@ -115,9 +118,10 @@ function PortalSidebar({ groups, navLabel, brandSubtitle, footerSubtitle, drawer
 }
 
 export default function PortalLayout(props: PortalLayoutProps) {
-  const { className = "", title, subtitle, account, headerExtra, menuLabel, drawerTitle, logoutLabel, onLogout, logoutConfirm, children } = props;
+  const { className = "", title, subtitle, account, headerExtra, menuLabel, drawerTitle, logoutLabel, logoutConfirmLabels, notificationRole, notificationTexts, children } = props;
+  const notifications = useNotifications(notificationRole);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const { requestLogout, logoutDialog } = useLogoutConfirm({ labels: { confirm: logoutLabel, ...logoutConfirmLabels } });
 
   // Giống Admin: lên màn hình rộng thì tự đóng drawer
   useEffect(() => {
@@ -130,9 +134,9 @@ export default function PortalLayout(props: PortalLayoutProps) {
   return (
     <div className={`admin-layout portal-layout ${className}`.trim()}>
       <a className="admin-skip-link" href="#portal-main-content">Đến nội dung chính</a>
-      <PortalSidebar {...props} />
+      <PortalSidebar {...props} countFor={notifications.countFor} />
       <Dialog open={menuOpen} title={drawerTitle} className="admin-nav-drawer" onClose={() => setMenuOpen(false)}>
-        <PortalSidebar {...props} drawer onNavigate={() => setMenuOpen(false)} />
+        <PortalSidebar {...props} countFor={notifications.countFor} drawer onNavigate={() => setMenuOpen(false)} />
       </Dialog>
 
       <div className="admin-main">
@@ -146,13 +150,14 @@ export default function PortalLayout(props: PortalLayoutProps) {
           </div>
           <div className="admin-header-account">
             {headerExtra}
+            <NotificationBell counts={notifications.counts} total={notifications.total} texts={notificationTexts} />
             <Link className="admin-avatar-trigger" to={account.profilePath} aria-label={account.profileLabel} tabIndex={-1}>
               <AdminAvatar className="admin-user-avatar" url={account.avatarUrl} name={account.name || "?"} />
             </Link>
             <Button className="admin-profile-trigger" variant="ghost" to={account.profilePath} aria-label={`${account.profileLabel}: ${account.name}`}>
               <span className="admin-user-info"><strong title={account.name}>{account.name}</strong>{account.email && <span title={account.email}>{account.email}</span>}</span>
             </Button>
-            <Button className="admin-header-logout" variant="ghost" icon="logout" onClick={() => (logoutConfirm ? setConfirmOpen(true) : onLogout())}>{logoutLabel}</Button>
+            <Button className="admin-header-logout" variant="ghost" icon="logout" onClick={requestLogout}>{logoutLabel}</Button>
           </div>
         </header>
 
@@ -161,19 +166,8 @@ export default function PortalLayout(props: PortalLayoutProps) {
         </main>
       </div>
 
-      {logoutConfirm && (
-        <Dialog
-          open={confirmOpen}
-          title={logoutConfirm.title}
-          onClose={() => setConfirmOpen(false)}
-          footer={<>
-            <Button autoFocus onClick={() => setConfirmOpen(false)}>{logoutConfirm.cancelLabel}</Button>
-            <Button variant="danger" icon="logout" onClick={() => { setConfirmOpen(false); onLogout(); }}>{logoutLabel}</Button>
-          </>}
-        >
-          <p className="portal-dialog-text">{logoutConfirm.message}</p>
-        </Dialog>
-      )}
+      {logoutDialog}
+      <NotificationToasts toasts={notifications.toasts} onDismiss={notifications.dismiss} texts={notificationTexts} />
     </div>
   );
 }

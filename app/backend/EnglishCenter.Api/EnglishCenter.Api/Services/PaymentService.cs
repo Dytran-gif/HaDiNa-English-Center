@@ -118,6 +118,40 @@ public class PaymentService
     {
         await using var tx = await _db.Database.BeginTransactionAsync();
         await StudentLifecycle.LockAsync(_db, studentId);
+        var result = await AddTransferRequestAsync(studentUserId, studentId, enrollmentId, amount, transferRef, note);
+        if (!result.Success) return result;
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return PaymentResult.Ok("Đã gửi yêu cầu, trung tâm sẽ xác nhận sau khi kiểm tra tài khoản", result.PaymentId);
+    }
+
+    // Một lần chuyển khoản trả cho nhiều khoản học phí: tạo mỗi khoản một yêu cầu Pending (cùng mã giao dịch),
+    // tất cả trong MỘT transaction — một khoản lỗi thì không khoản nào được ghi.
+    public async Task<PaymentResult> RequestTransfersAsync(int studentUserId, int studentId,
+        IReadOnlyList<(int EnrollmentId, decimal Amount)> items, string? transferRef, string? note)
+    {
+        if (items.Count == 0) return PaymentResult.Fail(400, "Hãy chọn ít nhất một khoản học phí");
+        if (items.Select(i => i.EnrollmentId).Distinct().Count() != items.Count)
+            return PaymentResult.Fail(400, "Mỗi khoản học phí chỉ được chọn một lần");
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        await StudentLifecycle.LockAsync(_db, studentId);
+        var total = 0m;
+        foreach (var (enrollmentId, amount) in items)
+        {
+            var result = await AddTransferRequestAsync(studentUserId, studentId, enrollmentId, amount, transferRef, note);
+            if (!result.Success) return result;   // transaction chưa commit -> tự rollback khi dispose
+            total += amount;
+        }
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return PaymentResult.Ok($"Đã gửi yêu cầu cho {items.Count} khoản ({total:N0}đ), trung tâm sẽ xác nhận sau khi kiểm tra tài khoản");
+    }
+
+    // Kiểm tra + thêm (chưa lưu) một yêu cầu chuyển khoản. Gọi trong transaction đã khóa học viên.
+    private async Task<PaymentResult> AddTransferRequestAsync(int studentUserId, int studentId, int enrollmentId,
+        decimal amount, string? transferRef, string? note)
+    {
         var (e, bal) = await LoadAsync(enrollmentId);
         if (e == null || e.StudentId != studentId) return PaymentResult.Fail(404, "Không tìm thấy khoản học phí");
         if (e.Status == "Dropped" || e.Student.DeletedAt != null) return PaymentResult.Fail(409, "Bạn đã nghỉ lớp này");
@@ -128,19 +162,20 @@ public class PaymentService
                 ? "Bạn đã gửi yêu cầu cho toàn bộ số còn lại, vui lòng chờ trung tâm xác nhận"
                 : "Khoản này đã đóng đủ");
         if (amount > canRequest)
-            return PaymentResult.Fail(400, $"Số tiền vượt số còn phải đóng ({canRequest:N0}đ)");
+        {
+            var className = await _db.Classes.Where(c => c.Id == e.ClassId).Select(c => c.Name).FirstOrDefaultAsync();
+            return PaymentResult.Fail(400, $"Số tiền vượt số còn phải đóng của lớp {className} ({canRequest:N0}đ)");
+        }
 
-        var now = AppTime.Now;
         var p = new Payment
         {
             EnrollmentId = e.Id, CreatedByUserId = studentUserId, Kind = KindPayment, Status = Pending,
             Amount = amount, Method = "Transfer", PaidDate = AppTime.Today,
-            TransferRef = Clean(transferRef, 100), Note = Clean(note, 500), CreatedAt = now
+            TransferRef = Clean(transferRef, 100), Note = Clean(note, 500), CreatedAt = AppTime.Now
         };
         _db.Payments.Add(p);
-        await _db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return PaymentResult.Ok("Đã gửi yêu cầu, trung tâm sẽ xác nhận sau khi kiểm tra tài khoản", p.Id);
+        await _db.SaveChangesAsync();   // lấy Id; nằm trong transaction của hàm gọi nên vẫn rollback được
+        return PaymentResult.Ok("", p.Id);
     }
 
     // Admin xác nhận yêu cầu chuyển khoản -> thành phiếu thu

@@ -18,11 +18,26 @@ Một khóa có nhiều lớp và mỗi lớp có giáo viên riêng. Admin vẫ
 |---|---|---|
 | Student | GET `/api/student/course-registrations` | Chỉ danh sách của chính mình, gồm Pending/Assigned/Cancelled |
 | Student | GET `/api/student/courses/{courseId}/classes` | Danh sách lớp chưa kết thúc, có `isFull` và `conflict` dựa trên ghi danh Active của học viên hiện tại |
-| Student | POST `/api/student/course-registrations` `{ courseId }` | Tạo Pending trả201, yêu cầu Pending đã có trả200 cùng ID. Trả409 kèm chi tiết nếu tất cả các lớp còn chỗ đều trùng lịch. |
+| Student | POST `/api/student/course-registrations` `{ courseId }` | Tạo Pending trả201, yêu cầu Pending đã có trả200 cùng ID. Trả409 kèm chi tiết nếu tất cả các lớp còn chỗ đều trùng lịch, hoặc nếu vượt **giới hạn đăng ký** (xem dưới). |
 | Student | DELETE `/api/student/course-registrations/{id}` | Hủy Pending của mình, trả204; yêu cầu người khác404, đã xử lý409 |
 | Admin | GET `/api/admin/course-registrations?status=Pending&page=1&pageSize=10` | Phân trang theo Pending/Assigned/Cancelled; ẩn hồ sơ học viên đã xóa |
 | Admin | POST `/api/admin/course-registrations/{id}/assign` `{ classId }` | Xếp lớp, trả200 với enrollmentId; sai khóa400, lớp không tồn tại404, hết chỗ/trùng lịch/đã xử lý409 |
 | Student (cũ) | POST `/api/student/enrollments` `{ classId }` | Trả403: không được tự chọn/ghi danh lớp qua API cũ |
+
+### Giới hạn đăng ký khóa mới (2026-12-01)
+
+`EnrollmentService.RegistrationLimitErrorAsync` chặn đăng ký thêm khóa khi **một trong hai** điều kiện đúng:
+
+| Điều kiện | Cách tính |
+|---|---|
+| Đang có **≥ 3 khóa mở** (`MaxOpenCourses = 3`) | Số khóa khác nhau từ ghi danh `Active`/`OnHold` của lớp chưa kết thúc (`EndDate >= hôm nay`) + yêu cầu `Pending` chờ xếp lớp |
+| **Còn nợ > 8.000.000đ** (`MaxOutstandingTuition`) | Tổng `Remaining` (học phí chốt − đã thu xác nhận + đã hoàn) của mọi ghi danh chưa `Dropped`. Khoản chuyển khoản đang chờ xác nhận **chưa** được trừ |
+
+- Trả `409 { message }`, ví dụ: "Không thể đăng ký thêm khóa học: đang học hoặc chờ xếp lớp 4 khóa (tối đa 3) và học phí còn nợ 9.000.000đ (vượt 8.000.000đ). Vui lòng thanh toán học phí còn nợ hoặc hoàn thành các lớp đang học trước khi đăng ký khóa mới." FE hiện nguyên câu này trong hộp đăng ký.
+- Áp dụng cho: Student `POST course-registrations` và Admin ghi danh thủ công (`POST /api/admin/students/{id}/enrollments`, `POST /api/admin/classes/{id}/students`) khi **không** có yêu cầu Pending khớp khóa.
+- **Không** áp dụng khi Admin xếp lớp cho yêu cầu Pending (`/assign`, hoặc ghi danh thủ công khớp một Pending): yêu cầu đó đã được tính lúc học viên gửi.
+- Gửi lại yêu cầu Pending đã có của cùng khóa vẫn trả 200 (không tạo mới) trước khi xét giới hạn.
+- Kiểm tra chạy trong transaction đã khóa học viên (`StudentLifecycle.LockAsync`) nên hai yêu cầu cùng lúc không vượt giới hạn.
 
 GET enrollments/điểm danh/học phí vẫn dùng Enrollment đã xếp lớp, không trộn với yêu cầu chờ. Hủy ghi danh tương lai theo luật cũ vẫn được hỗ trợ và đổi request Assigned tương ứng sang Cancelled. Xóa học viên hủy các Pending trong cùng transaction, giữ các lịch sử còn lại.
 

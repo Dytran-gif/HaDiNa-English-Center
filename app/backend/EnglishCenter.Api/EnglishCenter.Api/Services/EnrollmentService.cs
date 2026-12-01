@@ -48,6 +48,46 @@ public class EnrollmentService
         _db = db;
     }
 
+    // Giới hạn đăng ký thêm khóa mới:
+    // - tối đa 3 khóa "đang mở" (lớp Active/OnHold chưa kết thúc + yêu cầu đăng ký Pending chờ xếp lớp)
+    // - hoặc học phí còn nợ (chưa được xác nhận thanh toán) vượt 8.000.000đ
+    // Vượt một trong hai thì phải thanh toán hoặc học xong lớp đang học rồi mới đăng ký tiếp.
+    public const int MaxOpenCourses = 3;
+    public const decimal MaxOutstandingTuition = 8_000_000m;
+
+    /// <summary>
+    /// Trả về câu lỗi nếu học viên đã chạm giới hạn đăng ký, null nếu còn được đăng ký.
+    /// Gọi bên trong transaction đã khóa học viên (StudentLifecycle.LockAsync) để hai yêu cầu cùng lúc không lọt.
+    /// </summary>
+    /// <param name="excludeRegistrationId">Yêu cầu Pending đang được xếp lớp (không tính là khóa mới).</param>
+    public async Task<string?> RegistrationLimitErrorAsync(int studentId, int? excludeRegistrationId = null)
+    {
+        var today = AppTime.Today;
+        var enrolledCourseIds = await _db.Enrollments.AsNoTracking()
+            .Where(e => e.StudentId == studentId && (e.Status == "Active" || e.Status == "OnHold") && e.Class.EndDate >= today)
+            .Select(e => e.Class.CourseId).ToListAsync();
+        var pendingCourseIds = await _db.CourseRegistrations.AsNoTracking()
+            .Where(r => r.StudentId == studentId && r.Status == "Pending" && r.Id != excludeRegistrationId)
+            .Select(r => r.CourseId).ToListAsync();
+        var openCourses = enrolledCourseIds.Concat(pendingCourseIds).Distinct().Count();
+
+        // Còn nợ = học phí chốt - đã thu (đã xác nhận) + đã hoàn, của mọi ghi danh chưa nghỉ (kể cả lớp đã học xong)
+        var enrollments = await _db.Enrollments.AsNoTracking()
+            .Where(e => e.StudentId == studentId && e.Status != "Dropped")
+            .Select(e => new { e.FinalTuitionFee, e.Payments }).ToListAsync();
+        var outstanding = enrollments.Sum(e => PaymentService.Balance(e.FinalTuitionFee, e.Payments).Remaining);
+
+        var reasons = new List<string>();
+        if (openCourses >= MaxOpenCourses)
+            reasons.Add($"đang học hoặc chờ xếp lớp {openCourses} khóa (tối đa {MaxOpenCourses})");
+        if (outstanding > MaxOutstandingTuition)
+            reasons.Add($"học phí còn nợ {outstanding:N0}đ (vượt {MaxOutstandingTuition:N0}đ)");
+        if (reasons.Count == 0) return null;
+
+        return $"Không thể đăng ký thêm khóa học: {string.Join(" và ", reasons)}. " +
+               "Vui lòng thanh toán học phí còn nợ hoặc hoàn thành các lớp đang học trước khi đăng ký khóa mới.";
+    }
+
     public static decimal RoundVnd(decimal amount) =>
         Math.Round(amount / 1000m, 0, MidpointRounding.AwayFromZero) * 1000m;
 
@@ -153,6 +193,14 @@ public class EnrollmentService
 
         if (await _db.Enrollments.AnyAsync(e => e.StudentId == studentId && e.ClassId == classId))
             return EnrollmentResult.Fail(409, "Học viên đã có ghi danh trong lớp này");
+
+        // Ghi danh khóa MỚI (Admin ghi danh thủ công, không từ yêu cầu Pending) phải qua giới hạn đăng ký.
+        // Xếp lớp cho yêu cầu Pending thì không chặn lại: yêu cầu đó đã được tính khi học viên gửi.
+        if (registration == null)
+        {
+            var limitError = await RegistrationLimitErrorAsync(studentId);
+            if (limitError != null) return EnrollmentResult.Fail(409, limitError);
+        }
 
         if (!(await CheckAsync(studentId, new[] { classId })).TryGetValue(classId, out var check))
             return EnrollmentResult.Fail(404, "Không tìm thấy lớp học");

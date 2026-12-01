@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from "react-router-dom";
 
 import PortalLayout, { type PortalNavGroup } from "../../../components/layout/PortalLayout";
+import { viNotificationTexts, type NotificationTexts } from "../../../components/layout/useNotifications";
 import LanguageSwitch from "../Components/Header/LanguageSwitch";
 import { LanguageProvider, useLang } from "../../../i18n/LanguageContext";
 import { useAuth } from "../../../context/AuthContext";
@@ -20,7 +21,7 @@ const pageTitleKeys: Record<string, string> = {
 // Cùng khung với Admin (PortalLayout); nhãn theo ngôn ngữ đang chọn (VI/EN).
 function StudentShell() {
     const { pathname } = useLocation();
-    const { user, logout } = useAuth();
+    const { user } = useAuth();
     const { t, lang } = useLang();
     const { data: profile } = useStudentProfile();
     const vi = lang === "vi";
@@ -42,17 +43,21 @@ function StudentShell() {
 
     const name = profile?.fullName ?? user?.full_name ?? "";
 
-    // Xóa phiên rồi về trang chủ công khai. Dùng location.replace để guard của route
-    // /student không chen ngang điều hướng SPA (nếu không sẽ bị đẩy về /dang-nhap).
-    const handleLogout = () => {
-        logout();
-        window.location.replace("/");
-    };
+    // Chấm đỏ: phản hồi mới cho học viên (song ngữ theo nút VI/EN)
+    const notificationTexts: NotificationTexts = vi
+        ? viNotificationTexts({ courses: "Khóa học đã được xếp lớp", tuition: "Học phí đã xác nhận / từ chối", feedback: "Nhận xét mới của giáo viên" })
+        : {
+            labels: { courses: "Course assigned to a class", tuition: "Payment confirmed / rejected", feedback: "New teacher feedback" },
+            bell: "Notifications", empty: "No new updates", newCount: n => `${n} new`,
+            toast: (label, n) => `${n} new: ${label}`, open: "View", close: "Dismiss",
+        };
 
     return (
         <PortalLayout
             className="student-layout"
             brandSubtitle={vi ? "Cổng học viên" : "Student portal"}
+            homePath="/student/dashboard"
+            homeLabel={vi ? "HaDI English Center: về trang Tổng quan" : "HaDI English Center: go to Dashboard"}
             footerSubtitle={vi ? "Không gian học tập" : "Learning space"}
             navLabel={vi ? "Điều hướng học viên" : "Student navigation"}
             menuLabel={vi ? "Mở menu" : "Open menu"}
@@ -68,12 +73,13 @@ function StudentShell() {
                 profileLabel: t("profile.title"),
             }}
             headerExtra={<LanguageSwitch />}
+            notificationRole="student"
+            notificationTexts={notificationTexts}
             logoutLabel={t("nav.logout")}
-            onLogout={handleLogout}
-            logoutConfirm={{
+            logoutConfirmLabels={{
                 title: t("logout.confirmTitle"),
                 message: t("logout.confirmMsg"),
-                cancelLabel: t("logout.cancel"),
+                cancel: t("logout.cancel"),
             }}
         >
             <Outlet />

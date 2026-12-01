@@ -61,3 +61,159 @@
         padding: 18px 16px;
     }
 }
+
+/* =========================================
+   Bảng học phí + thẻ chuyển khoản
+   Trước đây 2 khối chia đôi bằng auto-fit(300px, 1fr): bảng (cột tiền không xuống dòng)
+   rộng hơn nửa của nó nên tràn sang và bị thẻ chuyển khoản che mất cột
+   "Phải đóng" / "Còn nợ". Giờ bảng chiếm phần co giãn, thẻ có bề rộng cố định,
+   màn hẹp thì thẻ xuống dưới bảng; điện thoại thì mỗi lớp là một khối dọc.
+========================================= */
+.tuition-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    gap: 20px;
+    align-items: start;
+}
+
+.tuition-table-wrap {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.tuition-table td.tuition-remaining {
+    color: #b42318;
+    font-weight: 700;
+}
+
+/* Mã lớp + chip trạng thái được xuống dòng thay vì đẩy bảng rộng ra */
+.tuition-table .sx-code,
+.tuition-table .sx-chip {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.tuition-table .sx-chip {
+    margin-top: 4px;
+}
+
+.tuition-stats .sx-stat b {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 1320px) {
+    .tuition-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .tuition-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tuition-table thead {
+        display: none;
+    }
+
+    .tuition-table tr {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        column-gap: 8px;
+        padding: 12px 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .tuition-table td {
+        padding: 2px 0;
+        border-bottom: 0;
+    }
+
+    .tuition-table td:first-child {
+        grid-row: span 3;
+        padding-top: 4px;
+    }
+
+    .tuition-table td.is-money {
+        grid-column: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        white-space: normal;
+    }
+
+    .tuition-table td.is-money::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        color: #6b7280;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .tuition-table .tuition-amount {
+        text-align: right;
+    }
+}
+
+/* Chọn nhiều lớp: liệt kê từng lớp + tổng số tiền cần chuyển trong thẻ chuyển khoản */
+.tuition-multi-total {
+    display: grid;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.tuition-multi-total ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 6px;
+}
+
+.tuition-multi-total li,
+.tuition-multi-total p {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    font-size: 13px;
+}
+
+.tuition-multi-total li span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: #475569;
+}
+
+.tuition-multi-total li b { white-space: nowrap; }
+
+.tuition-multi-total p {
+    padding-top: 8px;
+    border-top: 1px solid #e5e7eb;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.tuition-multi-total p b { color: #1e3a8a; white-space: nowrap; }
+
+.tuition-table tr[aria-selected="true"] td { background: #f5f8ff; }
+
+/* Lớp đã báo chuyển khoản đủ, chờ trung tâm xác nhận: không đỏ "nợ", không ô chọn bị mờ */
+.tuition-table .sx-chip { margin-right: 6px; }
+.tuition-table td.tuition-remaining.is-awaiting { color: #a35b00; }
+.tuition-awaiting-note { font-size: 12px; font-weight: 600; color: #a35b00; }
+.tuition-awaiting-icon { color: #a35b00; font-size: 15px; cursor: help; }
+.tuition-waiting h4 { display: flex; align-items: center; gap: 8px; color: #a35b00; }
+.tuition-waiting p { margin: 0; }
+
+/* Hai cột tiền "Phải đóng" / "Còn nợ": cùng bề rộng, tiêu đề căn phải thẳng với số tiền */
+@media (min-width: 641px) {
+    .tuition-table th.is-money,
+    .tuition-table td.is-money {
+        width: 11rem;
+    }
+}

@@ -9,12 +9,13 @@ import type { TeacherProfile } from "../../../types/teacherApi";
 import { Notice, QueryState } from "../Components/Common/Feedback";
 import { fmtDate } from "../Components/Common/format";
 import { MyReviewsCard, PublicProfileCard } from "./PublicProfileCard";
+import useLogoutConfirm from "../../../components/layout/useLogoutConfirm";
 
 type NoticeState = { text: string; tone: "ok" | "error" };
 
 export default function Profile() {
   const api = useTeacherApi();
-  const { replaceToken, logout } = useAuth();
+  const { replaceToken } = useAuth();
   const { data: p, loading, error, reload } = useTeacherQuery<TeacherProfile>("profile");
   const [notice, setNotice] = useState<NoticeState>({ text: "", tone: "ok" });
   const [pw, setPw] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
@@ -31,13 +32,15 @@ export default function Profile() {
       setNotice({ text: r.message, tone: "ok" });
     } catch (e) { setNotice({ text: errorMessage(e), tone: "error" }); }
   }
-  async function logoutEverywhere() {
-    try { await api.send("POST", "profile/logout"); } catch { /* token đã hết hạn thì vẫn đăng xuất ở máy này */ }
-    logout();
-  }
+  // Thu hồi phiên ở máy chủ rồi đăng xuất — có hỏi xác nhận như mọi nút Đăng xuất khác
+  const { requestLogout, logoutDialog } = useLogoutConfirm({
+    labels: { message: "Mọi phiên đăng nhập của bạn sẽ bị thu hồi và bạn cần đăng nhập lại. Tiếp tục?" },
+    beforeLogout: () => api.send("POST", "profile/logout"),
+  });
 
   return (
     <div className="t-page">
+      {logoutDialog}
       <Notice message={notice.text} tone={notice.tone} onClose={() => setNotice({ text: "", tone: "ok" })} />
       <QueryState loading={loading} error={error} onRetry={reload}>
         {p && (
@@ -73,7 +76,7 @@ export default function Profile() {
                 <input className="t-input" type="password" autoComplete="new-password" placeholder="Mật khẩu mới (≥ 8 ký tự)" value={pw.newPassword} onChange={e => setPw({ ...pw, newPassword: e.target.value })} />
                 <input className="t-input" type="password" autoComplete="new-password" placeholder="Nhập lại mật khẩu mới" value={pw.confirmPassword} onChange={e => setPw({ ...pw, confirmPassword: e.target.value })} />
                 <div className="t-actions">
-                  <Button variant="ghost" onClick={logoutEverywhere}>Đăng xuất (thu hồi phiên)</Button>
+                  <Button variant="ghost" onClick={requestLogout}>Đăng xuất (thu hồi phiên)</Button>
                   <Button disabled={!pw.currentPassword || pw.newPassword.length < 8 || pw.newPassword !== pw.confirmPassword} onClick={changePassword}>Đổi mật khẩu</Button>
                 </div>
               </div>
