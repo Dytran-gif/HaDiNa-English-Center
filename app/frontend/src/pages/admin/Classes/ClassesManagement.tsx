@@ -82,6 +82,8 @@ export default function ClassesManagement(){
   {!list.loading&&!list.data?.items.length&&<EmptyState title={filtered?"Không có lớp phù hợp":"Chưa có lớp học"} description={filtered?"Thử thay đổi hoặc xóa bộ lọc.":"Tạo lớp để phân công giáo viên và ghi danh học viên."} action={filtered?<Button onClick={()=>setParams({})}>Xóa bộ lọc</Button>:<Button variant="primary" onClick={()=>setEditor(null)}>Tạo lớp</Button>}/>}</Card>}
   {(list.data?.totalItems??0)>10&&<Pager page={page} total={list.data?.totalItems??0} loading={list.loading} onChange={value=>filter("page",String(value))}/>}
   {editor!==undefined&&<ClassEditor key={editor?.id??"new"} item={editor} close={closeEditor} saved={()=>{list.reload();notify({title:"Đã lưu lớp học"});}}/>}
-  <ConfirmDialog open={Boolean(deletion)} title="Xóa lớp học" confirmLabel="Xóa lớp" onClose={()=>setDeletion(null)} onConfirm={async()=>{if(!deletion)return;await api.send("DELETE",`classes/${deletion.id}`);list.reload();notify({title:`Đã xóa lớp ${deletion.name}`});if(list.data?.items.length===1&&page>1)filter("page",String(page-1));}}><p>Xóa lớp <strong>{deletion?.name}</strong>?</p><p>Lớp có học viên ghi danh sẽ được máy chủ kiểm tra trước khi xóa.</p></ConfirmDialog>
+  {/* Với Admin đây là "xóa lớp". Phía máy chủ: lớp chưa có học viên thì xóa hẳn; lớp đã kết thúc có học viên thì chỉ ẩn
+      (Classes.DeletedAt) để giữ học phí, biên lai và lịch sử học tập — Admin không cần biết chi tiết này. */}
+  <ConfirmDialog open={Boolean(deletion)} title="Xóa lớp học" confirmLabel="Xóa lớp" onClose={()=>setDeletion(null)} onConfirm={async()=>{if(!deletion)return;await api.send("DELETE",`classes/${deletion.id}`);list.reload();notify({title:`Đã xóa lớp ${deletion.name}`});if(list.data?.items.length===1&&page>1)filter("page",String(page-1));}}><p>Bạn có chắc muốn xóa lớp <strong>{deletion?.name}</strong>?</p></ConfirmDialog>
  </div>;
 }

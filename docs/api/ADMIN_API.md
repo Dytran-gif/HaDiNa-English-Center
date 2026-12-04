@@ -29,7 +29,7 @@ Luật: band 0–9 bước 0.5, `bandFrom ≤ bandTo`, `sessionsPerWeek` 1–7 v
 | GET | `/api/admin/classes/{id}` | Chi tiết + lịch tuần + học viên |
 | POST | `/api/admin/classes` | Tạo lớp + lịch tuần. Bỏ trống `endDate` thì tự tính theo `totalSessions`. 409 nếu trùng phòng / trùng lịch GV |
 | PUT | `/api/admin/classes/{id}` | Sửa. 409 "Lớp đã có học viên ghi danh, không thể đổi khóa học", 409 nếu `maxStudents` < số đang học |
-| DELETE | `/api/admin/classes/{id}` | Xóa. 409 nếu đã có ghi danh |
+| DELETE | `/api/admin/classes/{id}` | Chưa có ghi danh: xóa hẳn, `204`. Có ghi danh + lớp **đã kết thúc**: **lưu trữ** (`Classes.DeletedAt`, migration `ArchiveClasses` 04/12/2026) — ẩn khỏi `GET /api/admin/classes`, danh sách lớp của giáo viên (Admin) và trang giáo viên công khai; giữ ghi danh, phiếu thu/doanh thu, điểm danh, đánh giá; cổng Học viên/Giáo viên vẫn thấy trong lịch sử. Trả `200 { archived: true, message }`. Có ghi danh + lớp đang học/sắp học: `409`. Lớp đã lưu trữ: sửa `409`, xóa lại `404` |
 | POST | `/api/admin/classes/{id}/students` | Thêm học viên: `{ "studentId" }` (dùng `EnrollmentService`) |
 | DELETE | `/api/admin/classes/{id}/students/{enrollmentId}` | Rút học viên |
 

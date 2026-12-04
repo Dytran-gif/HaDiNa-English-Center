@@ -112,6 +112,7 @@ public class ClassesController : ControllerBase
 
         var today = Today();
         var query = _db.Classes.AsQueryable()
+            .Where(c => c.DeletedAt == null)   // lớp đã lưu trữ không hiện trong danh sách quản lý
             .WhereContains(search, c => c.Name, c => c.Course.Name);
 
         if (courseId != null)
@@ -248,6 +249,8 @@ public class ClassesController : ControllerBase
         var cls = await _db.Classes.Include(c => c.Schedules).FirstOrDefaultAsync(c => c.Id == id);
         if (cls == null)
             return NotFound(new { message = "Không tìm thấy lớp học" });
+        if (cls.DeletedAt != null)
+            return Conflict(new { message = "Lớp đã được lưu trữ, không sửa được" });
 
         var course = await _db.Courses.FindAsync(req.CourseId);
         if (course == null)
@@ -320,17 +323,27 @@ public class ClassesController : ControllerBase
         await using var tx = await _db.Database.BeginTransactionAsync();
         await ClassLifecycle.LockAsync(_db, id);
         var cls = await _db.Classes.FindAsync(id);
-        if (cls == null)
+        if (cls == null || cls.DeletedAt != null)
             return NotFound(new { message = "Không tìm thấy lớp học" });
 
-        if (await _db.Enrollments.AnyAsync(e => e.ClassId == id))
-            return Conflict(new { message = "Lớp đã có học viên ghi danh, không thể xóa" });
+        // Chưa có học viên nào: xóa hẳn như trước
+        if (!await _db.Enrollments.AnyAsync(e => e.ClassId == id))
+        {
+            _db.Classes.Remove(cls);   // lịch học của lớp tự xóa theo (cascade)
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return NoContent();
+        }
 
-        _db.Classes.Remove(cls);   // lịch học của lớp tự xóa theo (cascade)
+        // Có học viên: chỉ lớp ĐÃ KẾT THÚC mới "xóa" được, và là LƯU TRỮ (ẩn khỏi danh sách) chứ không xóa dữ liệu,
+        // vì ghi danh mang phiếu thu (doanh thu, biên lai), điểm danh, bài tập, đánh giá của học viên.
+        if (ClassCalendar.Status(cls.StartDate, cls.EndDate, Today()) != ClassCalendar.Finished)
+            return Conflict(new { message = "Lớp đang học hoặc sắp khai giảng đã có học viên, không thể xóa. Hãy rút học viên hoặc chờ lớp kết thúc." });
+
+        cls.DeletedAt = AppTime.Now;
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
-
-        return NoContent();
+        return Ok(new { archived = true, message = $"Đã xóa lớp {cls.Name}" });
     }
 
     // POST api/admin/classes/5/students  { "studentId": 2 }

@@ -1,4 +1,4 @@
-﻿using EnglishCenter.Api.Data;
+using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,7 +32,7 @@ public class TeachersController(AppDbContext db) : ControllerBase
         var teacherIds = rows.Where(r => r.TeacherId != null).Select(r => r.TeacherId!.Value).ToList();
         var today = AppTime.Today;
         var courses = await db.Classes.AsNoTracking()
-            .Where(c => teacherIds.Contains(c.TeacherId) && c.Course.IsPublished)
+            .Where(c => teacherIds.Contains(c.TeacherId) && c.Course.IsPublished && c.DeletedAt == null)
             .Select(c => new { c.TeacherId, c.CourseId, c.Course.Name, c.Course.Slug, Open = c.EndDate >= today })
             .ToListAsync(ct);
         var ratings = await db.TeacherReviews.AsNoTracking()

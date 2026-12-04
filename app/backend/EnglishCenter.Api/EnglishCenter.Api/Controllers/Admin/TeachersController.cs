@@ -40,7 +40,7 @@ public class TeachersController : ControllerBase
             HireDate = t.HireDate,
             Status = t.Status ?? "Teaching",
             IsLocked = t.IsLocked,
-            ClassCount = _db.Classes.Count(c => c.TeacherId == t.Id)
+            ClassCount = _db.Classes.Count(c => c.TeacherId == t.Id && c.DeletedAt == null)
         });
     }
 
@@ -96,7 +96,7 @@ public class TeachersController : ControllerBase
             return NotFound(new { message = "Không tìm thấy giáo viên" });
 
         var classes = await _db.Classes
-            .Where(c => c.TeacherId == id)
+            .Where(c => c.TeacherId == id && c.DeletedAt == null)
             .OrderByDescending(c => c.StartDate)
             .Select(c => new { c.Id, c.Name, CourseName = c.Course.Name, c.StartDate, c.EndDate })
             .ToListAsync();

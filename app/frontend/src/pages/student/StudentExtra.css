@@ -292,3 +292,8 @@
     line-height: 1.45;
     min-height: calc(2 * 1.45em);
 }
+
+/* Tên lớp dài: nhãn trạng thái (Đã học xong...) xuống dòng thay vì tràn ra ngoài thẻ */
+.sx-card-head { flex-wrap: wrap; }
+.sx-card-head .sx-code { min-width: 0; overflow-wrap: anywhere; }
+.sx-card-head .sx-chip { flex-shrink: 0; }
