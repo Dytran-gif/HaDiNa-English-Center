@@ -83,8 +83,10 @@ public class CoursesController : StudentControllerBase
 
     // GET api/student/courses/{courseId}/detail - chi tiết khóa cho popup Present Lessons:
     // thông tin khóa + danh sách giáo viên + các lớp (kèm lịch học, phòng).
+    // Học viên đã xếp lớp (?classId= hoặc ghi danh Active) thì chỉ trả đúng lớp của mình,
+    // số buổi lấy theo lịch thật của lớp (không lấy TotalSessions chung của khóa).
     [HttpGet("{courseId}/detail")]
-    public async Task<IActionResult> GetDetail(int courseId)
+    public async Task<IActionResult> GetDetail(int courseId, [FromQuery] int? classId)
     {
         var course = await _db.Courses.AsNoTracking()
             .Where(c => c.Id == courseId)
@@ -98,16 +100,31 @@ public class CoursesController : StudentControllerBase
         if (course == null)
             return NotFound(new { message = "Không tìm thấy khóa học" });
 
-        // Giáo viên dạy khóa (bỏ trùng, kèm chuyên môn + bằng cấp)
-        var teachers = await _db.Classes.AsNoTracking()
-            .Where(c => c.CourseId == courseId)
+        // Lớp của học viên trong khóa: ưu tiên classId FE gửi lên, không có thì lấy lớp đang học của mình
+        var myClassId = classId is > 0
+            ? await MyEnrollments.AsNoTracking()
+                .Where(e => e.ClassId == classId && e.Class.CourseId == courseId)
+                .Select(e => (int?)e.ClassId).FirstOrDefaultAsync()
+            : await MyEnrollments.AsNoTracking()
+                .Where(e => e.Class.CourseId == courseId && e.Status == "Active")
+                .OrderByDescending(e => e.Class.StartDate)
+                .Select(e => (int?)e.ClassId).FirstOrDefaultAsync();
+
+        // Giáo viên của lớp mình (hoặc của khóa khi chưa xếp lớp)
+        var teachersQuery = _db.Classes.AsNoTracking().Where(c => c.CourseId == courseId);
+        if (myClassId != null) teachersQuery = teachersQuery.Where(c => c.Id == myClassId);
+        var teachers = await teachersQuery
             .Select(c => new { c.Teacher.FullName, c.Teacher.Specialty, c.Teacher.Degree })
             .Distinct()
             .ToListAsync();
 
-        // Các lớp của khóa
-        var classes = await _db.Classes.AsNoTracking()
-            .Where(c => c.CourseId == courseId && c.EndDate >= AppTime.Today)
+        // Các lớp: lớp của mình luôn hiện (kể cả đã kết thúc); chưa xếp lớp thì các lớp còn mở
+        var classesQuery = _db.Classes.AsNoTracking().Where(c => c.CourseId == courseId);
+        classesQuery = myClassId != null
+            ? classesQuery.Where(c => c.Id == myClassId)
+            : classesQuery.Where(c => c.EndDate >= AppTime.Today);
+
+        var classes = await classesQuery
             .OrderBy(c => c.StartDate)
             .Select(c => new
             {
@@ -124,6 +141,17 @@ public class CoursesController : StudentControllerBase
             .Select(s => new { s.ClassId, s.DayOfWeek, s.StartTime, s.EndTime, RoomName = s.Room.Name })
             .ToListAsync();
 
+        // Số buổi theo lịch thật của lớp; chưa xếp lớp thì dùng số buổi của khóa
+        var mySlots = schedules
+            .Where(s => s.ClassId == myClassId)
+            .Select(s => new ClassCalendar.Slot(s.DayOfWeek, s.StartTime, s.EndTime))
+            .ToList();
+        var myClass = classes.FirstOrDefault(c => c.Id == myClassId);
+        var totalSessions = myClass != null
+            ? ClassCalendar.TotalSessions(myClass.StartDate, myClass.EndDate, mySlots)
+            : course.TotalSessions;
+        var sessionsPerWeek = myClass != null ? mySlots.Count : course.SessionsPerWeek;
+
         return Ok(new StudentCourseDetailDto
         {
             Id = course.Id.ToString(),
@@ -131,8 +159,8 @@ public class CoursesController : StudentControllerBase
             Description = course.Description,
             BandFrom = course.BandFrom.ToString("0.#"),
             BandTo = course.BandTo.ToString("0.#"),
-            TotalSessions = course.TotalSessions,
-            SessionsPerWeek = course.SessionsPerWeek,
+            TotalSessions = totalSessions,
+            SessionsPerWeek = sessionsPerWeek,
             Tuition = course.Tuition,
             DiscountPercent = course.DiscountPercent,
             Teachers = teachers.Select(t => new StudentCourseTeacherDto

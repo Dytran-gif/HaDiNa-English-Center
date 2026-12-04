@@ -110,3 +110,12 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* KPI "buổi kế tiếp" là <button> (mở popup) — bỏ style mặc định của trình duyệt */
+.admin-kpi-grid button.admin-kpi-card {
+    font-family: inherit;
+    font-size: inherit;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+}

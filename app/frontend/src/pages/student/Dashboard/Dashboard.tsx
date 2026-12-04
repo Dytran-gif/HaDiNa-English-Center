@@ -31,14 +31,16 @@ export default function StudentDashboard() {
     const totalSessions = (data?.courses ?? []).reduce((sum, c) => sum + (c.classTotalSessions ?? c.totalSessions), 0);
     const unpaidTotal = (tuition ?? []).filter(i => i.enrollmentStatus !== "Dropped").reduce((sum, i) => sum + (i.remainingAmount ?? 0), 0);
 
-    // Thẻ KPI cùng kiểu Admin; giá trị dạng chữ (ngày, tiền) dùng cỡ chữ nhỏ hơn để không tràn
-    const kpis: { icon: PortalIconName; to: string; label: string; value: string; text?: boolean; hint?: string }[] = [
+    // Thẻ KPI cùng kiểu Admin; giá trị dạng chữ (ngày, tiền) dùng cỡ chữ nhỏ hơn để không tràn.
+    // KPI "buổi kế tiếp" bấm mở popup buổi học (giống bấm thẻ Present Lesson) khi có dữ liệu.
+    const kpis: { icon: PortalIconName; to: string; label: string; value: string; text?: boolean; hint?: string; onClick?: () => void }[] = [
         { icon: "book", to: "/student/courses", label: t("dash.kpiCourses"), value: String(data?.courses.length ?? 0) },
         { icon: "classes", to: "/student/courses", label: t("dash.kpiSessions"), value: String(totalSessions) },
         {
             icon: "clock", to: "/student/schedule", label: t("dash.kpiNext"), text: true,
             value: nextLesson?.nextDate ? date(nextLesson.nextDate) : t("dash.noUpcoming"),
-            hint: nextLesson?.startTime ? `${nextLesson.startTime.slice(0, 5)} - ${nextLesson.endTime?.slice(0, 5) ?? ""}` : undefined
+            hint: nextLesson?.startTime ? `${nextLesson.startTime.slice(0, 5)} - ${nextLesson.endTime?.slice(0, 5) ?? ""}` : undefined,
+            onClick: nextLesson ? () => setOpenLesson(true) : undefined
         },
         { icon: "payments", to: "/student/tuition", label: t("dash.kpiUnpaid"), value: money(unpaidTotal), text: true }
     ];
@@ -52,14 +54,25 @@ export default function StudentDashboard() {
             ]} />
 
             <div className="admin-kpi-grid" aria-label={t("page.dashboard")}>
-                {kpis.map((k) => (
-                    <Link key={k.label} className="admin-kpi-card" to={k.to}>
-                        <span className="admin-kpi-icon"><PortalIcon name={k.icon} /></span>
-                        <strong className={`admin-kpi-value${k.text ? " portal-kpi-value--text" : ""}`}>{k.value}</strong>
-                        <span className="admin-kpi-label">{k.label}</span>
-                        {k.hint && <span className="portal-kpi-hint">{k.hint}</span>}
-                    </Link>
-                ))}
+                {kpis.map((k) => {
+                    const body = (
+                        <>
+                            <span className="admin-kpi-icon"><PortalIcon name={k.icon} /></span>
+                            <strong className={`admin-kpi-value${k.text ? " portal-kpi-value--text" : ""}`}>{k.value}</strong>
+                            <span className="admin-kpi-label">{k.label}</span>
+                            {k.hint && <span className="portal-kpi-hint">{k.hint}</span>}
+                        </>
+                    );
+                    return k.onClick ? (
+                        <button key={k.label} type="button" className="admin-kpi-card" onClick={k.onClick}>
+                            {body}
+                        </button>
+                    ) : (
+                        <Link key={k.label} className="admin-kpi-card" to={k.to}>
+                            {body}
+                        </Link>
+                    );
+                })}
             </div>
 
             <section className="dash-top">
