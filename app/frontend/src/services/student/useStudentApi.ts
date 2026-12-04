@@ -579,8 +579,9 @@ export interface StudentCourseDetail {
   }[];
 }
 
-// GET api/student/courses/{courseId}/detail - chi tiết khóa (popup Present Lessons)
-export function useStudentCourseDetail(courseId: string | undefined) {
+// GET api/student/courses/{courseId}/detail - chi tiết khóa (popup Present Lessons).
+// classId: lớp học viên đang học để BE chỉ trả đúng lớp đó + số buổi thật của lớp.
+export function useStudentCourseDetail(courseId: string | undefined, classId?: number) {
   const api = useStudentApi();
   const { token } = useAuth();
   const [data, setData] = useState<StudentCourseDetail>();
@@ -596,7 +597,8 @@ export function useStudentCourseDetail(courseId: string | undefined) {
     setLoading(true);
     setError("");
 
-    api.get<StudentCourseDetail>(`courses/${courseId}/detail`, controller.signal)
+    const query = classId ? `?classId=${classId}` : "";
+    api.get<StudentCourseDetail>(`courses/${courseId}/detail${query}`, controller.signal)
       .then((res) => {
         if (!controller.signal.aborted) setData(res);
       })
@@ -610,7 +612,7 @@ export function useStudentCourseDetail(courseId: string | undefined) {
       });
 
     return () => controller.abort();
-  }, [api, token, courseId]);
+  }, [api, token, courseId, classId]);
 
   return { data, error, loading };
 }

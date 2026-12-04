@@ -97,8 +97,8 @@ public abstract class StudentControllerBase : ControllerBase, IAsyncActionFilter
         public List<ClassCalendar.Slot> CalendarSlots => Slots.Select(s => s.Slot).ToList();
         public string ClassStatus(DateOnly today) => ClassCalendar.Status(StartDate, EndDate, today);
         public TuitionBalance Balance => PaymentService.Balance(FinalTuitionFee, Payments);
-        public int TotalSessions => ClassCalendar.TotalSessions(StartDate, EndDate, CalendarSlots);
-        public int DoneSessions(DateOnly today) => ClassCalendar.DoneSessions(StartDate, EndDate, CalendarSlots, today);
+        public int TotalSessions => ClassCalendar.TotalSessions(StartDate, EndDate, CalendarSlots, CourseTotalSessions);
+        public int DoneSessions(DateOnly today) => ClassCalendar.DoneSessions(StartDate, EndDate, CalendarSlots, today, CourseTotalSessions);
         public string ScheduleText => string.Join(" · ", Slots
             .GroupBy(s => (s.Slot.StartTime, s.Slot.EndTime))
             .Select(g => string.Join(", ", g.Select(x => x.Slot.DayOfWeek == 7 ? "CN" : $"T{x.Slot.DayOfWeek + 1}").Distinct())

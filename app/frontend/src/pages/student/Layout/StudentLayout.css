@@ -1,2 +1,25 @@
 /* Khung trang Học viên dùng PortalLayout (CSS của Admin + components/layout/PortalLayout.css).
    File này chỉ giữ phần riêng của Học viên nếu cần thêm sau. */
+
+/* ============================================================
+   Ổn định layout khi đổi EN <-> VI (chữ Việt dài hơn không được
+   xuống dòng thêm, tránh header/content nhảy chiều cao)
+   ============================================================ */
+.student-layout .admin-header-title h1 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.student-layout .admin-header-title p {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Nút Đăng xuất: EN/VI dài ngắn khác nhau -> cố định bề rộng để cụm tài khoản
+   (ngôn ngữ, chuông, avatar, tên) không xê dịch ngang khi đổi ngôn ngữ */
+.student-layout .admin-header-logout {
+    min-width: 136px;
+    justify-content: center;
+}

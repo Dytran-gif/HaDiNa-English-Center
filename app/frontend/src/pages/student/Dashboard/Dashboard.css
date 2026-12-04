@@ -110,3 +110,18 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* KPI "buổi kế tiếp" là <button> (mở popup) — bỏ style mặc định của trình duyệt */
+.admin-kpi-grid button.admin-kpi-card {
+    font-family: inherit;
+    font-size: inherit;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+}
+
+/* Quick Actions: 3 nút cùng bề rộng để đổi EN/VI chỉ đổi chữ, các nút không xê dịch */
+.student-layout .admin-quick-actions-list > * {
+    min-width: 172px;
+    justify-content: center;
+}

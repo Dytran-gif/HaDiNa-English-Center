@@ -116,6 +116,9 @@
     margin: 0;
     font-size: 12px;
     color: #64748b;
+    line-height: 1.4;
+    /* EN/VI dài ngắn khác nhau: giữ chỗ 2 dòng để thẻ không nhảy chiều cao */
+    min-height: calc(2 * 1.4em);
 }
 
 /* ---------------- IDENTITY ---------------- */
@@ -560,4 +563,25 @@
     .sp-btn {
         width: 100%;
     }
+}
+
+/* Cố định bề rộng các nút/label của trang Hồ sơ để đổi EN/VI không xê dịch layout */
+.sp-avatar-btn {
+    min-width: 136px;
+    justify-content: center;
+}
+
+.sp-hero-back {
+    min-width: 164px;
+    justify-content: center;
+}
+
+.sp-form-actions .sp-btn {
+    min-width: 152px;
+    justify-content: center;
+}
+
+.sp-chips .sp-chip {
+    min-width: 96px;
+    justify-content: center;
 }

@@ -15,8 +15,10 @@ public static class ClassCalendar
     public record Slot(int DayOfWeek, TimeOnly StartTime, TimeOnly EndTime);
     public record Session(DateOnly Date, Slot Slot, int Number);
 
-    // Mọi buổi học của lớp theo thứ tự (1 buổi = 1 ca trong lịch tuần ở 1 ngày)
-    public static IEnumerable<Session> Sessions(DateOnly start, DateOnly end, IEnumerable<Slot> slots)
+    // Mọi buổi học của lớp theo thứ tự (1 buổi = 1 ca trong lịch tuần ở 1 ngày).
+    // maxSessions: số buổi tối đa của khóa (Courses.TotalSessions) — khoảng ngày của lớp có thể
+    // dài hơn số buổi khóa quy định, cắt bớt để mọi nơi hiển thị đúng "Buổi n/tổng".
+    public static IEnumerable<Session> Sessions(DateOnly start, DateOnly end, IEnumerable<Slot> slots, int? maxSessions = null)
     {
         var byDay = slots.GroupBy(s => s.DayOfWeek)
             .ToDictionary(g => g.Key, g => g.OrderBy(s => s.StartTime).ToList());
@@ -24,22 +26,26 @@ public static class ClassCalendar
         var n = 0;
         for (var d = start; d <= end; d = d.AddDays(1))
             if (byDay.TryGetValue(AppTime.DayNo(d), out var list))
-                foreach (var s in list) yield return new Session(d, s, ++n);
+                foreach (var s in list)
+                {
+                    if (maxSessions is > 0 && n >= maxSessions) yield break;
+                    yield return new Session(d, s, ++n);
+                }
     }
 
-    public static int TotalSessions(DateOnly start, DateOnly end, IEnumerable<Slot> slots) =>
-        Sessions(start, end, slots).Count();
+    public static int TotalSessions(DateOnly start, DateOnly end, IEnumerable<Slot> slots, int? maxSessions = null) =>
+        Sessions(start, end, slots, maxSessions).Count();
 
     // Số buổi đã diễn ra tính đến hết ngày today
-    public static int DoneSessions(DateOnly start, DateOnly end, IEnumerable<Slot> slots, DateOnly today) =>
-        Sessions(start, end < today ? end : today, slots).Count();
+    public static int DoneSessions(DateOnly start, DateOnly end, IEnumerable<Slot> slots, DateOnly today, int? maxSessions = null) =>
+        Sessions(start, end < today ? end : today, slots, maxSessions).Count();
 
     // Buổi kế tiếp (chưa kết thúc) tính từ thời điểm now
-    public static Session? Next(DateOnly start, DateOnly end, IEnumerable<Slot> slots, DateTime now)
+    public static Session? Next(DateOnly start, DateOnly end, IEnumerable<Slot> slots, DateTime now, int? maxSessions = null)
     {
         var today = DateOnly.FromDateTime(now);
         var time = TimeOnly.FromDateTime(now);
-        return Sessions(start, end, slots)
+        return Sessions(start, end, slots, maxSessions)
             .FirstOrDefault(s => s.Date > today || (s.Date == today && s.Slot.EndTime > time));
     }
 

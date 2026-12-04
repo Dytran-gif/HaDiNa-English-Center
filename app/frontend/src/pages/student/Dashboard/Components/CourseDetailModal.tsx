@@ -31,7 +31,7 @@ export default function CourseDetailModal({ course, onClose }: Props) {
     const { t, money, date } = useLang();
     const [tab, setTab] = useState<'info' | 'assignments' | 'attendance'>('info');
     const [attPage, setAttPage] = useState(1);
-    const { data: detail, loading: detailLoading } = useStudentCourseDetail(course.id);
+    const { data: detail, loading: detailLoading } = useStudentCourseDetail(course.id, course.classId);
     const { data: assignments, loading, reload } = useStudentAssignments(course.id, course.classId);
     const { data: attendance, loading: attLoading, error: attError } = useStudentAttendance(course.id, attPage, course.classId);
     const api = useStudentApi();

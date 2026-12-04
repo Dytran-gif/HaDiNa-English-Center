@@ -33,6 +33,26 @@
 
 .sx-muted { color: #6b7280; font-size: 13px; }
 
+/* Dòng trạng thái học phí trong thẻ lớp: VI dài hơn EN nên hay xuống 2 dòng.
+   Giữ sẵn chiều cao 2 dòng (chip 24px + 1 dòng chữ) để thẻ không cao thấp khác nhau khi đổi ngôn ngữ. */
+.sx-card-status {
+    line-height: 1.45;
+    min-height: calc(24px + 1.45em);
+}
+
+/* Mô tả đầu panel "Đánh giá giáo viên": VI dài hơn EN nên hay chiếm thêm dòng.
+   Chừa sẵn chiều cao theo bề rộng để panel không nhảy khi đổi ngôn ngữ. */
+.sx-review-sub {
+    line-height: 1.45;
+    min-height: calc(2 * 1.45em);
+}
+
+@media (max-width: 900px) {
+    .sx-review-sub {
+        min-height: calc(4 * 1.45em);
+    }
+}
+
 .sx-btn {
     display: inline-flex;
     align-items: center;
@@ -243,4 +263,32 @@
     border-radius: 20px;
     background: #ffffff;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+/* Cố định bề rộng nút trong cụm thao tác thẻ + chip trạng thái + bộ lọc
+   để đổi EN/VI chỉ đổi chữ, không xê dịch các nút còn lại */
+.sx-card-actions .sx-btn {
+    min-width: 158px;
+    justify-content: center;
+}
+
+.sx-card-head .sx-chip {
+    min-width: 112px;
+    justify-content: center;
+}
+
+.sx-seg button {
+    min-width: 160px;
+    justify-content: center;
+}
+
+.sx-seg ~ .sx-btn {
+    min-width: 262px;
+    justify-content: center;
+}
+
+/* Dòng giáo viên + lịch trong thẻ lớp: EN hay xuống 2 dòng, VI 1 dòng -> chừa sẵn 2 dòng */
+.sx-card-meta {
+    line-height: 1.45;
+    min-height: calc(2 * 1.45em);
 }

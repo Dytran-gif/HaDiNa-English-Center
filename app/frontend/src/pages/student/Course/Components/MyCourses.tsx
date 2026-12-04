@@ -67,19 +67,19 @@ export default function MyCourses({ items, onCancel, onBrowse }: MyCoursesProps)
                                     <span className={`sx-chip is-${item.classStatus.toLowerCase()}`}>{t(`sx.class.${item.classStatus}`)}</span>
                                 </div>
                                 <h4>{item.course.name}</h4>
-                                <div className="sx-muted">
+                                <div className="sx-muted sx-card-meta">
                                     {t("common.teacher")} {item.teacherName}
                                     {item.scheduleText ? ` · ${item.scheduleText}` : ""}
                                 </div>
                                 {item.classStatus === "Upcoming" ? (
-                                    <div className="sx-muted">{t("sx.startsOn", { date: date(item.startDate), days: Math.max(daysLeft, 0) })}</div>
+                                    <div className="sx-muted sx-card-meta">{t("sx.startsOn", { date: date(item.startDate), days: Math.max(daysLeft, 0) })}</div>
                                 ) : (
                                     <div>
                                         <span className="sx-muted">{t("sx.progress", { done: item.sessionsDone, total: item.classTotalSessions })}</span>
                                         <div className="sx-progress"><i style={{ width: `${pct}%` }} /></div>
                                     </div>
                                 )}
-                                <div className="sx-muted">
+                                <div className="sx-muted sx-card-status">
                                     <span className={`sx-chip is-${item.paymentStatus.toLowerCase()}`}>{t(`sx.pay.${item.paymentStatus}`)}</span>
                                     {item.remainingAmount > 0 && <> · {t("sx.remaining", { amount: money(item.remainingAmount) })}</>}
                                     {item.pendingAmount > 0 && <> · {t("sx.pendingShort", { amount: money(item.pendingAmount) })}</>}

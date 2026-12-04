@@ -6,14 +6,15 @@ import PresentLessonFE from "./Components/PresentLesson";
 import CourseFE from "./Components/Course";
 import { Link } from "react-router-dom";
 import { PortalIcon, PortalQuickActions, type PortalIconName } from "../../../components/layout/PortalLayout";
-import SessionDetail from "../Components/Session/SessionDetail";
+import CourseDetailModal from "./Components/CourseDetailModal";
+import type { Course } from "../../../types/StudentTypes/MainTypes";
 import { useLang } from "../../../i18n/LanguageContext";
 
 export default function StudentDashboard() {
     const { data, reload } = useStudentDashboard();
     const { data: tuition } = useStudentTuition();
     const { t, money, date } = useLang();
-    const [openLesson, setOpenLesson] = useState(false);
+    const [openCourse, setOpenCourse] = useState<Course | null>(null);
 
     // "Buổi học tiếp theo" do BE tính theo đúng khoảng ngày của lớp (không còn tự tính ở FE nên không hiện buổi của lớp đã xong).
     // Khi buổi đó kết thúc thì tải lại để lấy buổi kế tiếp.
@@ -31,14 +32,23 @@ export default function StudentDashboard() {
     const totalSessions = (data?.courses ?? []).reduce((sum, c) => sum + (c.classTotalSessions ?? c.totalSessions), 0);
     const unpaidTotal = (tuition ?? []).filter(i => i.enrollmentStatus !== "Dropped").reduce((sum, i) => sum + (i.remainingAmount ?? 0), 0);
 
-    // Thẻ KPI cùng kiểu Admin; giá trị dạng chữ (ngày, tiền) dùng cỡ chữ nhỏ hơn để không tràn
-    const kpis: { icon: PortalIconName; to: string; label: string; value: string; text?: boolean; hint?: string }[] = [
+    // Bấm buổi kế tiếp (thẻ hero hoặc KPI) -> mở popup chi tiết khóa của buổi đó
+    const openNextCourse = () => {
+        if (!nextLesson) return;
+        const course = (data?.courses ?? []).find(c => c.id === String(nextLesson.courseId));
+        if (course) setOpenCourse(course);
+    };
+
+    // Thẻ KPI cùng kiểu Admin; giá trị dạng chữ (ngày, tiền) dùng cỡ chữ nhỏ hơn để không tràn.
+    // KPI "buổi kế tiếp" bấm mở popup chi tiết khóa học của buổi đó (giống bấm thẻ Present Lessons).
+    const kpis: { icon: PortalIconName; to: string; label: string; value: string; text?: boolean; hint?: string; onClick?: () => void }[] = [
         { icon: "book", to: "/student/courses", label: t("dash.kpiCourses"), value: String(data?.courses.length ?? 0) },
         { icon: "classes", to: "/student/courses", label: t("dash.kpiSessions"), value: String(totalSessions) },
         {
             icon: "clock", to: "/student/schedule", label: t("dash.kpiNext"), text: true,
             value: nextLesson?.nextDate ? date(nextLesson.nextDate) : t("dash.noUpcoming"),
-            hint: nextLesson?.startTime ? `${nextLesson.startTime.slice(0, 5)} - ${nextLesson.endTime?.slice(0, 5) ?? ""}` : undefined
+            hint: nextLesson?.startTime ? `${nextLesson.startTime.slice(0, 5)} - ${nextLesson.endTime?.slice(0, 5) ?? ""}` : undefined,
+            onClick: nextLesson ? openNextCourse : undefined
         },
         { icon: "payments", to: "/student/tuition", label: t("dash.kpiUnpaid"), value: money(unpaidTotal), text: true }
     ];
@@ -52,14 +62,25 @@ export default function StudentDashboard() {
             ]} />
 
             <div className="admin-kpi-grid" aria-label={t("page.dashboard")}>
-                {kpis.map((k) => (
-                    <Link key={k.label} className="admin-kpi-card" to={k.to}>
-                        <span className="admin-kpi-icon"><PortalIcon name={k.icon} /></span>
-                        <strong className={`admin-kpi-value${k.text ? " portal-kpi-value--text" : ""}`}>{k.value}</strong>
-                        <span className="admin-kpi-label">{k.label}</span>
-                        {k.hint && <span className="portal-kpi-hint">{k.hint}</span>}
-                    </Link>
-                ))}
+                {kpis.map((k) => {
+                    const body = (
+                        <>
+                            <span className="admin-kpi-icon"><PortalIcon name={k.icon} /></span>
+                            <strong className={`admin-kpi-value${k.text ? " portal-kpi-value--text" : ""}`}>{k.value}</strong>
+                            <span className="admin-kpi-label">{k.label}</span>
+                            {k.hint && <span className="portal-kpi-hint">{k.hint}</span>}
+                        </>
+                    );
+                    return k.onClick ? (
+                        <button key={k.label} type="button" className="admin-kpi-card" onClick={k.onClick}>
+                            {body}
+                        </button>
+                    ) : (
+                        <Link key={k.label} className="admin-kpi-card" to={k.to}>
+                            {body}
+                        </Link>
+                    );
+                })}
             </div>
 
             <section className="dash-top">
@@ -76,7 +97,7 @@ export default function StudentDashboard() {
                         startTime: nextLesson.startTime,
                         endTime: nextLesson.endTime
                     } : undefined}
-                    onOpen={nextLesson ? () => setOpenLesson(true) : undefined}
+                    onOpen={nextLesson ? openNextCourse : undefined}
                 />
             </section>
 
@@ -84,21 +105,8 @@ export default function StudentDashboard() {
                 <CourseFE courses={data?.courses} />
             </section>
 
-            {openLesson && nextLesson && (
-                <SessionDetail
-                    session={{
-                        courseName: nextLesson.courseName,
-                        className: nextLesson.className,
-                        dateStr: nextLesson.nextDate,
-                        startTime: nextLesson.startTime,
-                        endTime: nextLesson.endTime,
-                        sessionNo: nextLesson.sessionNo,
-                        totalSessions: nextLesson.classTotalSessions,
-                        teacherName: nextLesson.teacherName,
-                        roomName: nextLesson.roomName,
-                    }}
-                    onClose={() => setOpenLesson(false)}
-                />
+            {openCourse && (
+                <CourseDetailModal course={openCourse} onClose={() => setOpenCourse(null)} />
             )}
         </div>
     );

@@ -79,6 +79,17 @@
     line-height: 1.55;
     color: rgba(255, 255, 255, 0.8);
     max-width: 50ch;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Mobile: chữ EN/VI chênh 1-2 dòng -> chừa đúng 2 dòng để hero không đổi chiều cao */
+@media (max-width: 900px) {
+    .nl-desc {
+        min-height: calc(2 * 1.55em);
+    }
 }
 
 .nl-chips {
@@ -241,4 +252,9 @@
     .nl-course {
         max-width: 360px;
     }
+}
+
+/* Chip ngày/giờ: cố định bề rộng để chip thứ hai không bị đẩy khi đổi ngôn ngữ */
+.nl-chip {
+    min-width: 172px;
 }
