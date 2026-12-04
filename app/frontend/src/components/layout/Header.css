@@ -339,3 +339,6 @@
     padding: 0.7em 1.1em;
   }
 }
+
+/* Dòng "Đang tải…" trong menu thả xuống khi danh sách mới được yêu cầu */
+.dropdown .dropdown__state { padding: 10px 18px; color: var(--muted); font-size: 0.875rem; text-align: center; }

@@ -350,6 +350,9 @@ namespace EnglishCenter.Api.Migrations
                     b.Property<int>("CourseId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
 

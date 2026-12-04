@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "../General.css";
 import "./Dashboard.css";
-import { useStudentDashboard, useStudentTuition } from "../../../services/student/useStudentApi";
+import { useStudentDashboard } from "../../../services/student/useStudentApi";
 import PresentLessonFE from "./Components/PresentLesson";
 import CourseFE from "./Components/Course";
 import { Link } from "react-router-dom";
@@ -12,7 +12,6 @@ import { useLang } from "../../../i18n/LanguageContext";
 
 export default function StudentDashboard() {
     const { data, reload } = useStudentDashboard();
-    const { data: tuition } = useStudentTuition();
     const { t, money, date } = useLang();
     const [openCourse, setOpenCourse] = useState<Course | null>(null);
 
@@ -30,7 +29,7 @@ export default function StudentDashboard() {
     }, [nextLesson?.nextDate, nextLesson?.endTime]);
 
     const totalSessions = (data?.courses ?? []).reduce((sum, c) => sum + (c.classTotalSessions ?? c.totalSessions), 0);
-    const unpaidTotal = (tuition ?? []).filter(i => i.enrollmentStatus !== "Dropped").reduce((sum, i) => sum + (i.remainingAmount ?? 0), 0);
+    const unpaidTotal = data?.unpaidTotal ?? 0;
 
     // Bấm buổi kế tiếp (thẻ hero hoặc KPI) -> mở popup chi tiết khóa của buổi đó
     const openNextCourse = () => {

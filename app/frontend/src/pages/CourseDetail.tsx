@@ -5,7 +5,7 @@ import Button from "../components/ui/Button";
 import Tag from "../components/ui/Tag";
 import TeacherCard from "../components/ui/TeacherCard";
 import { courseBand, formatCoursePrice } from "../services/usePublicCourses";
-import usePublicTeachers from "../services/usePublicTeachers";
+import { usePublicTeachersBySlugs } from "../services/usePublicTeacher";
 import usePublicCourse from "../services/usePublicCourse";
 import NotFound from "./NotFound";
 import ConsultationDialog from "../components/ui/ConsultationDialog";
@@ -14,8 +14,9 @@ import "./CourseDetail.css";
 export default function CourseDetail() {
   const { slug = "" } = useParams();
   const [registrationOpen, setRegistrationOpen] = useState(false);
-  const { teachers } = usePublicTeachers();
   const { course, loading, error, reload } = usePublicCourse(slug);
+  // Chỉ tải giáo viên của các lớp đang mở trong khóa này (không tải cả danh sách giáo viên)
+  const courseTeachers = usePublicTeachersBySlugs((course?.open_classes ?? []).map(c => c.teacher_slug ?? ""));
 
   if (loading && !course) return <PageShell><div className="container course-detail" role="status">Đang tải khóa học…</div></PageShell>;
   if (error) return <PageShell><div className="container course-detail" role="alert"><p>{error}</p><Button onClick={() => void reload()}>Thử lại</Button></div></PageShell>;
@@ -25,7 +26,6 @@ export default function CourseDetail() {
   }
 
   const live = course;
-  const courseTeachers = teachers.filter(t => course.open_classes.some(c => c.teacher_slug === t.slug));
 
   return (
     <PageShell>

@@ -1,4 +1,4 @@
-﻿using EnglishCenter.Api.Data;
+using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.StudentPortal;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -74,8 +74,12 @@ public class DashboardController : StudentControllerBase
             };
         }
 
+        // Tổng học phí còn phải đóng (mọi ghi danh chưa nghỉ) - cùng cách tính với trang Học phí, để dashboard không phải gọi thêm API đó
+        var unpaidTotal = (await LoadMyEnrollmentsAsync(e => e.Status != "Dropped")).Sum(r => r.Balance.Remaining);
+
         return Ok(new StudentDashboardDto
         {
+            UnpaidTotal = unpaidTotal,
             Student = new StudentInfoDto
             {
                 Id = student.Id.ToString(),

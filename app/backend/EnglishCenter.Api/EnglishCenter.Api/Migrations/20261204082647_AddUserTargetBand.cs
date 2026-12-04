@@ -18,12 +18,14 @@ namespace EnglishCenter.Api.Migrations
                 scale: 1,
                 nullable: true);
 
-            // Chép giá trị TargetBand còn sót trong bảng Students cũ (nếu có)
+            // Chép giá trị TargetBand còn sót trong bảng Students cũ (nếu có).
+            // Dùng SQL động + COL_LENGTH: DB nào bảng Students cũ KHÔNG có cột TargetBand thì câu UPDATE
+            // trực tiếp báo "Invalid column name" ngay lúc biên dịch dù đã có IF.
             migrationBuilder.Sql(@"
-IF OBJECT_ID(N'dbo.Students_Backup', N'U') IS NOT NULL
-    UPDATE u SET TargetBand = s.TargetBand
-    FROM Users u JOIN Students_Backup s ON s.UserId = u.Id
-    WHERE s.TargetBand IS NOT NULL;
+IF COL_LENGTH(N'dbo.Students_Backup', N'TargetBand') IS NOT NULL
+    EXEC sp_executesql N'UPDATE u SET TargetBand = s.TargetBand
+        FROM Users u JOIN Students_Backup s ON s.UserId = u.Id
+        WHERE s.TargetBand IS NOT NULL;';
 ");
         }
 

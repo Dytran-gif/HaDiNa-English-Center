@@ -18,15 +18,23 @@ function isCurrent(to: string, pathname: string, search: string) {
   return want === "" ? search === "" : new URLSearchParams(search).toString() === want;
 }
 
+// Các mục menu có menu con (nội dung lấy từ API)
+const DROPDOWN_PATHS = new Set(["/khoa-hoc", "/giao-vien", "/blog"]);
+
 export default function Header() {
   const { center } = useCenterSettings();
   const { pathname, search } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);     // menu con mở bằng nút ▾ (cảm ứng / bàn phím)
   const [mobileSub, setMobileSub] = useState<string | null>(null);   // menu con đang mở trong menu mobile
-  const { posts } = usePublicPosts();
-  const { teachers } = usePublicTeachers();
-  const { courses } = usePublicCourses();
+  // Danh sách cho menu thả xuống (khóa học / giáo viên / chuyên mục blog) CHỈ tải khi người dùng rê vào / focus menu
+  // hoặc mở menu mobile. Trước đây mọi trang công khai (kể cả Liên hệ, Đăng nhập) đều tải cả 3 danh sách.
+  const [menuRequested, setMenuRequested] = useState(false);
+  const { posts, loading: postsLoading } = usePublicPosts(menuRequested);
+  const { teachers, loading: teachersLoading } = usePublicTeachers(menuRequested);
+  const { courses, loading: coursesLoading } = usePublicCourses(menuRequested);
+  const listsLoading = menuRequested && (postsLoading || teachersLoading || coursesLoading);
+  useEffect(() => { if (mobileOpen) setMenuRequested(true); }, [mobileOpen]);
   const submenus: Record<string, SubLink[]> = {
     "/khoa-hoc": courses.map(course => ({ label: course.course_name, to: `/khoa-hoc/${course.slug}` })),
     "/giao-vien": teachers.map(teacher => ({ label: teacher.full_name, to: `/giao-vien/${teacher.slug}` })),
@@ -70,11 +78,13 @@ export default function Header() {
           {center?.name ?? siteName}
         </NavLink>
 
-        <nav className="site-header__nav" aria-label="Điều hướng chính">
+        <nav className="site-header__nav" aria-label="Điều hướng chính"
+          onPointerEnter={() => setMenuRequested(true)} onFocusCapture={() => setMenuRequested(true)} onTouchStart={() => setMenuRequested(true)}>
           <ul>
             {primaryNav.map((link) => {
               const items = submenus[link.to] ?? [];
-              const hasMenu = items.length > 0;
+              // Chưa tải / đang tải thì vẫn hiện mũi tên ▾ cho 3 mục có menu con (nội dung hiện khi tải xong)
+              const hasMenu = items.length > 0 || (DROPDOWN_PATHS.has(link.to) && (!menuRequested || listsLoading));
               return (
                 <li key={link.to} className={hasMenu ? `has-dropdown ${openMenu === link.to ? "is-open" : ""}` : ""}>
                   <NavLink to={link.to} end={link.to === "/"}>
@@ -92,6 +102,7 @@ export default function Header() {
                         ▾
                       </button>
                       <ul className="dropdown" aria-label={`Mục con ${link.label}`}>
+                        {items.length === 0 && <li className="dropdown__state" role="status">Đang tải…</li>}
                         {items.map((item) => (
                           <li key={item.to}>
                             <Link

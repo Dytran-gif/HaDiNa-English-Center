@@ -18,11 +18,12 @@ function todayInVietnam() {
 
 export default function TodayClasses() {
   const [date, setDate] = useState(todayInVietnam);
-  const { data, loading, error, reload } = useAdminQuery<PagedResponse<ClassResponse>>("classes?pageSize=100", true);
+  // Chỉ lấy các lớp có buổi học đúng ngày đang chọn (lọc ở máy chủ), không tải toàn bộ lớp rồi lọc ở trình duyệt
+  const { data, loading, error, reload } = useAdminQuery<PagedResponse<ClassResponse>>(`classes?pageSize=100&date=${date}`, false, Boolean(date));
   const [year, month, day] = date.split("-").map(Number);
   // API uses Monday=1 ... Sunday=7, unlike JavaScript's Sunday=0.
   const weekday = new Date(year, month - 1, day).getDay() || 7;
-  const scheduled = (data?.items ?? []).filter(item => date && item.startDate <= date && item.endDate >= date && item.schedules.some(schedule => schedule.dayOfWeek === weekday));
+  const scheduled = [...(data?.items ?? [])];   // máy chủ đã lọc theo ngày; ở đây chỉ sắp xếp theo giờ
   const firstTime = (item: ClassResponse) => item.schedules.filter(schedule => schedule.dayOfWeek === weekday).map(schedule => schedule.startTime).sort()[0] ?? "";
   scheduled.sort((a, b) => firstTime(a).localeCompare(firstTime(b)) || a.name.localeCompare(b.name, "vi"));
 

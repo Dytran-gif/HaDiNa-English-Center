@@ -17,12 +17,13 @@ namespace EnglishCenter.Api.Controllers.Admin;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class NotificationsController(AppDbContext db) : ControllerBase
 {
-    // GET api/admin/notifications?consultationsSince=2026-12-01T10:00:00
+    // GET api/admin/notifications?consultationsSince=2026-12-01T10:00:00&qrPaymentsSince=...
     [HttpGet]
-    public async Task<NotificationCountsResponse> Get([FromQuery] DateTime? consultationsSince)
+    public async Task<NotificationCountsResponse> Get([FromQuery] DateTime? consultationsSince, [FromQuery] DateTime? qrPaymentsSince)
     {
         var now = AppTime.Now;
         var consultationsFrom = NotificationWindow.SinceOrDefault(consultationsSince, now);
+        var qrPaymentsFrom = NotificationWindow.SinceOrDefault(qrPaymentsSince, now);
 
         var courseRegistrations = await db.CourseRegistrations.AsNoTracking()
             .CountAsync(r => r.Status == "Pending" && r.Student.DeletedAt == null);
@@ -30,6 +31,10 @@ public class NotificationsController(AppDbContext db) : ControllerBase
             .CountAsync(p => p.Status == PaymentService.Pending && p.Kind == PaymentService.KindPayment);
         var reviews = await db.TeacherReviews.AsNoTracking().CountAsync(r => !r.IsPublished);
         var consultations = await db.ConsultationRequests.AsNoTracking().CountAsync(c => c.CreatedAt > consultationsFrom);
+        // Tiền học phí đã về qua mã QR (cổng thanh toán tự xác nhận) kể từ lần Admin mở trang Học phí
+        var qrPayments = await db.Payments.AsNoTracking().CountAsync(p => p.Status == PaymentService.Confirmed
+            && p.Kind == PaymentService.KindPayment && p.ConfirmedByUserId == null
+            && p.TransferRef != null && p.TransferRef.StartsWith(QrPaymentSimulator.RefPrefix) && p.ConfirmedAt > qrPaymentsFrom);
 
         // Lịch sử thông báo (DB)
         var userId = CurrentUserId();
@@ -47,6 +52,7 @@ public class NotificationsController(AppDbContext db) : ControllerBase
             new("payments", transfers),
             new("reviews", reviews),
             new("consultations", consultations),
+            new("qr-payments", qrPayments),
         }, historyItems);
     }
 

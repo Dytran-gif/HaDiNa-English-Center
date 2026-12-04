@@ -10,10 +10,11 @@ Mọi response: `{ now: DateTime (giờ máy chủ), items: [{ key, count }] }`.
 
 | Vai trò | API | key → mục menu | Cách đếm |
 |---|---|---|---|
-| Admin | GET `/api/admin/notifications?consultationsSince=` | `course-registrations` → Đăng ký khóa học | Yêu cầu `Pending` (HV chưa xóa) |
+| Admin | GET `/api/admin/notifications?consultationsSince=&qrPaymentsSince=` | `course-registrations` → Đăng ký khóa học | Yêu cầu `Pending` (HV chưa xóa) |
 | | | `payments` → Học phí | Phiếu `Kind=Payment`, `Status=Pending` (HV báo chuyển khoản) |
 | | | `reviews` → Đánh giá giáo viên | Đánh giá `IsPublished = false` (chờ duyệt) |
 | | | `consultations` → Yêu cầu tư vấn | `CreatedAt > consultationsSince` |
+| | | `qr-payments` → Học phí | Phiếu trả qua mã QR mô phỏng (`Confirmed`, `ConfirmedByUserId = null`, `TransferRef` bắt đầu `QR-`), `ConfirmedAt > qrPaymentsSince`. Xem [QR-PAYMENT-SIM.md](./QR-PAYMENT-SIM.md) |
 | Teacher | GET `/api/teacher/notifications?submissionsSince=` | `assignments` → Bài tập | Bài nộp (`FileType=Student`) của chính GV, `CreatedAt > since` |
 | Student | GET `/api/student/notifications?coursesSince=&tuitionSince=&feedbackSince=` | `courses` → Khóa học | Yêu cầu đăng ký của mình đã `Assigned`, `AssignedAt > since` |
 | | | `tuition` → Học phí | Phiếu của mình `Confirmed`/`Rejected`, `ConfirmedAt > since` |

@@ -1,14 +1,12 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { request } from "./apiClient";
+import { createSharedResource } from "./sharedResource";
+import usePublicItem from "./usePublicItem";
 import type { BlogPost } from "../types";
 
-// Blog công khai đọc từ API (GET /api/public/posts) — trước đây là dữ liệu minh họa lưu trên trình duyệt,
-// nên vẫn hiện bài khi backend tắt. Một lần tải dùng chung cho Header, trang chủ và trang Blog.
+// Blog công khai đọc từ API (GET /api/public/posts). Một request dùng chung cho Header, trang chủ, trang Blog.
 interface PublicPostDto {
   id: number; slug: string; title: string; category: string | null;
   thumbnailUrl: string | null; publishedAt: string; content: string[];
 }
-type State = { posts: BlogPost[]; loading: boolean; error: string };
 
 const DEFAULT_CATEGORY = "Tin tức";
 const toPost = (p: PublicPostDto): BlogPost => ({
@@ -17,48 +15,22 @@ const toPost = (p: PublicPostDto): BlogPost => ({
   excerpt: (p.content[0] ?? "").length > 180 ? `${p.content[0].slice(0, 177)}…` : p.content[0] ?? "",
 });
 
-let snapshot: State = { posts: [], loading: true, error: "" };
-let pending: Promise<void> | null = null;
-const listeners = new Set<() => void>();
-const publish = (value: State) => { snapshot = value; listeners.forEach(listener => listener()); };
-
-function reload() {
-  if (pending) return pending;
-  publish({ ...snapshot, loading: true, error: "" });
-  pending = request<PublicPostDto[]>("/api/public/posts", null, { cache: "no-store" })
-    .then(rows => publish({ posts: rows.map(toPost), loading: false, error: "" }))
-    .catch(reason => publish({ posts: [], loading: false, error: reason instanceof Error ? reason.message : "Không tải được bài viết." }))
-    .finally(() => { pending = null; });
-  return pending;
-}
+const feed = createSharedResource<PublicPostDto[], BlogPost[]>({
+  path: "/api/public/posts", initial: [], map: rows => rows.map(toPost), errorMessage: "Không tải được bài viết.",
+  changeEvent: "posts-changed", storageKey: "ecw_posts_revision",
+});
 
 /** Gọi sau khi Admin thêm / sửa / xóa bài để trang công khai tải lại (cả tab khác). */
-export function notifyPostsChanged() {
-  window.dispatchEvent(new Event("posts-changed"));
-  try { localStorage.setItem("ecw_posts_revision", `${Date.now()}`); } catch { /* cùng tab vẫn nhận sự kiện */ }
+export const notifyPostsChanged = feed.invalidate;
+
+export default function usePublicPosts(enabled = true) {
+  const { data, loading, error } = feed.useResource(enabled);
+  return { posts: data, loading, error };
 }
 
-const refresh = () => { void reload(); };
-const onStorage = (event: StorageEvent) => { if (event.key === "ecw_posts_revision") refresh(); };
-function subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
-let mounts = 0;
-
-export default function usePublicPosts() {
-  const state = useSyncExternalStore(subscribe, () => snapshot);
-  useEffect(() => {
-    if (mounts++ === 0) {
-      window.addEventListener("focus", refresh);
-      window.addEventListener("posts-changed", refresh);
-      window.addEventListener("storage", onStorage);
-      void reload();
-    }
-    return () => {
-      if (--mounts === 0) {
-        window.removeEventListener("focus", refresh);
-        window.removeEventListener("posts-changed", refresh);
-        window.removeEventListener("storage", onStorage);
-      }
-    };
-  }, []);
-  return state;
+/** Trang chi tiết bài viết: chỉ tải ĐÚNG bài này (GET /api/public/posts/{slug}). */
+export function usePublicPost(slug: string) {
+  const cached = feed.usePeek().find(p => p.slug === slug) ?? null;   // chỉ đọc bản có sẵn, không tải cả danh sách
+  const { item, loading, error, notFound } = usePublicItem<PublicPostDto>(`/api/public/posts/${encodeURIComponent(slug)}`, null, "Không tải được bài viết.");
+  return { post: notFound ? null : item ? toPost(item) : cached, loading, error, notFound };   // 404 thắng bản cũ trong cache (bài đã gỡ)
 }

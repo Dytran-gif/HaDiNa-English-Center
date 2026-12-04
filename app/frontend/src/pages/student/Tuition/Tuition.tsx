@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import "../General.css";
 import "./Tuition.css";
 import "../StudentExtra.css";
 import { useStudentApi, useStudentBankInfo, useStudentTuition, type StudentTuitionItem } from "../../../services/student/useStudentApi";
 import { useLang } from "../../../i18n/LanguageContext";
 import PaymentHistory from "./Components/PaymentHistory";
+import QrPaymentDialog, { type QrPayItem } from "./Components/QrPaymentDialog";
 
 // Học phí: học viên XEM phải đóng / đã đóng / còn nợ và BÁO đã chuyển khoản.
 // Không tự tạo phiếu thu: yêu cầu chờ trung tâm đối soát và xác nhận (Admin > Học phí > Chờ xác nhận).
@@ -19,6 +20,9 @@ export default function StudentTuition() {
     const [transferRef, setTransferRef] = useState("");
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+    // Thanh toán bằng mã QR (mô phỏng): các khoản đang trả trong hộp QR, null = hộp đóng
+    const [qrItems, setQrItems] = useState<QrPayItem[] | null>(null);
+    const onQrPaid = useCallback(() => { setSelectedIds(null); reload(); }, [reload]);
 
     const owing = items.filter(i => i.enrollmentStatus !== "Dropped" && i.remainingAmount > 0);
     // Số còn được báo chuyển của một lớp (trừ phần đã báo, đang chờ xác nhận)
@@ -149,8 +153,14 @@ export default function StudentTuition() {
                                 ) : (
                                     <div className="sx-card tuition-transfer" style={{ borderTopColor: "#1e3a8a" }}>
                                         <h4>{t("sx.transferTitle")}{selected.length > 1 && <span className="sx-chip is-neutral" style={{ marginLeft: 8 }}>{t("sx.selectedCount", { n: selected.length })}</span>}</h4>
+                                        {/* Cách chính: trả đúng số còn phải đóng của các lớp đã chọn bằng mã QR (sống 30 giây) */}
+                                        <button type="button" className="sx-btn is-primary is-block tuition-qr-btn"
+                                            disabled={selected.length === 0 || canRequest <= 0}
+                                            onClick={() => { setMessage(null); setQrItems(selected.map(i => ({ enrollmentId: i.enrollmentId, amount: canOf(i), className: i.className }))); }}>
+                                            <i className="fa-solid fa-qrcode" aria-hidden="true"></i> {t("sx.qrPay")}{canRequest > 0 && <> · {money(canRequest)}</>}
+                                        </button>
+                                        <p className="tuition-or"><span>{t("sx.orManual")}</span></p>
                                         <div className="sx-bank">
-                                            <div className="sx-qr" aria-hidden="true" />
                                             <div className="sx-muted" style={{ lineHeight: 1.7 }}>
                                                 {bank?.bankName} · <strong style={{ color: "#111827" }}>{bank?.accountNumber}</strong><br />
                                                 {bank?.accountName}<br />
@@ -195,6 +205,8 @@ export default function StudentTuition() {
                     <PaymentHistory items={items} />
                 </div>
             </div>
+
+            {qrItems && <QrPaymentDialog items={qrItems} onClose={() => setQrItems(null)} onPaid={onQrPaid} />}
         </div>
     );
 }

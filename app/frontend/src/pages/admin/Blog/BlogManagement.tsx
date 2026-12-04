@@ -32,11 +32,12 @@ export default function BlogManagement() {
   const [result, setResult] = useState<AdminPostPage>(); const [loading, setLoading] = useState(true); const [error, setError] = useState("");
   const [revision, setRevision] = useState(0); const [deleting, setDeleting] = useState<AdminPost | null>(null); const [preview, setPreview] = useState<AdminPost | null>(null);
   useEffect(() => {
+    if (compose) return;   // đang soạn / sửa một bài: không tải danh sách bài phía sau
     let active = true; setLoading(true); setError("");
     const query = new URLSearchParams({ page: String(page), pageSize: "10" }); if (search) query.set("search", search); if (status) query.set("status", status);
     api.send<AdminPostPage>("GET", `posts?${query}`).then(data => { if (active) setResult(data); }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Không tải được bài viết."); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [api, search, status, page, revision]);
+  }, [api, search, status, page, revision, compose]);
   function changeQuery(key: string, value: string) {
     setParams(previous => { const next = new URLSearchParams(previous); if (value) next.set(key, value); else next.delete(key); if (key !== "page") next.set("page", "1"); return next; });
   }

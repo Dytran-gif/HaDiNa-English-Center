@@ -17,7 +17,10 @@ export default function ClassProfile() {
   const { id = "" } = useParams(); const location = useLocation(); const api = useAdminApi(); const { notify } = useToast();
   const detail = useAdminQuery<ClassResponse>(`classes/${id}`);
   const [search,setSearch] = useState(""); const [studentId,setStudentId] = useState(""); const [busy,setBusy] = useState(false); const [error,setError] = useState("");
-  const students = useAdminQuery<PagedResponse<AdminRecord>>(`students?pageSize=100&search=${encodeURIComponent(search)}`);
+  // Danh sách học viên để chọn chỉ tải khi người dùng thật sự dùng ô "thêm học viên" (rê chuột / focus / gõ tìm),
+  // không tải sẵn 100 học viên mỗi lần mở một lớp.
+  const [pickerUsed,setPickerUsed] = useState(false);
+  const students = useAdminQuery<PagedResponse<AdminRecord>>(`students?pageSize=100&search=${encodeURIComponent(search)}`, false, pickerUsed || search !== "");
   const [withdrawal,setWithdrawal] = useState<AdminRecord|null>(null);
   // Ưu đãi riêng khi ghi danh (bắt buộc ghi lý do) + tính học phí theo số buổi còn lại khi vào lớp giữa khóa
   const [extra,setExtra] = useState(""); const [note,setNote] = useState(""); const [prorate,setProrate] = useState(false);
@@ -43,12 +46,12 @@ export default function ClassProfile() {
       </SectionCard>
       <SectionCard title={`Học viên của lớp (${roster.length})`}>
         {error&&<Notice tone="error">{error}</Notice>}
-        {full||finished?<Notice tone="info">{finished?"Lớp đã kết thúc.":"Lớp đã đủ sĩ số."} Hiện không thể thêm học viên.</Notice>:<>
+        {full||finished?<Notice tone="info">{finished?"Lớp đã kết thúc.":"Lớp đã đủ sĩ số."} Hiện không thể thêm học viên.</Notice>:<div onPointerEnter={()=>setPickerUsed(true)} onFocusCapture={()=>setPickerUsed(true)} style={{display:"contents"}}>
           <SearchField label="Tìm học viên để thêm vào lớp" placeholder="Nhập tên, mã hoặc số điện thoại…" value={search} onSearch={value=>{setSearch(value);setStudentId("");}}/>
           {students.error&&<Notice tone="error" action={<Button onClick={students.reload}>Thử lại</Button>}>{students.error}</Notice>}
           <div className="admin-api-filters"><SelectField label="Học viên chưa ghi danh lớp này" disabled={busy||students.loading||Boolean(students.error)} value={studentId} onChange={event=>setStudentId(event.target.value)} options={[{value:"",label:students.loading?"Đang tải học viên…":"Chọn học viên"},...eligible.map(student=>({value:String(student.id),label:`${student.code} · ${student.fullName}`}))]}/><InputField label="Ưu đãi riêng (đ)" inputMode="numeric" placeholder="0" value={extra} onChange={event=>setExtra(event.target.value.replace(/[^\d.]/g,""))}/><InputField label="Lý do ưu đãi" maxLength={300} placeholder="VD: anh chị em, học lại" value={note} onChange={event=>setNote(event.target.value)}/>{data.status==="Ongoing"&&<label className="admin-api-muted"><input type="checkbox" checked={prorate} onChange={event=>setProrate(event.target.checked)}/> Vào lớp giữa khóa: tính học phí theo số buổi còn lại</label>}<Button variant="primary" icon="plus" loading={busy} disabled={!studentId||students.loading||Boolean(students.error)||!eligible.some(student=>student.id===Number(studentId))} onClick={enroll}>Thêm vào lớp</Button></div>
-          {!students.loading&&!students.error&&!eligible.length&&<p className="admin-api-muted">Không có học viên phù hợp; thử từ khóa khác.</p>}{(students.data?.totalItems??0)>100&&<p className="admin-api-muted">Đang tìm trong100 kết quả đầu tiên. Nhập tên hoặc mã cụ thể hơn.</p>}
-        </>}
+          {pickerUsed&&!students.loading&&!students.error&&!eligible.length&&<p className="admin-api-muted">Không có học viên phù hợp; thử từ khóa khác.</p>}{(students.data?.totalItems??0)>100&&<p className="admin-api-muted">Đang tìm trong100 kết quả đầu tiên. Nhập tên hoặc mã cụ thể hơn.</p>}
+        </div>}
         {!roster.length?<EmptyState title="Lớp chưa có học viên" description="Thêm học viên bằng bộ chọn phía trên." icon="students"/>:<div className="admin-api-table"><table className="admin-table"><thead><tr><th>Học viên</th><th>Trạng thái</th><th>Học phí ghi danh</th><th>Đã thu / Còn nợ</th><th>Thao tác</th></tr></thead><tbody>{roster.map(student=><tr key={String(student.enrollmentId)}><td><Link className="admin-management-name" to={`/admin/students/${student.studentId}`}>{display(student.fullName)}</Link><span className="admin-management-subtitle">{display(student.code)}</span></td><td><Badge status={String(student.status)}/></td><td>{money(student.finalTuitionFee)}</td><td>{money(Number(student.paidAmount??0))}<span className="admin-management-subtitle">{Number(student.remainingAmount??0)>0?`Còn nợ ${money(Number(student.remainingAmount))}`:"Đã đóng đủ"}</span></td><td>{student.status==="Active"&&<Button variant="ghost" onClick={()=>setWithdrawal(student)}>Rút khỏi lớp</Button>}</td></tr>)}</tbody></table></div>}
       </SectionCard>
     </>}

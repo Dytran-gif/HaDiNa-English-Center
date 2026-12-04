@@ -13,6 +13,9 @@ public class StudentDashboardDto
     // NextLesson ở trên chỉ đúng tại thời điểm tải trang.
     public List<LessonSlotDto> LessonSlots { get; set; } = new();
 
+    // Tổng học phí còn phải đóng của các ghi danh chưa nghỉ (VND)
+    public decimal UnpaidTotal { get; set; }
+
     // ⚠️ DB chưa có bảng thông báo (xem type AppNotification trong GeneralTypes.ts) -> luôn rỗng.
     // KHI CÓ BẢNG: truy vấn thông báo rồi gán vào đây trong DashboardController.
     public List<NotificationItemDto> Notifications { get; set; } = new();

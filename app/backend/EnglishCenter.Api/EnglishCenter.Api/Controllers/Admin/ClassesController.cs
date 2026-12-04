@@ -1,4 +1,4 @@
-﻿using EnglishCenter.Api.Data;
+using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.Admin;
 using EnglishCenter.Api.Dtos.Common;
 using EnglishCenter.Api.Entities;
@@ -104,7 +104,7 @@ public class ClassesController : ControllerBase
     // GET api/admin/classes?courseId=&teacherId=&status=&page=1&pageSize=10
     [HttpGet]
     public async Task<IActionResult> GetAll(int? courseId, int? teacherId, string? status, string? search,
-        int page = 1, int pageSize = 10)
+        DateOnly? date = null, int page = 1, int pageSize = 10)
     {
         if (page < 1) page = 1;
         if (pageSize < 1) pageSize = 10;
@@ -112,12 +112,20 @@ public class ClassesController : ControllerBase
 
         var today = Today();
         var query = _db.Classes.AsQueryable()
+            .Where(c => c.DeletedAt == null)   // lớp đã lưu trữ không hiện trong danh sách quản lý
             .WhereContains(search, c => c.Name, c => c.Course.Name);
 
         if (courseId != null)
             query = query.Where(c => c.CourseId == courseId);
         if (teacherId != null)
             query = query.Where(c => c.TeacherId == teacherId);
+        // ?date=yyyy-MM-dd: chỉ các lớp đang chạy vào ngày đó và có buổi học đúng thứ của ngày đó (dashboard "Lớp học hôm nay")
+        if (date != null)
+        {
+            var day = date.Value;
+            var weekday = (byte)AppTime.DayNo(day);
+            query = query.Where(c => c.StartDate <= day && c.EndDate >= day && c.Schedules.Any(s => s.DayOfWeek == weekday));
+        }
 
         if (!string.IsNullOrWhiteSpace(status))
         {
@@ -241,6 +249,8 @@ public class ClassesController : ControllerBase
         var cls = await _db.Classes.Include(c => c.Schedules).FirstOrDefaultAsync(c => c.Id == id);
         if (cls == null)
             return NotFound(new { message = "Không tìm thấy lớp học" });
+        if (cls.DeletedAt != null)
+            return Conflict(new { message = "Lớp đã được lưu trữ, không sửa được" });
 
         var course = await _db.Courses.FindAsync(req.CourseId);
         if (course == null)
@@ -313,17 +323,27 @@ public class ClassesController : ControllerBase
         await using var tx = await _db.Database.BeginTransactionAsync();
         await ClassLifecycle.LockAsync(_db, id);
         var cls = await _db.Classes.FindAsync(id);
-        if (cls == null)
+        if (cls == null || cls.DeletedAt != null)
             return NotFound(new { message = "Không tìm thấy lớp học" });
 
-        if (await _db.Enrollments.AnyAsync(e => e.ClassId == id))
-            return Conflict(new { message = "Lớp đã có học viên ghi danh, không thể xóa" });
+        // Chưa có học viên nào: xóa hẳn như trước
+        if (!await _db.Enrollments.AnyAsync(e => e.ClassId == id))
+        {
+            _db.Classes.Remove(cls);   // lịch học của lớp tự xóa theo (cascade)
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return NoContent();
+        }
 
-        _db.Classes.Remove(cls);   // lịch học của lớp tự xóa theo (cascade)
+        // Có học viên: chỉ lớp ĐÃ KẾT THÚC mới "xóa" được, và là LƯU TRỮ (ẩn khỏi danh sách) chứ không xóa dữ liệu,
+        // vì ghi danh mang phiếu thu (doanh thu, biên lai), điểm danh, bài tập, đánh giá của học viên.
+        if (ClassCalendar.Status(cls.StartDate, cls.EndDate, Today()) != ClassCalendar.Finished)
+            return Conflict(new { message = "Lớp đang học hoặc sắp khai giảng đã có học viên, không thể xóa. Hãy rút học viên hoặc chờ lớp kết thúc." });
+
+        cls.DeletedAt = AppTime.Now;
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
-
-        return NoContent();
+        return Ok(new { archived = true, message = $"Đã xóa lớp {cls.Name}" });
     }
 
     // POST api/admin/classes/5/students  { "studentId": 2 }

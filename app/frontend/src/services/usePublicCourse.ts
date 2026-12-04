@@ -1,4 +1,5 @@
-import usePublicCourses from "./usePublicCourses";
+import { usePeekCourses } from "./usePublicCourses";
+import usePublicItem from "./usePublicItem";
 
 export interface PublicOpenClass {
   id: number;
@@ -29,8 +30,10 @@ export interface PublicCourse {
   open_classes: PublicOpenClass[];
 }
 
-// Detail and list share one API catalog; unknown/unpublished slugs never use static fallback.
+// Trang chi tiết khóa học: chỉ tải ĐÚNG khóa này (GET /api/public/courses/{slug}) để số chỗ còn lại luôn mới;
+// bản đã có trong danh mục chung (nếu có) hiện ngay trong lúc tải. Slug không tồn tại / chưa công bố -> course = null.
 export default function usePublicCourse(slug: string) {
-  const { courses, loading, error, reload } = usePublicCourses();
-  return { course: courses.find(course => course.slug === slug) ?? null, loading, error, reload };
+  const cached = usePeekCourses().find(course => course.slug === slug) ?? null;   // chỉ đọc bản có sẵn, không tải cả danh mục
+  const { item, loading, error, reload } = usePublicItem<PublicCourse>(`/api/public/courses/${encodeURIComponent(slug)}`, cached, "Không tải được khóa học.");
+  return { course: item, loading, error, reload };
 }

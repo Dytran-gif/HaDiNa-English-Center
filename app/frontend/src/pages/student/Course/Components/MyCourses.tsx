@@ -69,7 +69,8 @@ export default function MyCourses({ items, onCancel, onBrowse }: MyCoursesProps)
                                 <h4>{item.course.name}</h4>
                                 <div className="sx-muted sx-card-meta">
                                     {t("common.teacher")} {item.teacherName}
-                                    {item.scheduleText ? ` · ${item.scheduleText}` : ""}
+                                    {/* Lớp đã học xong (kể cả lớp Admin đã xóa/ẩn) không còn lịch tuần */}
+                                    {item.scheduleText && item.classStatus !== "Finished" ? ` · ${item.scheduleText}` : ""}
                                 </div>
                                 {item.classStatus === "Upcoming" ? (
                                     <div className="sx-muted sx-card-meta">{t("sx.startsOn", { date: date(item.startDate), days: Math.max(daysLeft, 0) })}</div>
@@ -84,8 +85,9 @@ export default function MyCourses({ items, onCancel, onBrowse }: MyCoursesProps)
                                     {item.remainingAmount > 0 && <> · {t("sx.remaining", { amount: money(item.remainingAmount) })}</>}
                                     {item.pendingAmount > 0 && <> · {t("sx.pendingShort", { amount: money(item.pendingAmount) })}</>}
                                 </div>
-                                <div className="sx-card-actions">
-                                    {item.classStatus !== "Upcoming" && (
+                                {(item.classStatus === "Ongoing" || item.remainingAmount > 0 || item.canCancel) && <div className="sx-card-actions">
+                                    {/* Nút Lịch học chỉ cho lớp đang học: lớp sắp học chưa có buổi, lớp đã xong / đã xóa không còn lịch */}
+                                    {item.classStatus === "Ongoing" && (
                                         <button type="button" className="sx-btn" onClick={() => navigate("/student/schedule")}>
                                             <i className="fa-regular fa-calendar"></i> {t("sx.schedule")}
                                         </button>
@@ -100,7 +102,7 @@ export default function MyCourses({ items, onCancel, onBrowse }: MyCoursesProps)
                                             {t("sx.cancelEnrollment")}
                                         </button>
                                     )}
-                                </div>
+                                </div>}
                             </article>
                         );
                     })}

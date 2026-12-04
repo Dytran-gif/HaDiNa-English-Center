@@ -19,6 +19,8 @@ const SOURCES: Record<NotificationRole, { endpoint: string; items: Source[] }> =
       { key: "payments", path: "/admin/payments" },
       { key: "reviews", path: "/admin/reviews" },
       { key: "consultations", path: "/admin/consultations", seenParam: "consultationsSince" },
+      // Học phí đã về qua mã QR (mô phỏng cổng thanh toán): mới kể từ lần mở trang Học phí
+      { key: "qr-payments", path: "/admin/payments", seenParam: "qrPaymentsSince" },
     ],
   },
   teacher: {
@@ -67,13 +69,21 @@ export default function useNotifications(role: NotificationRole) {
   const [toasts, setToasts] = useState<NotificationToast[]>([]);
   const previous = useRef<Record<string, number> | null>(null);
   const toastId = useRef(0);
+  // Chuyển trang KHÔNG gọi lại API thông báo: refresh đọc đường dẫn qua ref nên không bị tạo lại mỗi lần đổi trang
+  const pathRef = useRef(pathname);
+  pathRef.current = pathname;
+  const lastNow = useRef<string | null>(null);   // giờ máy chủ lần hỏi gần nhất, dùng làm mốc "đã xem" khi mở trang
+  const eventsRef = useRef<NotificationEvent[]>([]);
+  eventsRef.current = events;
+  const userId = user?.user_id;
 
   const refresh = useCallback(async () => {
-    if (!token || !user) return;
+    if (!token || userId === undefined) return;
+    const pathname = pathRef.current;
     const onPage = (s: Source) => pathname === s.path || pathname.startsWith(s.path + "/");
     const params = new URLSearchParams();
     for (const s of source.items) {
-      const seen = s.seenParam ? readSeen(storageKey(role, user.user_id, s.key)) : null;
+      const seen = s.seenParam ? readSeen(storageKey(role, userId, s.key)) : null;
       if (s.seenParam && seen) params.set(s.seenParam, seen);
     }
     let data: Response;
@@ -82,10 +92,11 @@ export default function useNotifications(role: NotificationRole) {
       data = await request<Response>(`${source.endpoint}${qs ? `?${qs}` : ""}`, token);
     } catch { return; } // mất mạng / 401: giữ số cũ, lần sau hỏi lại
 
+    lastNow.current = data.now;
     const next = source.items.map(s => {
       let count = data.items.find(i => i.key === s.key)?.count ?? 0;
       // Đang mở đúng trang: coi như đã xem tới giờ máy chủ hiện tại
-      if (s.seenParam && onPage(s)) { writeSeen(storageKey(role, user.user_id, s.key), data.now); count = 0; }
+      if (s.seenParam && onPage(s)) { writeSeen(storageKey(role, userId, s.key), data.now); count = 0; }
       return { key: s.key, path: s.path, count };
     });
 
@@ -116,7 +127,24 @@ export default function useNotifications(role: NotificationRole) {
       at: h.at,
       read: h.read || readKeys.has(h.type),
     })));
-  }, [token, user, pathname, role, source]);
+  }, [token, userId, role, source]);
+
+  // Vừa chuyển sang một trang có chấm đỏ: xóa chấm + lưu mốc "đã xem" ngay tại máy, và đánh dấu đã đọc lịch sử
+  // của mục đó (1 lệnh POST, chỉ khi thật sự còn thông báo chưa đọc). Không gọi lại API đếm thông báo.
+  useEffect(() => {
+    if (!token || userId === undefined) return;
+    const opened = source.items.filter(s => pathname === s.path || pathname.startsWith(s.path + "/"));
+    if (opened.length === 0) return;
+    for (const s of opened) {
+      if (s.seenParam && lastNow.current) writeSeen(storageKey(role, userId, s.key), lastNow.current);
+      if (previous.current) previous.current[s.key] = 0;
+    }
+    setCounts(prev => prev.map(c => opened.some(s => s.key === c.key) ? { ...c, count: 0 } : c));
+    const unread = [...new Set(eventsRef.current.filter(e => !e.read && opened.some(s => s.key === e.key)).map(e => e.key))];
+    if (unread.length === 0) return;
+    setEvents(prev => prev.map(e => unread.includes(e.key) ? { ...e, read: true } : e));
+    request(`${source.endpoint}/read`, token, { method: "POST", body: JSON.stringify({ types: unread }) }).catch(() => { /* lượt hỏi sau đồng bộ lại */ });
+  }, [pathname, token, userId, role, source]);
 
   // Bấm vào một thông báo: đánh dấu đã xem (DB) để lần sau hiển thị mờ
   const markRead = useCallback(async (key: string) => {
@@ -144,7 +172,8 @@ export default function useNotifications(role: NotificationRole) {
 
   const dismiss = useCallback((id: number) => setToasts(t => t.filter(x => x.id !== id)), []);
   const total = counts.reduce((s, c) => s + c.count, 0);
-  const countFor = useCallback((path: string) => counts.find(c => c.path === path)?.count ?? 0, [counts]);
+  // Một trang có thể có nhiều loại thông báo (vd Học phí: chờ xác nhận + đã nhận qua QR) -> cộng lại
+  const countFor = useCallback((path: string) => counts.filter(c => c.path === path).reduce((s, c) => s + c.count, 0), [counts]);
   return { counts, events, total, countFor, toasts, dismiss, markRead };
 }
 

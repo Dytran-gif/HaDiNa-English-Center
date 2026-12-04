@@ -28,7 +28,8 @@ export function useAdminApi() {
   }), [token, logout]);
 }
 
-export function useAdminQuery<T>(path: string, allPages = false) {
+/** enabled = false: chưa tải gì (vd danh sách để chọn trong dropdown chỉ cần khi người dùng thật sự mở nó) */
+export function useAdminQuery<T>(path: string, allPages = false, enabled = true) {
   const api = useAdminApi();
   const [data, setData] = useState<T>();
   const [error, setError] = useState("");
@@ -51,6 +52,7 @@ export function useAdminQuery<T>(path: string, allPages = false) {
     };
   }, [path]);
   useEffect(() => {
+    if (!enabled) { setData(undefined); setError(""); setLoading(false); return; }
     const controller = new AbortController();
     setData(undefined); setError(""); setLoading(true);
     async function load() {
@@ -74,6 +76,6 @@ export function useAdminQuery<T>(path: string, allPages = false) {
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Không tải được dữ liệu.");
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [api, path, revision, allPages]);
+  }, [api, path, revision, allPages, enabled]);
   return { data, error, loading, reload: () => setRevision(v => v + 1) };
 }

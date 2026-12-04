@@ -1,30 +1,21 @@
-import { useEffect, useState } from "react";
-import { request, assetUrl } from "./apiClient";
+import { createSharedResource } from "./sharedResource";
+import { assetUrl } from "./apiClient";
 import type { Teacher } from "../types";
-export function notifyTeachersChanged() {
-  window.dispatchEvent(new Event("teachers-changed"));
-  try { localStorage.setItem("ecw_teachers_revision", `${Date.now()}-${Math.random()}`); } catch { /* Refresh still works in this tab. */ }
+
+const mapTeachers = (rows: Teacher[]): Teacher[] => rows.map(t => ({ ...t, avatar: assetUrl(t.avatar) }));
+
+// Danh sách giáo viên công khai: một request dùng chung (trước đây mỗi component gọi riêng nên 1 lần bấm = nhiều request).
+const roster = createSharedResource<Teacher[], Teacher[]>({
+  path: "/api/public/teachers", initial: [], map: mapTeachers, errorMessage: "Không tải được giáo viên.",
+  changeEvent: "teachers-changed", storageKey: "ecw_teachers_revision",
+});
+
+export const notifyTeachersChanged = roster.invalidate;
+export { mapTeachers };
+
+export default function usePublicTeachers(enabled = true) {
+  const { data, loading, error, reload } = roster.useResource(enabled);
+  return { teachers: data, loading, error, reload };
 }
 
-export default function usePublicTeachers() {
-  const [teachers, setTeachers] = useState<Teacher[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    const refresh = () => setRevision(value => value + 1);
-    const storage = (event: StorageEvent) => { if (event.key === "ecw_teachers_revision") refresh(); };
-    window.addEventListener("focus", refresh); window.addEventListener("teachers-changed", refresh); window.addEventListener("storage", storage);
-    return () => { window.removeEventListener("focus", refresh); window.removeEventListener("teachers-changed", refresh); window.removeEventListener("storage", storage); };
-  }, []);
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError("");
-    request<Teacher[]>("/api/public/teachers", null, { signal: controller.signal, cache: "no-store" })
-      .then(data => { if (!controller.signal.aborted) setTeachers(data.map(t => ({ ...t, avatar: assetUrl(t.avatar) }))); })
-      .catch(reason => { if (!controller.signal.aborted) { setTeachers([]); setError(reason instanceof Error ? reason.message : "Không tải được giáo viên."); } })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [revision]);
-  return { teachers, loading, error, reload: () => setRevision(value => value + 1) };
-}
+export const usePeekTeachers = roster.usePeek;

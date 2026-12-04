@@ -3,6 +3,14 @@ import type { Dict } from "./dictionaries";
 // Key cho các phần mới của cổng Học viên (25/11/2026): đăng ký theo lớp, Đang/Sắp/Đã học, lịch sử dạng thư mục,
 // popup buổi học, học phí chuyển khoản chờ xác nhận, đánh giá giáo viên.
 export const viExtra: Dict = {
+    "sx.qrPay": "Thanh toán bằng mã QR", "sx.orManual": "hoặc chuyển khoản thủ công rồi báo trung tâm",
+    "sx.qrTitle": "Quét mã QR để thanh toán", "sx.qrSecondsLeft": "Mã còn hiệu lực {s} giây",
+    "sx.qrExpired": "Mã QR đã hết hạn", "sx.qrExpiredHint": "Quá 30 giây chưa thanh toán. Hãy tạo mã mới để tiếp tục.",
+    "sx.qrNew": "Tạo mã QR mới", "sx.qrSimulate": "Mô phỏng quét mã", "sx.qrCreating": "Đang tạo mã…",
+    "sx.qrSimulateHint": "Bản demo: nút “Mô phỏng quét mã” mở trang ngân hàng giả lập, giống như khi quét mã bằng điện thoại.",
+    "sx.qrWaiting": "Đang chờ thanh toán…", "sx.qrPaid": "Thanh toán thành công", "sx.qrFailed": "Không tạo được mã QR",
+    "sx.qrPaidMsg": "Trung tâm đã nhận {amount}. Học phí đã được cập nhật.", "sx.qrReceipts": "Biên lai",
+    "sx.qrAmount": "Số tiền", "sx.qrRef": "Mã giao dịch",
     "sx.close": "Đóng", "sx.cancel": "Hủy", "sx.back": "Quay lại", "sx.next": "Tiếp tục", "sx.confirm": "Xác nhận đăng ký",
     "sx.saving": "Đang lưu…", "sx.loading": "Đang tải…",
     "sx.class.Ongoing": "Đang học", "sx.class.Upcoming": "Sắp học", "sx.class.Finished": "Đã học xong",
@@ -76,6 +84,14 @@ export const viExtra: Dict = {
 };
 
 export const enExtra: Dict = {
+    "sx.qrPay": "Pay with QR code", "sx.orManual": "or transfer manually and notify the center",
+    "sx.qrTitle": "Scan the QR code to pay", "sx.qrSecondsLeft": "Code valid for {s} more seconds",
+    "sx.qrExpired": "QR code expired", "sx.qrExpiredHint": "Not paid within 30 seconds. Create a new code to continue.",
+    "sx.qrNew": "Create new QR code", "sx.qrSimulate": "Simulate scan", "sx.qrCreating": "Creating code…",
+    "sx.qrSimulateHint": "Demo: “Simulate scan” opens the simulated bank page, just like scanning the code with a phone.",
+    "sx.qrWaiting": "Waiting for payment…", "sx.qrPaid": "Payment successful", "sx.qrFailed": "Could not create the QR code",
+    "sx.qrPaidMsg": "The center received {amount}. Your tuition has been updated.", "sx.qrReceipts": "Receipts",
+    "sx.qrAmount": "Amount", "sx.qrRef": "Transaction code",
     "sx.close": "Close", "sx.cancel": "Cancel", "sx.back": "Back", "sx.next": "Continue", "sx.confirm": "Confirm registration",
     "sx.saving": "Saving…", "sx.loading": "Loading…",
     "sx.class.Ongoing": "Studying", "sx.class.Upcoming": "Upcoming", "sx.class.Finished": "Completed",

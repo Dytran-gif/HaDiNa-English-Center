@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -28,6 +28,8 @@ builder.Services.AddDbContext<AppDbContext>(opt =>
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<EnrollmentService>();
 builder.Services.AddScoped<PaymentService>();
+// Mô phỏng cổng thanh toán QR: phiên 30 giây giữ trong bộ nhớ nên phải là singleton
+builder.Services.AddSingleton<QrPaymentSimulator>();
 builder.Services.AddScoped<ScheduleService>();
 
 // Lưu file upload (ảnh đại diện...)
