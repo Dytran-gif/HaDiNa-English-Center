@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -80,9 +80,14 @@ UPDATE p SET p.TeacherId = t.UserId FROM PublicTeacherProfiles p JOIN Teachers t
             migrationBuilder.CreateIndex(name: "IX_Users_Code", table: "Users", column: "Code", unique: true, filter: "[Code] IS NOT NULL");
             migrationBuilder.AddCheckConstraint(name: "CK_Users_Status", table: "Users",
                 sql: "[Status] IS NULL OR [Status] IN ('Studying','OnHold','Dropped','Teaching','OnLeave')");
+            // Chỉ khi bảng Notifications đã có (DB cũ). DB mới chưa có bảng thì migration AddNotifications
+            // (chạy ngay sau) tạo bảng kèm đúng constraint này; không có IF thì migration này lỗi trên DB mới.
             migrationBuilder.Sql(@"
-IF OBJECT_ID(N'CK_Notifications_Role', N'C') IS NOT NULL ALTER TABLE [Notifications] DROP CONSTRAINT [CK_Notifications_Role];
-ALTER TABLE [Notifications] ADD CONSTRAINT [CK_Notifications_Role] CHECK ([Role] IN ('admin','teacher','student'));
+IF OBJECT_ID(N'dbo.Notifications', N'U') IS NOT NULL
+BEGIN
+    IF OBJECT_ID(N'CK_Notifications_Role', N'C') IS NOT NULL ALTER TABLE [Notifications] DROP CONSTRAINT [CK_Notifications_Role];
+    ALTER TABLE [Notifications] ADD CONSTRAINT [CK_Notifications_Role] CHECK ([Role] IN ('admin','teacher','student'));
+END;
 ");
 
             // 7) FK mới trỏ về Users
