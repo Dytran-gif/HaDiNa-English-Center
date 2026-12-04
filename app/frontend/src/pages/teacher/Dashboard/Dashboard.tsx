@@ -9,6 +9,9 @@ import { PortalIcon, PortalQuickActions, type PortalIconName } from "../../../co
 import SectionCard from "../../admin/Components/Ui/SectionCard";
 import Button from "../../admin/Components/Ui/Button";
 
+// Số buổi chưa điểm danh hiện trên dashboard; còn lại xem ở trang Điểm danh
+const UNMARKED_PREVIEW = 4;
+
 // Bố cục giống Dashboard Admin: Thao tác nhanh -> thẻ KPI -> các khối nội dung có nút "Xem tất cả" góc phải.
 export default function Dashboard() {
   const api = useTeacherApi();
@@ -51,7 +54,9 @@ export default function Dashboard() {
               ))}
             </div>
 
-            <div className="portal-section-grid">
+            {/* Hai cột độc lập: khối ngắn không bị kéo giãn theo khối dài (trước đây chung hàng nên để trống rất lớn) */}
+            <div className={`portal-section-grid${data.unmarkedSessions.length > 0 ? "" : " portal-section-grid--single"}`}>
+              <div className="portal-section-col">
               <SectionCard title="Lịch dạy hôm nay" action={<Button variant="ghost" to="/teacher/schedule">Xem lịch dạy</Button>}>
                 {data.today.length === 0 ? <Empty>Hôm nay không có buổi dạy.</Empty> : (
                   <ul className="t-list">
@@ -68,22 +73,6 @@ export default function Dashboard() {
                   </ul>
                 )}
               </SectionCard>
-
-              {data.unmarkedSessions.length > 0 && (
-                <SectionCard title="Buổi chưa điểm danh" action={<Button variant="ghost" to="/teacher/attendance">Mở điểm danh</Button>}>
-                  <ul className="t-list">
-                    {data.unmarkedSessions.map(e => (
-                      <li key={`${e.classId}-${e.date}`}>
-                        <div>
-                          <strong>{fmtDate(e.date)}</strong> {fmtTime(e.startTime)}–{fmtTime(e.endTime)}
-                          <div className="t-muted t-small">{e.className}</div>
-                        </div>
-                        <Link className="t-link t-small" to={`/teacher/attendance?class=${e.classId}&date=${e.date}`}>Điểm danh</Link>
-                      </li>
-                    ))}
-                  </ul>
-                </SectionCard>
-              )}
 
               <SectionCard title="Bài nộp gần đây" action={<Button variant="ghost" to="/teacher/assignments">Xem bài tập</Button>}>
                 {data.recentSubmissions.length === 0 ? <Empty>Chưa có học viên nộp bài.</Empty> : (
@@ -102,6 +91,30 @@ export default function Dashboard() {
                   </ul>
                 )}
               </SectionCard>
+              </div>
+
+              {data.unmarkedSessions.length > 0 && (
+                <div className="portal-section-col">
+                  <SectionCard title={`Buổi chưa điểm danh (${data.unmarkedSessions.length})`} action={<Button variant="ghost" to="/teacher/attendance">Mở điểm danh</Button>}>
+                    <ul className="t-list">
+                      {data.unmarkedSessions.slice(0, UNMARKED_PREVIEW).map(e => (
+                        <li key={`${e.classId}-${e.date}`}>
+                          <div>
+                            <strong>{fmtDate(e.date)}</strong> {fmtTime(e.startTime)}–{fmtTime(e.endTime)}
+                            <div className="t-muted t-small">{e.className}</div>
+                          </div>
+                          <Link className="t-link t-small" to={`/teacher/attendance?class=${e.classId}&date=${e.date}`}>Điểm danh</Link>
+                        </li>
+                      ))}
+                    </ul>
+                    {data.unmarkedSessions.length > UNMARKED_PREVIEW && (
+                      <Link className="t-link t-small portal-more-link" to="/teacher/attendance">
+                        + {data.unmarkedSessions.length - UNMARKED_PREVIEW} buổi khác chưa điểm danh
+                      </Link>
+                    )}
+                  </SectionCard>
+                </div>
+              )}
             </div>
           </>
         )}
