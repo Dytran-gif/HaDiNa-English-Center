@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   siteName,
@@ -11,13 +12,24 @@ import useCenterSettings from "../../services/useCenterSettings";
 import usePublicCourses from "../../services/usePublicCourses";
 
 export default function Footer() {
-  const { courses } = usePublicCourses();
+  // Danh sách khóa học ở chân trang chỉ tải khi chân trang sắp vào khung nhìn (không tải ngay khi mở trang)
+  const footerRef = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el || near) return;
+    if (typeof IntersectionObserver === "undefined") { setNear(true); return; }
+    const observer = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { setNear(true); observer.disconnect(); } }, { rootMargin: "400px" });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [near]);
+  const { courses } = usePublicCourses(near);
   const year = new Date().getFullYear();
   const { center, loading, error, reload } = useCenterSettings();
   const name = center?.name ?? siteName;
 
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" ref={footerRef}>
       <div className="container site-footer__grid">
         <div className="site-footer__brand">
           <span className="site-footer__logo">{name}</span>

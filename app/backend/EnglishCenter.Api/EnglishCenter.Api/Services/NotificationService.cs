@@ -70,6 +70,14 @@ public static class NotificationService
                 .Select(c => new { c.Id, c.CreatedAt, c.FullName, c.Phone })
                 .ToListAsync(ct);
             foreach (var c in consults) rows.Add(("consultations", $"{c.FullName} · {c.Phone}", c.CreatedAt, $"consult:{c.Id}"));
+
+            // Học phí đã nhận qua mã QR (mô phỏng cổng thanh toán, tự xác nhận)
+            var qrPays = await db.Payments.AsNoTracking()
+                .Where(p => p.Status == PaymentService.Confirmed && p.Kind == PaymentService.KindPayment && p.ConfirmedByUserId == null
+                    && p.TransferRef != null && p.TransferRef.StartsWith(QrPaymentSimulator.RefPrefix) && p.ConfirmedAt != null)
+                .Select(p => new { p.Id, At = p.ConfirmedAt!.Value, Student = p.Enrollment.Student.FullName, p.Amount, p.ReceiptNo })
+                .ToListAsync(ct);
+            foreach (var p in qrPays) rows.Add(("qr-payments", $"{p.Student} · {p.Amount:N0}đ · {p.ReceiptNo}", p.At, $"qrpay:{p.Id}"));
         }
 
         if (rows.Count == 0) return;

@@ -4,7 +4,7 @@ import Button from "../components/ui/Button";
 import Tag from "../components/ui/Tag";
 import MiniCta from "../components/ui/MiniCta";
 import BlogCard from "../components/ui/BlogCard";
-import usePublicPosts from "../services/usePublicPosts";
+import usePublicPosts, { usePublicPost } from "../services/usePublicPosts";
 import NotFound from "./NotFound";
 import "./BlogDetail.css";
 
@@ -16,8 +16,8 @@ const formatter = new Intl.DateTimeFormat("vi-VN", {
 
 export default function BlogDetail() {
   const { slug = "" } = useParams();
-  const { posts: blogPosts, loading, error } = usePublicPosts();
-  const post = blogPosts.find(item => item.slug === slug);
+  const { posts: blogPosts } = usePublicPosts();             // danh sách chung (đã tải sẵn): chỉ dùng cho mục "Bài liên quan"
+  const { post, loading, error } = usePublicPost(slug);     // chỉ tải ĐÚNG bài này
 
   // Chỉ báo "không tìm thấy" khi đã tải xong; đang tải / lỗi kết nối thì báo đúng tình trạng
   if (!post && (loading || error)) {

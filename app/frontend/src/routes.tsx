@@ -16,6 +16,8 @@ const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
 const Profile = lazy(() => import("./pages/Profile"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+// Trang ngân hàng giả lập cho thanh toán học phí bằng mã QR (mô phỏng)
+const QrPaymentSim = lazy(() => import("./pages/QrPaymentSim"));
 import ProtectedRoute from "./components/ProtectedRoute";
 const StudentLayout = lazy(() => import("./pages/student/Layout/StudentLayout"));
 const StudentDashboard = lazy(() => import("./pages/student/Dashboard/Dashboard"));
@@ -75,6 +77,7 @@ export default function AppRoutes() {
             <Route path="/dang-nhap" element={<Login />} />
             <Route path="/dang-ky" element={<Register />} />
             <Route path="/tai-khoan" element={<Profile />} />
+            <Route path="/thanh-toan-qr/:token" element={<QrPaymentSim />} />
             <Route
                 path="/student"
                 element={

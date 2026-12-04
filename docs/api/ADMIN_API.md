@@ -25,7 +25,7 @@ Luật: band 0–9 bước 0.5, `bandFrom ≤ bandTo`, `sessionsPerWeek` 1–7 v
 
 | Method | URL | Mô tả |
 |---|---|---|
-| GET | `/api/admin/classes?courseId=&teacherId=&status=Upcoming\|Ongoing\|Finished&page=1&pageSize=10` | Danh sách (phân trang), có `enrolledCount` |
+| GET | `/api/admin/classes?courseId=&teacherId=&status=Upcoming\|Ongoing\|Finished&date=yyyy-MM-dd&page=1&pageSize=10` | Danh sách (phân trang), có `enrolledCount`. `date` (tùy chọn, 01/12/2026): chỉ lớp đang chạy vào ngày đó và có buổi học đúng thứ của ngày đó (dashboard "Lớp học hôm nay"); ngày sai định dạng trả 400 |
 | GET | `/api/admin/classes/{id}` | Chi tiết + lịch tuần + học viên |
 | POST | `/api/admin/classes` | Tạo lớp + lịch tuần. Bỏ trống `endDate` thì tự tính theo `totalSessions`. 409 nếu trùng phòng / trùng lịch GV |
 | PUT | `/api/admin/classes/{id}` | Sửa. 409 "Lớp đã có học viên ghi danh, không thể đổi khóa học", 409 nếu `maxStudents` < số đang học |

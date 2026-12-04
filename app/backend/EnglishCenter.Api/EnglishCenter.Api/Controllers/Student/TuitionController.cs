@@ -14,11 +14,13 @@ public class TuitionController : StudentControllerBase
 {
     private readonly PaymentService _payments;
     private readonly IConfiguration _config;
+    private readonly QrPaymentSimulator _qr;
 
-    public TuitionController(AppDbContext db, PaymentService payments, IConfiguration config) : base(db)
+    public TuitionController(AppDbContext db, PaymentService payments, IConfiguration config, QrPaymentSimulator qr) : base(db)
     {
         _payments = payments;
         _config = config;
+        _qr = qr;
     }
 
     // GET api/student/tuition - học phí từng ghi danh kèm các phiếu
@@ -110,4 +112,48 @@ public class TuitionController : StudentControllerBase
         if (!result.Success) return Error(result.StatusCode, result.Message);
         return StatusCode(201, new { message = result.Message });
     }
+
+    // ----- Thanh toán bằng mã QR (MÔ PHỎNG, xem Services/QrPaymentSimulator.cs) -----
+
+    // POST api/student/tuition/qr-sessions { items: [{ enrollmentId, amount }] }
+    // Tạo mã QR sống 30 giây cho các khoản đã chọn. Tạo mã mới thì mã cũ của học viên hết hiệu lực.
+    [HttpPost("qr-sessions")]
+    public async Task<IActionResult> CreateQrSession(TransferBatchRequestDto req)
+    {
+        var items = req.Items.Select(i => (i.EnrollmentId, i.Amount)).ToList();
+        var check = await _payments.ValidatePayableAsync(StudentId, items);
+        if (!check.Success) return Error(check.StatusCode, check.Message);
+        var session = _qr.Create(StudentId, UserId, items.Select(i => new QrSessionItem(i.EnrollmentId, i.Amount)).ToList());
+        return StatusCode(201, ToQrDto(session));
+    }
+
+    // GET api/student/tuition/qr-sessions/{token} - FE hỏi vài giây một lần: Waiting | Paid | Expired | Cancelled
+    [HttpGet("qr-sessions/{token}")]
+    public IActionResult GetQrSession(string token)
+    {
+        var session = _qr.Get(token);
+        if (session == null || session.StudentId != StudentId) return Error(404, "Không tìm thấy mã QR");
+        return Ok(ToQrDto(session));
+    }
+
+    // DELETE api/student/tuition/qr-sessions/{token} - học viên đóng hộp QR: mã hết hiệu lực
+    [HttpDelete("qr-sessions/{token}")]
+    public IActionResult CancelQrSession(string token)
+    {
+        var session = _qr.Get(token);
+        if (session == null || session.StudentId != StudentId) return Error(404, "Không tìm thấy mã QR");
+        _qr.Cancel(session);
+        return NoContent();
+    }
+
+    private static object ToQrDto(QrSession s) => new
+    {
+        token = s.Token,
+        amount = s.Total,
+        reference = s.Reference,
+        status = s.Status,
+        secondsLeft = s.SecondsLeft,
+        lifetimeSeconds = (int)QrPaymentSimulator.Lifetime.TotalSeconds,
+        receiptNos = s.ReceiptNos
+    };
 }

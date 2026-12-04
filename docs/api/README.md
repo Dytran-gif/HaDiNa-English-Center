@@ -10,6 +10,7 @@ Thư mục này là **nguồn sự thật** cho giao tiếp FE ↔ BE.
 | [CAP-NHAT-2026-11-25.md](./CAP-NHAT-2026-11-25.md) | mọi prefix | Thay đổi 25/11: mã lớp, học phí, đăng ký theo lớp, đánh giá |
 | [TEACHER_API.md](./TEACHER_API.md) | `api/teacher` | Đã code đầy đủ |
 | [STUDENT_API.md](./STUDENT_API.md) | `api/student` | Đã code |
+| [QR-PAYMENT-SIM.md](./QR-PAYMENT-SIM.md) | `api/student/tuition/qr-sessions`, `api/public/qr-payments` | Mô phỏng thanh toán QR (04/12/2026) |
 | [PUBLIC_API.md](./PUBLIC_API.md) | `api/public` | **Spec, chưa code** |
 
 ## Môi trường

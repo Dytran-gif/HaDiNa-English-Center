@@ -28,9 +28,11 @@ type Field = { key: string; label: string; type?: string; required?: boolean; mi
 export interface ResourceConfig { path: string; title: string; singular: string; paged: boolean; pageSize?: number; search?: boolean; status?: string[]; fields: Field[]; columns: { key: string; label: string; currency?: boolean }[] }
 function errorText(reason: unknown) { return reason instanceof Error ? reason.message : "Không thực hiện được thao tác."; }
 function TeacherSpecialtyFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const query = useAdminQuery<PagedResponse<AdminRecord>>("teachers?pageSize=100", true);
+  // Chỉ tải toàn bộ giáo viên (để lấy danh sách chuyên môn) khi người dùng dùng ô lọc này hoặc URL đã có bộ lọc
+  const [used, setUsed] = useState(false);
+  const query = useAdminQuery<PagedResponse<AdminRecord>>("teachers?pageSize=100", true, used || value !== "");
   const values = Array.from(new Set([...(query.data?.items ?? []).map(item => String(item.specialty ?? "")), value].filter(Boolean))).sort((a,b) => a.localeCompare(b,"vi"));
-  return <><SelectField label="Chuyên môn" value={value} disabled={query.loading || Boolean(query.error)} onChange={event => onChange(event.target.value)} options={[{value:"",label:query.loading ? "Đang tải chuyên môn…" : "Tất cả chuyên môn"},...values.map(item => ({value:item,label:item}))]}/>{query.error && <Button onClick={query.reload}>Thử lại chuyên môn</Button>}</>;
+  return <div style={{ display: "contents" }} onPointerEnter={() => setUsed(true)} onFocusCapture={() => setUsed(true)}><SelectField label="Chuyên môn" value={value} disabled={query.loading || Boolean(query.error)} onChange={event => onChange(event.target.value)} options={[{value:"",label:query.loading ? "Đang tải chuyên môn…" : "Tất cả chuyên môn"},...values.map(item => ({value:item,label:item}))]}/>{query.error && <Button onClick={query.reload}>Thử lại chuyên môn</Button>}</div>;
 }
 export default function ResourcePage({ config }: { config: ResourceConfig }) {
   const [params, setParams] = useSearchParams(); const location = useLocation(); const api = useAdminApi(); const { notify } = useToast();

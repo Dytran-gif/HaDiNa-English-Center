@@ -1,4 +1,4 @@
-﻿using EnglishCenter.Api.Data;
+using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.Admin;
 using EnglishCenter.Api.Dtos.Common;
 using EnglishCenter.Api.Entities;
@@ -104,7 +104,7 @@ public class ClassesController : ControllerBase
     // GET api/admin/classes?courseId=&teacherId=&status=&page=1&pageSize=10
     [HttpGet]
     public async Task<IActionResult> GetAll(int? courseId, int? teacherId, string? status, string? search,
-        int page = 1, int pageSize = 10)
+        DateOnly? date = null, int page = 1, int pageSize = 10)
     {
         if (page < 1) page = 1;
         if (pageSize < 1) pageSize = 10;
@@ -118,6 +118,13 @@ public class ClassesController : ControllerBase
             query = query.Where(c => c.CourseId == courseId);
         if (teacherId != null)
             query = query.Where(c => c.TeacherId == teacherId);
+        // ?date=yyyy-MM-dd: chỉ các lớp đang chạy vào ngày đó và có buổi học đúng thứ của ngày đó (dashboard "Lớp học hôm nay")
+        if (date != null)
+        {
+            var day = date.Value;
+            var weekday = (byte)AppTime.DayNo(day);
+            query = query.Where(c => c.StartDate <= day && c.EndDate >= day && c.Schedules.Any(s => s.DayOfWeek == weekday));
+        }
 
         if (!string.IsNullOrWhiteSpace(status))
         {

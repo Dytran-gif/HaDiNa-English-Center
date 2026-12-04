@@ -211,8 +211,9 @@ export default function PaymentsManagement() {
   const q = new URLSearchParams({ page: String(page), pageSize: "10", search });
   if (tab === "pending") q.set("status", "Pending");
   if (tab === "receipts") { if (status) q.set("status", status); if (method) q.set("method", method); if (from) q.set("from", from); if (to) q.set("to", to); }
-  const payments = useAdminQuery<PagedResponse<PaymentResponse>>(`payments?${q}`);
-  const receivables = useAdminQuery<PagedResponse<ReceivableResponse>>(`payments/receivables?page=${page}&pageSize=10&search=${encodeURIComponent(search)}`);
+  // Mỗi tab chỉ tải danh sách của chính nó (số đếm trên tab lấy từ `summary`), không tải cả hai danh sách
+  const payments = useAdminQuery<PagedResponse<PaymentResponse>>(`payments?${q}`, false, tab !== "receivables");
+  const receivables = useAdminQuery<PagedResponse<ReceivableResponse>>(`payments/receivables?page=${page}&pageSize=10&search=${encodeURIComponent(search)}`, false, tab === "receivables");
   const list = tab === "receivables" ? receivables : payments;
   const total = list.data?.totalItems ?? 0;
 

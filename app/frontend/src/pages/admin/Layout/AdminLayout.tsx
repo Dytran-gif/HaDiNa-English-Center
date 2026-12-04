@@ -17,6 +17,7 @@ const notificationTexts = viNotificationTexts({
     payments: "Chuyển khoản chờ xác nhận",
     reviews: "Đánh giá giáo viên chờ duyệt",
     consultations: "Yêu cầu tư vấn mới",
+    "qr-payments": "Đã nhận học phí qua QR",
 });
 
 import "./AdminLayout.css";

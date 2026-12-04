@@ -11,6 +11,7 @@ public class PaymentResult
     public int StatusCode { get; init; }
     public string Message { get; init; } = "";
     public int? PaymentId { get; init; }
+    public IReadOnlyList<string> ReceiptNos { get; init; } = [];
 
     public static PaymentResult Ok(string message, int? id = null) => new() { Success = true, StatusCode = 200, Message = message, PaymentId = id };
     public static PaymentResult Fail(int code, string message) => new() { Success = false, StatusCode = code, Message = message };
@@ -130,9 +131,7 @@ public class PaymentService
     public async Task<PaymentResult> RequestTransfersAsync(int studentUserId, int studentId,
         IReadOnlyList<(int EnrollmentId, decimal Amount)> items, string? transferRef, string? note)
     {
-        if (items.Count == 0) return PaymentResult.Fail(400, "Hãy chọn ít nhất một khoản học phí");
-        if (items.Select(i => i.EnrollmentId).Distinct().Count() != items.Count)
-            return PaymentResult.Fail(400, "Mỗi khoản học phí chỉ được chọn một lần");
+        if (CheckItems(items) is { } bad) return bad;
 
         await using var tx = await _db.Database.BeginTransactionAsync();
         await StudentLifecycle.LockAsync(_db, studentId);
@@ -148,9 +147,8 @@ public class PaymentService
         return PaymentResult.Ok($"Đã gửi yêu cầu cho {items.Count} khoản ({total:N0}đ), trung tâm sẽ xác nhận sau khi kiểm tra tài khoản");
     }
 
-    // Kiểm tra + thêm (chưa lưu) một yêu cầu chuyển khoản. Gọi trong transaction đã khóa học viên.
-    private async Task<PaymentResult> AddTransferRequestAsync(int studentUserId, int studentId, int enrollmentId,
-        decimal amount, string? transferRef, string? note)
+    // Học viên được trả khoản này không (của mình, chưa nghỉ, số tiền <= còn nợ trừ phần đang chờ xác nhận)
+    private async Task<PaymentResult?> CheckPayableAsync(int studentId, int enrollmentId, decimal amount)
     {
         var (e, bal) = await LoadAsync(enrollmentId);
         if (e == null || e.StudentId != studentId) return PaymentResult.Fail(404, "Không tìm thấy khoản học phí");
@@ -166,10 +164,65 @@ public class PaymentService
             var className = await _db.Classes.Where(c => c.Id == e.ClassId).Select(c => c.Name).FirstOrDefaultAsync();
             return PaymentResult.Fail(400, $"Số tiền vượt số còn phải đóng của lớp {className} ({canRequest:N0}đ)");
         }
+        return null;
+    }
+
+    private static PaymentResult? CheckItems(IReadOnlyList<(int EnrollmentId, decimal Amount)> items)
+    {
+        if (items.Count == 0) return PaymentResult.Fail(400, "Hãy chọn ít nhất một khoản học phí");
+        if (items.Select(i => i.EnrollmentId).Distinct().Count() != items.Count)
+            return PaymentResult.Fail(400, "Mỗi khoản học phí chỉ được chọn một lần");
+        return null;
+    }
+
+    // Tạo mã QR: chỉ kiểm tra (không ghi gì) để mã không chứa khoản không trả được
+    public async Task<PaymentResult> ValidatePayableAsync(int studentId, IReadOnlyList<(int EnrollmentId, decimal Amount)> items)
+    {
+        if (CheckItems(items) is { } bad) return bad;
+        foreach (var (enrollmentId, amount) in items)
+            if (await CheckPayableAsync(studentId, enrollmentId, amount) is { } error) return error;
+        return PaymentResult.Ok("");
+    }
+
+    // MÔ PHỎNG ngân hàng báo đã nhận tiền qua mã QR: ghi phiếu thu Confirmed ngay (không cần Admin đối soát),
+    // mỗi khoản một phiếu, cùng mã giao dịch. Tất cả trong MỘT transaction: một khoản lỗi thì không ghi khoản nào.
+    // ConfirmedByUserId = null nghĩa là hệ thống (cổng thanh toán) tự xác nhận.
+    public async Task<PaymentResult> PayByQrAsync(int studentUserId, int studentId,
+        IReadOnlyList<(int EnrollmentId, decimal Amount)> items, string reference)
+    {
+        if (CheckItems(items) is { } bad) return bad;
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        await StudentLifecycle.LockAsync(_db, studentId);
+        var now = AppTime.Now;
+        var receipts = new List<string>();
+        foreach (var (enrollmentId, amount) in items)
+        {
+            if (await CheckPayableAsync(studentId, enrollmentId, amount) is { } error) return error;   // chưa commit -> rollback
+            var p = new Payment
+            {
+                EnrollmentId = enrollmentId, CreatedByUserId = studentUserId, Kind = KindPayment, Status = Confirmed,
+                Amount = amount, Method = "Transfer", PaidDate = AppTime.Today, TransferRef = Clean(reference, 100),
+                Note = "Thanh toán qua mã QR (mô phỏng)", ConfirmedByUserId = null, ConfirmedAt = now, CreatedAt = now
+            };
+            _db.Payments.Add(p);
+            await SaveWithReceiptAsync(p);
+            receipts.Add(p.ReceiptNo ?? "");
+        }
+        await tx.CommitAsync();
+        var total = items.Sum(i => i.Amount);
+        return new PaymentResult { Success = true, StatusCode = 200, ReceiptNos = receipts,
+            Message = $"Thanh toán thành công {total:N0}đ cho {items.Count} khoản, biên lai {string.Join(", ", receipts)}" };
+    }
+
+    // Kiểm tra + thêm (chưa lưu) một yêu cầu chuyển khoản. Gọi trong transaction đã khóa học viên.
+    private async Task<PaymentResult> AddTransferRequestAsync(int studentUserId, int studentId, int enrollmentId,
+        decimal amount, string? transferRef, string? note)
+    {
+        if (await CheckPayableAsync(studentId, enrollmentId, amount) is { } error) return error;
 
         var p = new Payment
         {
-            EnrollmentId = e.Id, CreatedByUserId = studentUserId, Kind = KindPayment, Status = Pending,
+            EnrollmentId = enrollmentId, CreatedByUserId = studentUserId, Kind = KindPayment, Status = Pending,
             Amount = amount, Method = "Transfer", PaidDate = AppTime.Today,
             TransferRef = Clean(transferRef, 100), Note = Clean(note, 500), CreatedAt = AppTime.Now
         };

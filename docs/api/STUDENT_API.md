@@ -13,7 +13,7 @@ Dữ liệu dùng chung với Teacher (bảng nào bên nào ghi): xem mục cu�
 
 | Method | URL | Mô tả |
 |---|---|---|
-| GET | `/api/student/dashboard` | `student` (id, code, fullName, email, avatarUrl), `nextLesson` (buổi học sắp tới **gần nhất** theo `ClassSchedules` của các lớp đang học, kèm `courseId` để mở popup chi tiết khóa và `nextDate/startTime/endTime`; không có lịch thì lấy khóa đang học đầu tiên; không có khóa nào thì `null`), `courses` (khóa đang học theo `Enrollment.Status = Active`, shape theo `Course` trong FE `GeneralTypes.ts`), `lessonSlots` (mảng lịch tuần `{courseId, dayOfWeek, startTime, endTime}` của các khóa đang học — FE dùng đồng hồ máy học viên để tự tính buổi kế tiếp theo thời gian thực, vì `nextLesson` chỉ đúng tại thời điểm tải trang), `notifications` (rỗng vì DB chưa có bảng thông báo) |
+| GET | `/api/student/dashboard` | `student` (id, code, fullName, email, avatarUrl), `nextLesson` (buổi học sắp tới **gần nhất** theo `ClassSchedules` của các lớp đang học, kèm `courseId` để mở popup chi tiết khóa và `nextDate/startTime/endTime`; không có lịch thì lấy khóa đang học đầu tiên; không có khóa nào thì `null`), `courses` (khóa đang học theo `Enrollment.Status = Active`, shape theo `Course` trong FE `GeneralTypes.ts`), `lessonSlots` (mảng lịch tuần `{courseId, dayOfWeek, startTime, endTime}` của các khóa đang học — FE dùng đồng hồ máy học viên để tự tính buổi kế tiếp theo thời gian thực, vì `nextLesson` chỉ đúng tại thời điểm tải trang), `unpaidTotal` (tổng học phí còn phải đóng của các ghi danh chưa nghỉ, cùng cách tính với `GET /api/student/tuition`), `notifications` (rỗng vì DB chưa có bảng thông báo) |
 
 > Chỉ dùng các bảng có sẵn trong DB: `Students`, `Users`, `Enrollments`, `Classes`, `Courses` (khớp `types/StudentTypes/MainTypes/GeneralTypes.ts`). Khi DB có bảng thông báo (type `AppNotification`), gán dữ liệu vào `notifications` tại chỗ đã ghi chú trong `Controllers/Student/DashboardController.cs`.
 
@@ -124,6 +124,7 @@ Quiz `answers`: `{ "12": "B", "13": "photosynthesis" }` (key = id câu hỏi).
 |---|---|---|
 | GET | `/api/student/tuition` ✅ | Mỗi ghi danh: `enrollmentId, className, courseName, bandFrom, bandTo, totalSessions, tuitionFee, discountPercent, discountAmount, finalTuitionFee, paymentId, paidAmount, paidDate, method, note, isPaid` (mới nhất trước) |
 | POST | `/api/student/tuition/pay` ✅ | Body `{ enrollmentIds: number[] }`. Tạo `Payment` (Amount = `finalTuitionFee`, Method `Cash` giả lập, PaidDate hôm nay) cho các ghi danh **chưa thanh toán** của mình; bỏ qua khoản đã đóng. `409` nếu không còn khoản nào hợp lệ. Trả `{ created, message }` |
+| POST/GET/DELETE | `/api/student/tuition/qr-sessions[/{token}]` ✅ | Thanh toán bằng mã QR **mô phỏng** (mã sống 30 giây, trả xong là phiếu thu `Confirmed`). Chi tiết: [QR-PAYMENT-SIM.md](./QR-PAYMENT-SIM.md) |
 
 ## 7. Thông báo ⬜ (plan 14)
 

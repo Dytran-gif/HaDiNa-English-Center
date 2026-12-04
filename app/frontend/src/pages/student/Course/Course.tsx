@@ -27,12 +27,21 @@ export default function StudentCourse() {
     const { t } = useLang();
     const [params, setParams] = useSearchParams();
 
-    // Danh sách khóa học (catalog), ghi danh của học viên và lịch sử khóa học từ BE
-    const { data: courses } = useStudentCourses();
-    const { data: enrollments, reload: reloadEnrollments } = useStudentEnrollments();
-    const { data: history } = useStudentScheduleHistory();
+    // Tab lấy từ URL (?tab=browse) để trang Đăng ký public chuyển thẳng sang bước chọn khóa
+    const tabParam = params.get('tab');
+    const tab: TabKey = tabParam === 'browse' || tabParam === 'history' ? tabParam : 'registered';
+    // Mỗi tab chỉ tải dữ liệu của chính nó lần đầu được mở (rồi giữ lại): catalog khóa học cho tab "Đăng ký khóa mới",
+    // lịch sử cho tab "Lịch sử". Số đếm trên tab chỉ hiện khi tab đó đã tải.
+    const [visited, setVisited] = useState<Set<TabKey>>(() => new Set([tab]));
+    useEffect(() => { setVisited(prev => prev.has(tab) ? prev : new Set(prev).add(tab)); }, [tab]);
+
+    // Ghi danh + yêu cầu chờ xếp lớp luôn cần (tab "Khóa của tôi"); catalog và lịch sử tải theo tab
+    const { data: courses } = useStudentCourses(visited.has('browse') || tab === 'browse');
+    const needMine = tab !== 'history' || visited.has('registered') || visited.has('browse');   // tab Lịch sử không cần ghi danh / yêu cầu chờ
+    const { data: enrollments, reload: reloadEnrollments } = useStudentEnrollments(needMine);
+    const { data: history } = useStudentScheduleHistory(visited.has('history') || tab === 'history');
     const api = useStudentApi();
-    const registrations = useStudentQuery<CourseRegistration[]>("course-registrations");
+    const registrations = useStudentQuery<CourseRegistration[]>(needMine ? "course-registrations" : null);
     const pending = (registrations.data ?? []).filter(r => r.status === "Pending");
     const [picking, setPicking] = useState<Course | null>(null);
     // Hộp xác nhận trong app (thay window.confirm / window.alert của trình duyệt)
@@ -48,9 +57,6 @@ export default function StudentCourse() {
         finally { setConfirmBusy(false); }
     }
 
-    // Tab lấy từ URL (?tab=browse) để trang Đăng ký public chuyển thẳng sang bước chọn khóa
-    const tabParam = params.get('tab');
-    const tab: TabKey = tabParam === 'browse' || tabParam === 'history' ? tabParam : 'registered';
     const setTab = (key: TabKey) => setParams(key === 'registered' ? {} : { tab: key }, { replace: true });
 
     // "Khóa của tôi": ghi danh còn Active (chia Đang học / Sắp học / Đã học theo ngày lớp).

@@ -5,6 +5,8 @@ import { ApiError, request, downloadFile } from "../apiClient";
 import type { Course, AttendancePage } from "../../types/StudentTypes/MainTypes";
 
 export interface StudentDashboardResponse {
+  /** Tổng học phí còn phải đóng (VND) */
+  unpaidTotal?: number;
   student: {
     id: string;
     code: string;
@@ -124,15 +126,16 @@ export function useStudentDashboard() {
 
 
 // GET api/student/courses - danh sách khóa học của trung tâm (trang Courses)
-export function useStudentCourses() {
+/** enabled = false: chưa tải (vd tab "Đăng ký khóa mới" chỉ cần khi học viên mở tab đó) */
+export function useStudentCourses(enabled = true) {
   const api = useStudentApi();
   const { token } = useAuth();
   const [data, setData] = useState<Course[]>([]);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
 
   useEffect(() => {
-    if (!token) {
+    if (!token || !enabled) {
       setLoading(false);
       return;
     }
@@ -154,7 +157,7 @@ export function useStudentCourses() {
       });
 
     return () => controller.abort();
-  }, [api, token]);
+  }, [api, token, enabled]);
 
   return { data, error, loading };
 }
@@ -194,8 +197,8 @@ export interface StudentEnrollmentItem {
 }
 
 // GET api/student/enrollments - các ghi danh của học viên (khối khóa đã đăng ký trang Courses)
-export function useStudentEnrollments() {
-  const query = useStudentQuery<StudentEnrollmentItem[]>("enrollments");
+export function useStudentEnrollments(enabled = true) {
+  const query = useStudentQuery<StudentEnrollmentItem[]>(enabled ? "enrollments" : null);
   return { ...query, data: query.data ?? [] };
 }
 
@@ -377,15 +380,16 @@ export interface StudentScheduleHistoryItem {
 }
 
 // GET api/student/schedule/history - khóa đã qua (ghi danh không còn Active)
-export function useStudentScheduleHistory() {
+/** enabled = false: chưa tải (lịch sử khóa học chỉ cần khi mở tab "Lịch sử") */
+export function useStudentScheduleHistory(enabled = true) {
   const api = useStudentApi();
   const { token } = useAuth();
   const [data, setData] = useState<StudentScheduleHistoryItem[]>([]);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
 
   useEffect(() => {
-    if (!token) {
+    if (!token || !enabled) {
       setLoading(false);
       return;
     }
@@ -407,7 +411,7 @@ export function useStudentScheduleHistory() {
       });
 
     return () => controller.abort();
-  }, [api, token]);
+  }, [api, token, enabled]);
 
   return { data, error, loading };
 }

@@ -2,16 +2,16 @@ import { useParams } from "react-router-dom";
 import PageShell from "../components/layout/PageShell";
 import Button from "../components/ui/Button";
 import InitialsBlock from "../components/ui/InitialsBlock";
-import usePublicTeachers from "../services/usePublicTeachers";
+import usePublicTeacher from "../services/usePublicTeacher";
 import TeacherLoadState from "../components/ui/TeacherLoadState";
 import NotFound from "./NotFound";
 import "./TeacherDetail.css";
 
 export default function TeacherDetail() {
   const { slug = "" } = useParams();
-  const { teachers, loading, error, reload } = usePublicTeachers();
+  // Chỉ tải ĐÚNG giáo viên này (không tải cả danh sách)
+  const { teacher, loading, error, reload } = usePublicTeacher(slug);
   if (loading || error) return <PageShell><div className="container teacher-detail"><TeacherLoadState loading={loading} error={error} empty={false} reload={reload}/></div></PageShell>;
-  const teacher = teachers.find(item => item.slug === slug);
   if (!teacher) return <NotFound/>;
 
   return <PageShell>

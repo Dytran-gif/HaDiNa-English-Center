@@ -20,14 +20,15 @@ export default function CourseRegistrations() {
   const status = ["Pending", "Assigned", "Cancelled"].includes(params.get("status") ?? "") ? params.get("status")! : "Pending";
   const raw = Number(params.get("page")); const page = Number.isSafeInteger(raw) && raw > 0 ? raw : 1;
   const list = useAdminQuery<PagedResponse<CourseRegistration>>(`course-registrations?status=${status}&page=${page}&pageSize=10`);
-  const classes = useAdminQuery<AvailableClass[]>("classes/available");
+  // Danh sách lớp còn chỗ chỉ cần khi mở hộp thoại "Xếp lớp" (selected), không tải mỗi lần vào trang
+  const [selected, setSelected] = useState<CourseRegistration | null>(null);
+  const classes = useAdminQuery<AvailableClass[]>("classes/available", false, selected !== null);
   useEffect(() => {
     if (list.loading || list.error || !list.data) return;
     const last = Math.max(1, Math.ceil(list.data.totalItems / 10));
     if (page > last) setParams({ status, page: String(last) }, { replace: true });
   }, [list.loading, list.error, list.data, page, status, setParams]);
   const api = useAdminApi(); const { notify } = useToast();
-  const [selected, setSelected] = useState<CourseRegistration | null>(null);
   const [classId, setClassId] = useState(""); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   const matching = (classes.data ?? []).filter(c => c.courseId === selected?.courseId);
   function filter(value: string) { setParams({ status: value }); }
