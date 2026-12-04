@@ -57,7 +57,7 @@ function StudentShell() {
             className="student-layout"
             brandSubtitle={vi ? "Cổng học viên" : "Student portal"}
             homePath="/student/dashboard"
-            homeLabel={vi ? "HaDI English Center: về trang Tổng quan" : "HaDI English Center: go to Dashboard"}
+            homeLabel={vi ? "về trang Tổng quan" : "go to Dashboard"}
             footerSubtitle={vi ? "Không gian học tập" : "Learning space"}
             navLabel={vi ? "Điều hướng học viên" : "Student navigation"}
             menuLabel={vi ? "Mở menu" : "Open menu"}

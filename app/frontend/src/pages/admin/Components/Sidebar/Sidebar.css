@@ -2,7 +2,10 @@
 .admin-layout .admin-sidebar--desktop { position: fixed; inset-block: 0; inset-inline-start: 0; width: var(--admin-sidebar-width); height: 100dvh; border-inline-end: 1px solid var(--admin-border); z-index: 40; }
 .admin-layout .admin-sidebar-brand { display: flex; align-items: center; gap: var(--admin-space-3); min-height: var(--admin-header-height); padding-inline: var(--admin-space-6); border-bottom: 1px solid var(--admin-border); }
 .admin-layout .admin-brand-mark { display: grid; place-items: center; width: var(--admin-space-10); height: var(--admin-space-10); background: var(--admin-primary); color: var(--admin-surface); border-radius: var(--admin-radius-control); font-family: var(--font-display); font-size: var(--admin-font-xl); font-weight: 700; }
-.admin-layout .admin-sidebar-brand strong { font-family: var(--font-display); font-size: var(--admin-font-xl); letter-spacing: -.03em; }
+.admin-layout .admin-sidebar-brand > div { min-width: 0; }
+/* Tên trung tâm do Admin đặt nên có thể dài: tối đa 2 dòng rồi cắt "…", không đẩy vỡ sidebar */
+.admin-layout .admin-sidebar-brand strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-family: var(--font-display); font-size: var(--admin-font-md); line-height: 1.2; letter-spacing: -.01em; }
+.admin-layout .admin-sidebar-footer strong { overflow-wrap: anywhere; }
 .admin-layout .admin-sidebar-brand strong > span { color: var(--admin-primary); }
 /* Logo là link về Dashboard của vai trò: giữ nguyên màu chữ, chỉ thêm phản hồi khi rê/focus */
 .admin-layout a.admin-sidebar-brand { color: inherit; text-decoration: none; transition: background var(--admin-motion); }

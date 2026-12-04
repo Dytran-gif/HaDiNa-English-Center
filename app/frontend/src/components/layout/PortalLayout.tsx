@@ -9,6 +9,7 @@ import Dialog from "../../pages/admin/Components/Ui/Dialog";
 import AdminAvatar from "../../pages/admin/Components/Ui/AdminAvatar";
 import type { IconName } from "../../pages/admin/Components/Ui/types";
 import useLogoutConfirm, { type LogoutConfirmLabels } from "./useLogoutConfirm";
+import useBrandName, { brandInitial } from "../../services/useBrandName";
 import useNotifications, { type NotificationRole, type NotificationTexts } from "./useNotifications";
 import { NotificationBadge, NotificationBell, NotificationToasts } from "./Notifications";
 
@@ -90,12 +91,13 @@ interface PortalLayoutProps {
 }
 
 function PortalSidebar({ groups, navLabel, brandSubtitle, homePath, homeLabel, footerSubtitle, drawer = false, onNavigate, countFor }: Pick<PortalLayoutProps, "groups" | "navLabel" | "brandSubtitle" | "homePath" | "homeLabel" | "footerSubtitle"> & { drawer?: boolean; onNavigate?: () => void; countFor: (path: string) => number }) {
+  const brand = useBrandName();   // tên + chữ cái logo lấy từ Cài đặt trung tâm (đổi ở Admin là đổi theo)
   return (
     <aside className={`admin-sidebar ${drawer ? "admin-sidebar--drawer" : "admin-sidebar--desktop"}`}>
       {!drawer && (
-        <Link to={homePath} className="admin-sidebar-brand" aria-label={homeLabel}>
-          <span className="admin-brand-mark" aria-hidden="true">H</span>
-          <div><strong>HaDI</strong><p>{brandSubtitle}</p></div>
+        <Link to={homePath} className="admin-sidebar-brand" aria-label={`${brand}: ${homeLabel}`}>
+          <span className="admin-brand-mark" aria-hidden="true">{brandInitial(brand)}</span>
+          <div><strong title={brand}>{brand}</strong><p>{brandSubtitle}</p></div>
         </Link>
       )}
       <nav className="admin-sidebar-menu" aria-label={navLabel}>
@@ -112,7 +114,7 @@ function PortalSidebar({ groups, navLabel, brandSubtitle, homePath, homeLabel, f
           </section>
         ))}
       </nav>
-      <div className="admin-sidebar-footer"><strong>HaDI English Center</strong><span>{footerSubtitle}</span></div>
+      <div className="admin-sidebar-footer"><strong>{brand}</strong><span>{footerSubtitle}</span></div>
     </aside>
   );
 }
@@ -120,6 +122,8 @@ function PortalSidebar({ groups, navLabel, brandSubtitle, homePath, homeLabel, f
 export default function PortalLayout(props: PortalLayoutProps) {
   const { className = "", title, subtitle, account, headerExtra, menuLabel, drawerTitle, logoutLabel, logoutConfirmLabels, notificationRole, notificationTexts, children } = props;
   const notifications = useNotifications(notificationRole);
+  const brand = useBrandName();
+  useEffect(() => { document.title = `${title} | ${brand}`; }, [title, brand]);   // tab trình duyệt: "<trang> | <tên trung tâm>"
   const [menuOpen, setMenuOpen] = useState(false);
   const { requestLogout, logoutDialog } = useLogoutConfirm({ labels: { confirm: logoutLabel, ...logoutConfirmLabels } });
 
