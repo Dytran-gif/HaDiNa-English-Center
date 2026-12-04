@@ -48,8 +48,12 @@ function StudentShell() {
         ? viNotificationTexts({ courses: "Khóa học đã được xếp lớp", tuition: "Học phí đã xác nhận / từ chối", feedback: "Nhận xét mới của giáo viên" })
         : {
             labels: { courses: "Course assigned to a class", tuition: "Payment confirmed / rejected", feedback: "New teacher feedback" },
-            bell: "Notifications", empty: "No new updates", newCount: n => `${n} new`,
+            bell: "Notifications", empty: "No notifications yet", newCount: n => `${n} new`,
             toast: (label, n) => `${n} new: ${label}`, open: "View", close: "Dismiss",
+            time: iso => {
+                const d = new Date(iso);
+                return isNaN(d.getTime()) ? "" : d.toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+            },
         };
 
     return (

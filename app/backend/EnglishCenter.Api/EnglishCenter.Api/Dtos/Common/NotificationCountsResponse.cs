@@ -4,7 +4,14 @@ namespace EnglishCenter.Api.Dtos.Common;
 // Now = giờ máy chủ: FE lưu làm mốc "đã xem" để không lệch giờ giữa trình duyệt và máy chủ.
 public record NotificationCountItem(string Key, int Count);
 
-public record NotificationCountsResponse(DateTime Now, List<NotificationCountItem> Items);
+// Một thông báo trong lịch sử (bảng Notifications).
+public record NotificationHistoryItem(int Id, string Type, string? Detail, DateTime At, bool Read);
+
+public record NotificationCountsResponse(DateTime Now, List<NotificationCountItem> Items,
+    List<NotificationHistoryItem> History);
+
+// POST đánh dấu đã xem: theo danh sách Id, hoặc theo loại (mở đúng trang thì cả mục đó coi như đã xem)
+public record MarkReadRequest(List<int>? Ids, List<string>? Types);
 
 public static class NotificationWindow
 {

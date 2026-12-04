@@ -107,3 +107,55 @@
 @keyframes notif-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .admin-layout .notif-toast { animation: none; } }
 @media (max-width: 48em) { .admin-layout .notif-toasts { right: var(--admin-space-4); top: var(--admin-space-4); } }
+
+/* Lịch sử thông báo: mỗi mục 2 dòng (tên + giờ); mục đã xem làm mờ */
+.admin-layout .notif-bell__panel a {
+  align-items: flex-start;
+}
+
+.admin-layout .notif-bell__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-layout .notif-bell__label {
+  line-height: 1.35;
+}
+
+.admin-layout .notif-bell__time {
+  font-size: var(--admin-font-xs);
+  color: var(--admin-muted);
+}
+
+.admin-layout .notif-bell__count {
+  flex-shrink: 0;
+  min-width: 20px;
+  text-align: right;
+  font-size: var(--admin-font-xs);
+  font-weight: 700;
+  color: var(--admin-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-layout .notif-bell__panel li.is-read a {
+  opacity: 0.55;
+}
+
+/* Chi tiết ngắn (tên lớp/khóa/học viên) dưới tên mục */
+.admin-layout .notif-bell__detail {
+  font-size: var(--admin-font-xs);
+  color: var(--admin-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Chấm đỏ cho mục chưa xem trong lịch sử */
+.admin-layout .notif-bell__dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--notif-red);
+  margin-top: 6px;
+}

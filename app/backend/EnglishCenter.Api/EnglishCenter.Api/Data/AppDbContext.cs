@@ -255,6 +255,9 @@ public partial class AppDbContext : DbContext
         // ---------- Các bảng cho chức năng Student (xem AppDbContext.Student.cs) ----------
         ConfigureStudentFeatures(b);
 
+        // ---------- Thông báo dùng chung 3 module (xem AppDbContext.Notifications.cs) ----------
+        ConfigureNotifications(b);
+
         // ---------- Attendances (điểm danh theo ngày học, không có bảng buổi học riêng) ----------
         b.Entity<Attendance>(e =>
         {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import type { NotificationCount, NotificationTexts, NotificationToast } from "./useNotifications";
+import type { NotificationCount, NotificationEvent, NotificationTexts, NotificationToast } from "./useNotifications";
 import "./Notifications.css";
 
 const BellIcon = () => (
@@ -15,8 +15,19 @@ export function NotificationBadge({ count, className = "" }: { count: number; cl
   return <span className={`notif-badge ${className}`.trim()} aria-hidden="true">{count > 99 ? "99+" : count}</span>;
 }
 
-/** Chuông ở header: tổng số đỏ + danh sách mục có yêu cầu mới */
-export function NotificationBell({ counts, total, texts }: { counts: NotificationCount[]; total: number; texts: NotificationTexts }) {
+const defaultTime = (iso: string) => {
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? "" : d.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+};
+
+/** Chuông ở header: tổng số đỏ + danh sách mục có yêu cầu mới (kèm lịch sử nếu có) */
+export function NotificationBell({ counts, total, texts, events, onRead }: {
+  counts: NotificationCount[];
+  total: number;
+  texts: NotificationTexts;
+  events?: NotificationEvent[];
+  onRead?: (key: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -31,6 +42,9 @@ export function NotificationBell({ counts, total, texts }: { counts: Notificatio
   }, [open]);
 
   const active = counts.filter(c => c.count > 0);
+  const fmt = texts.time ?? defaultTime;
+  const hasHistory = Array.isArray(events);
+  const showHistory = hasHistory ? (events!.length > 0) : active.length > 0;
   return (
     <div className="notif-bell" ref={box}>
       <button type="button" className={`notif-bell__button${total > 0 ? " has-new" : ""}`} aria-haspopup="true" aria-expanded={open}
@@ -42,12 +56,25 @@ export function NotificationBell({ counts, total, texts }: { counts: Notificatio
       {open && (
         <div className="notif-bell__panel" role="menu" aria-label={texts.bell}>
           <strong className="notif-bell__title">{texts.bell}</strong>
-          {active.length === 0 ? <p className="notif-bell__empty">{texts.empty}</p> : (
-            <ul>
-              {active.map(c => (
+          {!showHistory ? <p className="notif-bell__empty">{texts.empty}</p> : (
+            <ul className="notif-bell__list">
+              {hasHistory ? events!.map(e => (
+                <li key={e.id} className={e.read ? "is-read" : ""}>
+                  <Link role="menuitem" to={e.path} onClick={() => { onRead?.(e.key); setOpen(false); }}>
+                    <span className="notif-bell__main">
+                      <span className="notif-bell__label">{texts.labels[e.key] ?? e.key}</span>
+                      {e.detail && <span className="notif-bell__detail">{e.detail}</span>}
+                      <span className="notif-bell__time">{fmt(e.at)}</span>
+                    </span>
+                    {!e.read && <span className="notif-bell__dot" aria-hidden="true" />}
+                  </Link>
+                </li>
+              )) : active.map(c => (
                 <li key={c.key}>
                   <Link role="menuitem" to={c.path} onClick={() => setOpen(false)}>
-                    <span>{texts.labels[c.key] ?? c.key}</span>
+                    <span className="notif-bell__main">
+                      <span className="notif-bell__label">{texts.labels[c.key] ?? c.key}</span>
+                    </span>
                     <NotificationBadge count={c.count} />
                   </Link>
                 </li>
