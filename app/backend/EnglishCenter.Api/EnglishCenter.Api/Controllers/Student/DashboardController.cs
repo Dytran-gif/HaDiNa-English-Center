@@ -49,7 +49,7 @@ public class DashboardController : StudentControllerBase
         NextLessonInfoDto? nextLesson = null;
         foreach (var r in rows)
         {
-            var next = ClassCalendar.Next(r.StartDate, r.EndDate, r.CalendarSlots, now);
+            var next = ClassCalendar.Next(r.StartDate, r.EndDate, r.CalendarSlots, now, r.CourseTotalSessions);
             if (next == null) continue;
             if (nextLesson != null && (nextLesson.NextDate < next.Date
                 || (nextLesson.NextDate == next.Date && nextLesson.StartTime <= next.Slot.StartTime))) continue;

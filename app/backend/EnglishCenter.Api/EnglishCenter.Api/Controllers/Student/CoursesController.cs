@@ -148,7 +148,7 @@ public class CoursesController : StudentControllerBase
             .ToList();
         var myClass = classes.FirstOrDefault(c => c.Id == myClassId);
         var totalSessions = myClass != null
-            ? ClassCalendar.TotalSessions(myClass.StartDate, myClass.EndDate, mySlots)
+            ? ClassCalendar.TotalSessions(myClass.StartDate, myClass.EndDate, mySlots, course.TotalSessions)
             : course.TotalSessions;
         var sessionsPerWeek = myClass != null ? mySlots.Count : course.SessionsPerWeek;
 
@@ -194,7 +194,7 @@ public class CoursesController : StudentControllerBase
     public async Task<IActionResult> GetClasses(int courseId)
     {
         var course = await _db.Courses.AsNoTracking().Where(c => c.Id == courseId && c.IsPublished)
-            .Select(c => new { c.Tuition, c.DiscountPercent }).FirstOrDefaultAsync();
+            .Select(c => new { c.Tuition, c.DiscountPercent, c.TotalSessions }).FirstOrDefaultAsync();
         if (course == null) return Error(404, "Không tìm thấy khóa học");
 
         var today = AppTime.Today;
@@ -214,8 +214,8 @@ public class CoursesController : StudentControllerBase
         var items = rows.Select(r =>
         {
             var slots = r.Slots.Select(s => new ClassCalendar.Slot(s.DayOfWeek, s.StartTime, s.EndTime)).ToList();
-            var total = ClassCalendar.TotalSessions(r.StartDate, r.EndDate, slots);
-            var done = ClassCalendar.DoneSessions(r.StartDate, r.EndDate, slots, today.AddDays(-1));
+            var total = ClassCalendar.TotalSessions(r.StartDate, r.EndDate, slots, course.TotalSessions);
+            var done = ClassCalendar.DoneSessions(r.StartDate, r.EndDate, slots, today.AddDays(-1), course.TotalSessions);
             var quote = EnrollmentService.Quote(course.Tuition, course.DiscountPercent, 0, total - done, total, false, null);
             var check = checks.GetValueOrDefault(r.Id) ?? new ClassAvailability(false, false, null, null);
             return new StudentClassOptionDto

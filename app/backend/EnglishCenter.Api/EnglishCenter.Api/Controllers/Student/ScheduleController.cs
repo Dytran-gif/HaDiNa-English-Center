@@ -52,7 +52,7 @@ public class ScheduleController : StudentControllerBase
         foreach (var r in rows)
         {
             var total = r.TotalSessions;
-            foreach (var s in ClassCalendar.Sessions(r.StartDate, r.EndDate, r.CalendarSlots).Where(s => s.Date >= monday && s.Date <= sunday))
+            foreach (var s in ClassCalendar.Sessions(r.StartDate, r.EndDate, r.CalendarSlots, r.CourseTotalSessions).Where(s => s.Date >= monday && s.Date <= sunday))
             {
                 var room = r.Slots.First(x => x.Slot == s.Slot).RoomName;
                 attendance.TryGetValue((r.ClassId, s.Date), out var att);
