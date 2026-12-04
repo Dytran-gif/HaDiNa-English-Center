@@ -11,7 +11,7 @@ public static class DbSeeder
         if (await db.Users.AnyAsync()) return;
 
         // 1. Thông tin trung tâm (Id = 1)
-        db.CenterSettings.Add(new CenterSetting { Id = 1, Name = "HaDI English Center" });
+        db.CenterSettings.Add(new CenterSetting { Id = 1, Name = "HaDi English Center" });
 
         // 2. Tài khoản admin / teacher / student
         var admin = new User
