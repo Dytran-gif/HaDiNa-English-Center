@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+﻿import { useState, useMemo } from 'react';
 import type { Course } from "../../../../types/StudentTypes/MainTypes";
 import defaultCourseImage from "../../../../assets/images/next-lesson-mock.jpg";
 import { useLang } from "../../../../i18n/LanguageContext";
@@ -8,17 +8,23 @@ interface CourseMainProps {
     courses: Course[];
     onRegisterCourse: (course: Course) => void;
     registering?: boolean;
+    /** courseId -> tên lớp đang học (khóa đã ghi danh Active) */
+    enrolledClasses?: Record<string, string>;
+    /** mã các khóa đã gửi yêu cầu, đang chờ xếp lớp */
+    pendingCourseIds?: string[];
 }
 
-export default function CourseMainFE({ courses, onRegisterCourse, registering }: CourseMainProps) {
+export default function CourseMainFE({ courses, onRegisterCourse, registering, enrolledClasses = {}, pendingCourseIds = [] }: CourseMainProps) {
     const { t, money } = useLang();
     const [searchQuery, setSearchQuery] = useState('');
 
     const filteredCourses = useMemo(() => {
-        return courses.filter((course: Course) => {
-            return course.name.toLowerCase().includes(searchQuery.toLowerCase());
-        });
-    }, [courses, searchQuery]);
+        const rank = (c: Course) => (enrolledClasses[c.id] !== undefined ? 0 : pendingCourseIds.includes(c.id) ? 1 : 2);
+        return courses
+            .filter((course: Course) => course.name.toLowerCase().includes(searchQuery.toLowerCase()))
+            .slice()
+            .sort((a, b) => rank(a) - rank(b));
+    }, [courses, searchQuery, enrolledClasses, pendingCourseIds]);
 
     // Giá thực trả sau giảm giá (cùng công thức với BE: làm tròn đến 1.000đ)
     const finalPrice = (c: Course) =>
@@ -64,8 +70,25 @@ export default function CourseMainFE({ courses, onRegisterCourse, registering }:
                 <div className="cm-course-list-wrapper">
                     <div className="cm-course-grid">
                         {filteredCourses.length > 0 ? (
-                            filteredCourses.map((course: Course) => (
-                                <div key={course.id} className="cm-course-card">
+                            filteredCourses.map((course: Course) => {
+                                const studyingClass = enrolledClasses[course.id];
+                                const isEnrolled = studyingClass !== undefined;
+                                const isPending = !isEnrolled && pendingCourseIds.includes(course.id);
+                                return (
+                                <div key={course.id} className={`cm-course-card${isEnrolled ? ' is-enrolled' : isPending ? ' is-pending' : ''}`}>
+                                    {/* Banner trạng thái: nhìn rõ khóa đang học / chờ xếp lớp */}
+                                    {isEnrolled && (
+                                        <div className="cm-status-banner is-enrolled">
+                                            <i className="fa-solid fa-circle-check"></i>
+                                            <span>{t("browse.studying")}{studyingClass ? ` · ${studyingClass}` : ""}</span>
+                                        </div>
+                                    )}
+                                    {isPending && (
+                                        <div className="cm-status-banner is-pending">
+                                            <i className="fa-regular fa-hourglass-half"></i>
+                                            <span>{t("browse.pending")}</span>
+                                        </div>
+                                    )}
                                     {/* Ảnh và Level Badge */}
                                     <div className="cm-card-image">
                                         <img src={course.imageUrl || defaultCourseImage} alt={course.name} />
@@ -109,17 +132,28 @@ export default function CourseMainFE({ courses, onRegisterCourse, registering }:
                                         </div>
 
                                         <div className="cm-card-actions">
-                                            <button
-                                                className="cm-register-btn"
-                                                disabled={registering}
-                                                onClick={() => onRegisterCourse(course)}
-                                            >
-                                                {t("sx.chooseClass")}
-                                            </button>
+                                            {isEnrolled ? (
+                                                <button className="cm-register-btn is-locked" disabled>
+                                                    <i className="fa-solid fa-circle-check"></i> {t("browse.studyingBtn")}
+                                                </button>
+                                            ) : isPending ? (
+                                                <button className="cm-register-btn is-locked is-pending" disabled>
+                                                    {t("browse.pendingBtn")}
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    className="cm-register-btn"
+                                                    disabled={registering}
+                                                    onClick={() => onRegisterCourse(course)}
+                                                >
+                                                    {t("sx.chooseClass")}
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
-                            ))
+                                );
+                            })
                         ) : (
                             <div className="cm-no-results">{t("browse.noResults")}</div>
                         )}

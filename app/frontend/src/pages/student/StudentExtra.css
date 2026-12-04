@@ -1,4 +1,4 @@
-/* Thành phần dùng chung cho các phần mới của cổng Học viên (25/11/2026):
+﻿/* Thành phần dùng chung cho các phần mới của cổng Học viên (25/11/2026):
    mã lớp, chip trạng thái, bộ lọc Đang/Sắp/Đã học, popup chi tiết buổi, chọn lớp, lịch sử dạng thư mục, học phí.
    Tiền tố sx- để không đụng CSS cũ của Student. */
 
@@ -32,13 +32,6 @@
 .sx-chip.is-refunded { background: #ede9fe; color: #5b21b6; }
 
 .sx-muted { color: #6b7280; font-size: 13px; }
-
-/* Dòng trạng thái học phí trong thẻ lớp: VI dài hơn EN nên hay xuống 2 dòng.
-   Giữ sẵn chiều cao 2 dòng (chip 24px + 1 dòng chữ) để thẻ không cao thấp khác nhau khi đổi ngôn ngữ. */
-.sx-card-status {
-    line-height: 1.45;
-    min-height: calc(24px + 1.45em);
-}
 
 /* Mô tả đầu panel "Đánh giá giáo viên": VI dài hơn EN nên hay chiếm thêm dòng.
    Chừa sẵn chiều cao theo bề rộng để panel không nhảy khi đổi ngôn ngữ. */
@@ -126,7 +119,6 @@
     gap: 10px;
     padding: 16px;
     border: 1px solid #e5e7eb;
-    border-top: 4px solid #2563eb;
     border-radius: 16px;
     background: #ffffff;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
@@ -287,8 +279,137 @@
     justify-content: center;
 }
 
-/* Dòng giáo viên + lịch trong thẻ lớp: EN hay xuống 2 dòng, VI 1 dòng -> chừa sẵn 2 dòng */
-.sx-card-meta {
+/* ---------- "Khóa của tôi": danh sách hàng ngang (lấp đầy bề ngang, không còn khoảng trống) ---------- */
+.mc-list {
+    display: grid;
+    gap: 12px;
+}
+
+.mc-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr) auto;
+    gap: 14px 26px;
+    align-items: center;
+    padding: 16px 18px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.mc-row:hover {
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.07);
+    border-color: #dbe3f1;
+}
+
+.mc-row.is-upcoming { border-left-color: #f0a020; }
+.mc-row.is-finished { border-left-color: #9ca3af; }
+
+.mc-main { min-width: 0; }
+
+.mc-tags {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+
+.mc-course {
+    margin: 0 0 5px;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+}
+
+.mc-meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 14px;
+    font-size: 12.5px;
+    color: #64748b;
     line-height: 1.45;
-    min-height: calc(2 * 1.45em);
+}
+
+.mc-meta i {
+    color: #94a3b8;
+    margin-right: 4px;
+}
+
+.mc-mid {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.mc-progress-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.mc-pct {
+    color: #2563eb;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.mc-progress {
+    height: 7px;
+}
+
+.mc-pay {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    font-size: 12px;
+    color: #64748b;
+    min-height: 24px;
+}
+
+.mc-pay-text { font-weight: 600; color: #475569; }
+
+.mc-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.mc-actions .sx-btn {
+    padding: 8px 12px;
+    font-size: 12.5px;
+}
+
+@media (max-width: 1200px) {
+    .mc-row {
+        grid-template-columns: minmax(0, 1fr) minmax(220px, 0.9fr);
+    }
+
+    .mc-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 700px) {
+    .mc-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Hàng khóa bấm được: mở popup chi tiết khóa */
+.mc-row { cursor: pointer; }
+.mc-row:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
 }

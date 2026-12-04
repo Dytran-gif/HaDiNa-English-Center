@@ -1,4 +1,4 @@
-// Từ điển song ngữ cho Student module. Key dạng phẳng "nhóm.tên", giá trị có thể chứa {biến}.
+﻿// Từ điển song ngữ cho Student module. Key dạng phẳng "nhóm.tên", giá trị có thể chứa {biến}.
 import { viExtra, enExtra } from "./studentExtra";
 
 export type Dict = Record<string, string>;
@@ -215,6 +215,10 @@ export const vi: Dict = {
     "browse.register": "Đăng ký",
     "browse.registering": "Đang đăng ký…",
     "browse.noResults": "Không có khóa nào phù hợp. Hãy thử bộ lọc khác.",
+    "browse.studying": "Bạn đang học khóa này",
+    "browse.pending": "Đã gửi đăng ký — chờ trung tâm xếp lớp",
+    "browse.studyingBtn": "Đang học",
+    "browse.pendingBtn": "Chờ xếp lớp",
 
     // Tab History
     "history.title": "Lịch sử khóa học",
@@ -497,6 +501,10 @@ export const en: Dict = {
     "browse.register": "Register",
     "browse.registering": "Registering…",
     "browse.noResults": "No courses match your criteria. Please adjust your filters.",
+    "browse.studying": "You are studying this course",
+    "browse.pending": "Request sent — waiting for the center to assign a class",
+    "browse.studyingBtn": "Studying",
+    "browse.pendingBtn": "Awaiting class",
 
     // History
     "history.title": "Course History",

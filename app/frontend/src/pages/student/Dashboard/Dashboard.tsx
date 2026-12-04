@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import "../General.css";
 import "./Dashboard.css";
 import { useStudentDashboard, useStudentTuition } from "../../../services/student/useStudentApi";
@@ -42,8 +42,9 @@ export default function StudentDashboard() {
     // Thẻ KPI cùng kiểu Admin; giá trị dạng chữ (ngày, tiền) dùng cỡ chữ nhỏ hơn để không tràn.
     // KPI "buổi kế tiếp" bấm mở popup chi tiết khóa học của buổi đó (giống bấm thẻ Present Lessons).
     const kpis: { icon: PortalIconName; to: string; label: string; value: string; text?: boolean; hint?: string; onClick?: () => void }[] = [
-        { icon: "book", to: "/student/courses", label: t("dash.kpiCourses"), value: String(data?.courses.length ?? 0) },
-        { icon: "classes", to: "/student/courses", label: t("dash.kpiSessions"), value: String(totalSessions) },
+        // "Khóa đang học" / "Tổng số buổi" -> mở thẳng tab Khóa của tôi (menu trái Courses mới vào tab đăng ký)
+        { icon: "book", to: "/student/courses?tab=registered", label: t("dash.kpiCourses"), value: String(data?.courses.length ?? 0) },
+        { icon: "classes", to: "/student/courses?tab=registered", label: t("dash.kpiSessions"), value: String(totalSessions) },
         {
             icon: "clock", to: "/student/schedule", label: t("dash.kpiNext"), text: true,
             value: nextLesson?.nextDate ? date(nextLesson.nextDate) : t("dash.noUpcoming"),

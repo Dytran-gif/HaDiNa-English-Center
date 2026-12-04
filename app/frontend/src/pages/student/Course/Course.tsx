@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import "../General.css";
 import "./Course.css";
@@ -50,8 +50,9 @@ export default function StudentCourse() {
 
     // Tab lấy từ URL (?tab=browse) để trang Đăng ký public chuyển thẳng sang bước chọn khóa
     const tabParam = params.get('tab');
-    const tab: TabKey = tabParam === 'browse' || tabParam === 'history' ? tabParam : 'registered';
-    const setTab = (key: TabKey) => setParams(key === 'registered' ? {} : { tab: key }, { replace: true });
+    // Mặc định mở tab Đăng ký khóa (browse); ?tab=registered|history để mở tab khác
+    const tab: TabKey = tabParam === 'registered' || tabParam === 'history' ? tabParam : 'browse';
+    const setTab = (key: TabKey) => setParams(key === 'browse' ? {} : { tab: key }, { replace: true });
 
     // "Khóa của tôi": ghi danh còn Active (chia Đang học / Sắp học / Đã học theo ngày lớp).
     // Lớp đã nghỉ / bảo lưu và lớp đã học xong cũng có trong tab Lịch sử.
@@ -124,7 +125,12 @@ export default function StudentCourse() {
                         )}
 
                         {tab === 'browse' && (
-                            <CourseMainFE courses={courses.filter(c => !pending.some(r => r.courseId === Number(c.id)) && !activeEnrollments.some(e => e.course.id === c.id))} onRegisterCourse={setPicking} />
+                            <CourseMainFE
+                                courses={courses}
+                                enrolledClasses={Object.fromEntries(activeEnrollments.map(e => [e.course.id, e.className]))}
+                                pendingCourseIds={pending.map(r => String(r.courseId))}
+                                onRegisterCourse={setPicking}
+                            />
                         )}
 
                         {tab === 'history' && (

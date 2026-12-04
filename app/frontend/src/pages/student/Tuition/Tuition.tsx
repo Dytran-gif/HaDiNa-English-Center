@@ -1,4 +1,5 @@
-import { useState } from "react";
+﻿import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import "../General.css";
 import "./Tuition.css";
 import "../StudentExtra.css";
@@ -13,8 +14,14 @@ export default function StudentTuition() {
     const { data: bank } = useStudentBankInfo();
     const api = useStudentApi();
     const { t, money } = useLang();
+    const [params] = useSearchParams();
+    // Từ trang Courses bấm "Pay tuition" của một lớp -> mở sẵn đúng lớp đó (?enroll=<enrollmentId>)
+    const enrollParam = Number(params.get("enroll")) || null;
     // Chọn được nhiều lớp để báo MỘT lần chuyển khoản cho tất cả (null = mặc định lớp đầu tiên còn phải đóng)
-    const [selectedIds, setSelectedIds] = useState<number[] | null>(null);
+    const [selectedIds, setSelectedIds] = useState<number[] | null>(enrollParam ? [enrollParam] : null);
+    useEffect(() => {
+        if (enrollParam) setSelectedIds([enrollParam]);
+    }, [enrollParam]);
     const [amount, setAmount] = useState("");
     const [transferRef, setTransferRef] = useState("");
     const [busy, setBusy] = useState(false);

@@ -367,3 +367,54 @@
     .cm-filter-row-1 { flex-wrap: wrap; }
     .cm-result-count { margin-left: 0; }
 }
+/* ---------- Khóa đang học / chờ xếp lớp: banner rõ ràng trên thẻ ---------- */
+.cm-course-card.is-enrolled {
+    border-color: #86efac;
+    box-shadow: 0 4px 14px rgba(22, 163, 74, 0.12);
+}
+
+.cm-course-card.is-pending {
+    border-color: #fcd34d;
+}
+
+.cm-status-banner {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.cm-status-banner i {
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.cm-status-banner.is-enrolled {
+    background: #dcfce7;
+    color: #15803d;
+    border-bottom: 1px solid #bbf7d0;
+}
+
+.cm-status-banner.is-pending {
+    background: #fef3c7;
+    color: #92400e;
+    border-bottom: 1px solid #fde68a;
+}
+
+/* Nút bị khóa khi đã đăng ký / đang chờ xếp lớp */
+.cm-register-btn.is-locked {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background-color: #e2e8f0;
+    color: #475569;
+    cursor: default;
+}
+
+.cm-register-btn.is-locked.is-pending {
+    background-color: #fef3c7;
+    color: #92400e;
+}

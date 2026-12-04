@@ -23,3 +23,10 @@
     min-width: 136px;
     justify-content: center;
 }
+
+/* AdminUi.css tô viền xanh 2px cho mọi input khi focus-visible. Trong cổng học viên
+   các ô nhập đã có khung focus riêng (pill tìm khóa, form hồ sơ...) nên tắt viền admin
+   để không hiện "ô xanh" lồng bên trong. Chỉ ảnh hưởng student-layout. */
+.student-layout :where(input, select, textarea):focus-visible {
+    outline: none;
+}
