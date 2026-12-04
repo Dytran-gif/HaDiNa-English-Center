@@ -247,3 +247,9 @@
         padding: 18px 16px;
     }
 }
+
+/* Link "Xem tất cả": cố định bề rộng (căn phải) để không trượt ngang khi đổi ngôn ngữ */
+.cf-view-all-link {
+    min-width: 148px;
+    justify-content: center;
+}

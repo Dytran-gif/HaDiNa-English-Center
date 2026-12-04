@@ -133,3 +133,35 @@
         font-size: 12px;
     }
 }
+
+/* 3 tab cố định bề rộng riêng (lấy theo bản dịch dài hơn) để thanh tab
+   không co giãn/đổi vị trí khi đổi EN <-> VI */
+.course-tab {
+    justify-content: center;
+}
+
+.course-tab:nth-child(1) {
+    width: 164px;
+}
+
+.course-tab:nth-child(2) {
+    width: 202px;
+}
+
+.course-tab:nth-child(3) {
+    width: 168px;
+}
+
+@media (max-width: 576px) {
+    .course-tab:nth-child(1) {
+        width: 152px;
+    }
+
+    .course-tab:nth-child(2) {
+        width: 190px;
+    }
+
+    .course-tab:nth-child(3) {
+        width: 156px;
+    }
+}

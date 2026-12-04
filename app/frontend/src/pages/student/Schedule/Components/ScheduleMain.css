@@ -463,3 +463,9 @@
         padding-left: 2px;
     }
 }
+/* Nhãn tuần: cố định bề rộng để hai nút chuyển tuần không xê dịch khi đổi ngôn ngữ */
+.week-label {
+    min-width: 186px;
+    text-align: center;
+    white-space: nowrap;
+}

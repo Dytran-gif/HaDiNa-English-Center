@@ -481,3 +481,9 @@
     to { transform: scale(1); opacity: 1; }
 }
 
+
+/* Số buổi ở góc phải thẻ: cố định bề rộng để không trượt khi đổi EN/VI */
+.Feedback-sessions-count {
+    min-width: 84px;
+    text-align: right;
+}

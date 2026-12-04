@@ -39,7 +39,7 @@ export default function TeacherReviews() {
         <section className="sx-panel" style={{ display: "grid", gap: 14 }}>
             <div>
                 <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}><i className="fa-solid fa-star" style={{ color: "#f59e0b" }}></i> {t("sx.reviewTitle")}</h3>
-                <p className="sx-muted" style={{ margin: "4px 0 0" }}>{t("sx.reviewSub")}</p>
+                <p className="sx-muted sx-review-sub" style={{ margin: "4px 0 0" }}>{t("sx.reviewSub")}</p>
             </div>
             {message && !editing && <p className={message.ok ? "sx-ok" : "sx-error"}>{message.text}</p>}
             {loading ? <p className="sx-muted">{t("sx.loading")}</p> : (data ?? []).length === 0 ? (
