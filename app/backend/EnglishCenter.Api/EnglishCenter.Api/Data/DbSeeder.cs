@@ -13,48 +13,36 @@ public static class DbSeeder
         // 1. Thông tin trung tâm (Id = 1)
         db.CenterSettings.Add(new CenterSetting { Id = 1, Name = "HaDI English Center" });
 
-        // 2. Tài khoản admin / teacher / student
+        // 2. Tài khoản + hồ sơ (một bảng Users duy nhất)
         var admin = new User
         {
             Email = "admin@demo.com",
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
             Role = "admin"
         };
-        var teacherUser = new User
+        var teacher = new User
         {
             Email = "teacher@demo.com",
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
-            Role = "teacher"
-        };
-        var studentUser = new User
-        {
-            Email = "student@demo.com",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
-            Role = "student"
-        };
-        db.Users.AddRange(admin, teacherUser, studentUser);
-
-        // 3. Hồ sơ giáo viên, học viên
-        var teacher = new Teacher
-        {
-            User = teacherUser,
+            Role = "teacher",
             FullName = "Nguyễn Văn An",
             Phone = "0900000001",
             Specialty = "IELTS",
             Status = "Teaching"
         };
-        var student = new Student
+        var student = new User
         {
-            User = studentUser,
+            Email = "student@demo.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
+            Role = "student",
             Code = "HV0001",
             FullName = "Phạm Văn Dũng",
             Phone = "0900000002",
             Status = "Studying"
         };
-        db.Teachers.Add(teacher);
-        db.Students.Add(student);
+        db.Users.AddRange(admin, teacher, student);
 
-        // 4. Phòng, khóa học
+        // 3. Phòng, khóa học
         var room = new Room { Name = "P101", Capacity = 20 };
         var course = new Course
         {
@@ -71,7 +59,7 @@ public static class DbSeeder
         db.Rooms.Add(room);
         db.Courses.Add(course);
 
-        // 5. Lớp + lịch học
+        // 4. Lớp + lịch học
         var cls = new CourseClass
         {
             Course = course,
@@ -86,7 +74,7 @@ public static class DbSeeder
         cls.Schedules.Add(new ClassSchedule { Room = room, DayOfWeek = 5, StartTime = new TimeOnly(18, 0), EndTime = new TimeOnly(20, 0) });
         db.Classes.Add(cls);
 
-        // 6. Ghi danh (snapshot học phí tính từ khóa học)
+        // 5. Ghi danh (snapshot học phí tính từ khóa học)
         var discountAmount = course.Tuition * course.DiscountPercent / 100;
         db.Enrollments.Add(new Enrollment
         {

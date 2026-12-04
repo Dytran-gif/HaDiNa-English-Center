@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Data;
+﻿using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -26,7 +26,7 @@ public class CoursesController(AppDbContext db) : ControllerBase
                     {
                         x.Id, x.Name, x.StartDate, x.EndDate, x.MaxStudents, TeacherName = x.Teacher.FullName,
                         TeacherSlug = db.PublicTeacherProfiles.Where(p => p.TeacherId == x.TeacherId && p.IsPublished
-                                && x.Teacher.Status == "Teaching" && !x.Teacher.User.IsLocked)
+                                && x.Teacher.Status == "Teaching" && !x.Teacher.IsLocked)
                             .Select(p => p.Slug).FirstOrDefault(),
                         Enrolled = x.Enrollments.Count(e => e.Status == "Active"),
                         Slots = x.Schedules.OrderBy(s => s.DayOfWeek).ThenBy(s => s.StartTime)

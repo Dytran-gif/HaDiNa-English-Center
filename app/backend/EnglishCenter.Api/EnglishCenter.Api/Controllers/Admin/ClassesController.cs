@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Data;
+﻿using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.Admin;
 using EnglishCenter.Api.Dtos.Common;
 using EnglishCenter.Api.Entities;
@@ -31,7 +31,7 @@ public class ClassesController : ControllerBase
 
     private async Task<string?> TeacherAvailabilityError(int teacherId, int? currentTeacherId)
     {
-        var status = await _db.Teachers.Where(t => t.Id == teacherId).Select(t => t.Status).FirstOrDefaultAsync();
+        var status = await _db.Users.Where(u => u.Id == teacherId && u.Role == "teacher").Select(u => u.Status).FirstOrDefaultAsync();
         if (status == null) return "Giáo viên không tồn tại";
         if (status == "OnLeave" && teacherId != currentTeacherId) return "Giáo viên đang tạm nghỉ, không thể xếp vào lớp";
         return null;

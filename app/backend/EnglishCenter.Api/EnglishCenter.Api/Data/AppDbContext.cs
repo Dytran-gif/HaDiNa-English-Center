@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Entities;
+﻿using EnglishCenter.Api.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace EnglishCenter.Api.Data;
@@ -8,8 +8,6 @@ public partial class AppDbContext : DbContext
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
     public DbSet<User> Users => Set<User>();
-    public DbSet<Teacher> Teachers => Set<Teacher>();
-    public DbSet<Student> Students => Set<Student>();
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<CourseClass> Classes => Set<CourseClass>();
@@ -39,47 +37,21 @@ public partial class AppDbContext : DbContext
             e.Property(x => x.Role).HasMaxLength(20).IsRequired();
             e.Property(x => x.AvatarUrl).HasMaxLength(500);
             e.Property(x => x.CreatedAt).HasDefaultValueSql("SYSUTCDATETIME()");
-            e.ToTable(t => t.HasCheckConstraint("CK_Users_Role",
-                "[Role] IN ('admin','teacher','student')"));
-        });
-
-        // ---------- Teachers ----------
-        b.Entity<Teacher>(e =>
-        {
-            e.Property(x => x.FullName).HasMaxLength(150).IsRequired();
-            e.Property(x => x.Phone).HasMaxLength(20).IsRequired();
-            e.Property(x => x.Specialty).HasMaxLength(100).IsRequired();
-            e.Property(x => x.Degree).HasMaxLength(200);
-            e.Property(x => x.TeachingExperience).HasMaxLength(1000);
-            e.Property(x => x.Status).HasMaxLength(20).IsRequired();
-
-            e.HasOne(x => x.User).WithOne(u => u.Teacher)
-                .HasForeignKey<Teacher>(x => x.UserId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            e.ToTable(t => t.HasCheckConstraint("CK_Teachers_Status",
-                "[Status] IN ('Teaching','OnLeave')"));
-        });
-
-        // ---------- Students ----------
-        b.Entity<Student>(e =>
-        {
-            e.Property(x => x.Code).HasMaxLength(10).IsRequired();
-            e.HasIndex(x => x.Code).IsUnique();
-            e.Property(x => x.FullName).HasMaxLength(150).IsRequired();
-            e.Property(x => x.Phone).HasMaxLength(20).IsRequired();
+            // Hồ sơ gộp chung bảng Users (nullable theo Role)
+            e.Property(x => x.Code).HasMaxLength(10);
+            e.HasIndex(x => x.Code).IsUnique().HasFilter("[Code] IS NOT NULL");
             e.Property(x => x.Address).HasMaxLength(300);
             e.Property(x => x.ParentName).HasMaxLength(150);
             e.Property(x => x.ParentPhone).HasMaxLength(20);
-            e.Property(x => x.Status).HasMaxLength(20).IsRequired();
-            e.Property(x => x.CreatedAt).HasDefaultValueSql("SYSUTCDATETIME()");
-
-            e.HasOne(x => x.User).WithOne(u => u.Student)
-                .HasForeignKey<Student>(x => x.UserId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            e.ToTable(t => t.HasCheckConstraint("CK_Students_Status",
-                "[Status] IN ('Studying','OnHold','Dropped')"));
+            e.Property(x => x.TargetBand).HasPrecision(3, 1);
+            e.Property(x => x.Specialty).HasMaxLength(100);
+            e.Property(x => x.Degree).HasMaxLength(200);
+            e.Property(x => x.TeachingExperience).HasMaxLength(1000);
+            e.Property(x => x.Status).HasMaxLength(20);
+            e.ToTable(t => t.HasCheckConstraint("CK_Users_Role",
+                "[Role] IN ('admin','teacher','student')"));
+            e.ToTable(t => t.HasCheckConstraint("CK_Users_Status",
+                "[Status] IS NULL OR [Status] IN ('Studying','OnHold','Dropped','Teaching','OnLeave')"));
         });
 
         // ---------- Courses ----------
@@ -125,7 +97,7 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(x => x.CourseId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            e.HasOne(x => x.Teacher).WithMany(t => t.Classes)
+            e.HasOne(x => x.Teacher).WithMany()
                 .HasForeignKey(x => x.TeacherId)
                 .OnDelete(DeleteBehavior.Restrict);
 
@@ -171,7 +143,7 @@ public partial class AppDbContext : DbContext
 
             e.HasIndex(x => new { x.StudentId, x.ClassId }).IsUnique();
 
-            e.HasOne(x => x.Student).WithMany(s => s.Enrollments)
+            e.HasOne(x => x.Student).WithMany()
                 .HasForeignKey(x => x.StudentId)
                 .OnDelete(DeleteBehavior.Restrict);
 
@@ -293,9 +265,9 @@ public partial class AppDbContext : DbContext
             e.HasIndex(x => x.CourseId);
             e.HasIndex(x => x.ClassId);
 
-            e.HasOne<Teacher>().WithMany().HasForeignKey(x => x.TeacherId)
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.TeacherId)
                 .OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Assignments_Teachers");
-            e.HasOne<Student>().WithMany().HasForeignKey(x => x.StudentId)
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.StudentId)
                 .OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Assignments_Students");
             e.HasOne<Course>().WithMany().HasForeignKey(x => x.CourseId)
                 .OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Assignments_Courses");

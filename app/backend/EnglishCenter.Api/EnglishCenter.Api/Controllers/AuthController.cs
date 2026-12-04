@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Data;
+﻿using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos;
 using EnglishCenter.Api.Dtos.Common;
 using EnglishCenter.Api.Services;
@@ -30,13 +30,13 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> Login(LoginRequest req)
     {
         var email = req.Email.Trim();
-        var user = await _db.Users.Include(u => u.Student).FirstOrDefaultAsync(u => u.Email == email);
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
 
         // Cùng một thông báo cho "sai email" và "sai mật khẩu" để không lộ email nào tồn tại
         if (user == null || !BCrypt.Net.BCrypt.Verify(req.Password, user.PasswordHash))
             return Unauthorized(new { message = "Email hoặc mật khẩu không đúng" });
 
-        if (user.IsLocked || user.Student?.DeletedAt != null)
+        if (user.IsLocked || user.DeletedAt != null)
             return StatusCode(403, new { message = "Tài khoản đã bị khóa" });
 
         return Ok(new LoginResponse
@@ -60,16 +60,16 @@ public class AuthController : ControllerBase
         for (var attempt = 0; attempt < 3; attempt++)
         {
             var now = AppTime.Now;
-            var student = new Student
+            var student = new User
             {
+                Email = email, PasswordHash = hash, Role = "student", CreatedAt = now,
                 Code = await StudentCodeGenerator.NextAsync(_db, ct), FullName = input.FullName.Trim(),
-                Phone = input.Phone.Trim(), Status = "Studying", CreatedAt = now,
+                Phone = input.Phone.Trim(), Status = "Studying",
                 DateOfBirth = input.DateOfBirth,
                 ParentName = string.IsNullOrWhiteSpace(input.ParentName) ? null : input.ParentName.Trim(),
-                ParentPhone = string.IsNullOrWhiteSpace(input.ParentPhone) ? null : input.ParentPhone.Trim(),
-                User = new User { Email = email, PasswordHash = hash, Role = "student", CreatedAt = now }
+                ParentPhone = string.IsNullOrWhiteSpace(input.ParentPhone) ? null : input.ParentPhone.Trim()
             };
-            _db.Students.Add(student);
+            _db.Users.Add(student);
             try
             {
                 // EF inserts the account and profile atomically in one SaveChanges transaction.
@@ -79,7 +79,7 @@ public class AuthController : ControllerBase
                 {
                     message = "Đăng ký tài khoản học viên thành công.",
                     code = student.Code,
-                    login = new LoginResponse { Token = _tokens.CreateToken(student.User), UserId = student.User.Id, Email = email, Role = "student" }
+                    login = new LoginResponse { Token = _tokens.CreateToken(student), UserId = student.Id, Email = email, Role = "student" }
                 });
             }
             catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })

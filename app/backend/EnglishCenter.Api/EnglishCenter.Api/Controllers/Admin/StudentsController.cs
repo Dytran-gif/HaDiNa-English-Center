@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EnglishCenter.Api.Controllers.Admin;
 
+// Học viên là một dòng trong bảng Users (Role = "student") -> Id chính là UserId.
 [ApiController]
 [Route("api/admin/students")]
 [Authorize(Roles = "admin")]
@@ -25,38 +26,39 @@ public class StudentsController : ControllerBase
 
     private static DateOnly Today() => AppTime.Today;
 
-    private static IQueryable<StudentResponse> Project(IQueryable<Student> query, DateOnly today)
+    private IQueryable<User> Students => _db.Users.Where(u => u.Role == "student");
+
+    private IQueryable<StudentResponse> Project(IQueryable<User> query, DateOnly today)
     {
         return query.Select(s => new StudentResponse
         {
             Id = s.Id,
-            UserId = s.UserId,
-            Code = s.Code,
-            FullName = s.FullName,
+            UserId = s.Id,
+            Code = s.Code ?? "",
+            FullName = s.FullName ?? "",
             DateOfBirth = s.DateOfBirth,
-            Phone = s.Phone,
-            Email = s.User.Email,
+            Phone = s.Phone ?? "",
+            Email = s.Email,
             Address = s.Address,
             ParentName = s.ParentName,
             ParentPhone = s.ParentPhone,
-            Status = s.Status,
-            IsLocked = s.User.IsLocked,
+            Status = s.Status ?? "Studying",
+            IsLocked = s.IsLocked,
             CreatedAt = s.CreatedAt,
-            CurrentClass = s.Enrollments
-                .Where(e => e.Status == "Active" && e.Class.EndDate >= today)
+            CurrentClass = _db.Enrollments
+                .Where(e => e.StudentId == s.Id && e.Status == "Active" && e.Class.EndDate >= today)
                 .OrderBy(e => e.Class.StartDate)
                 .Select(e => e.Class.Name)
                 .FirstOrDefault()
         });
     }
 
-
     // Lấy chi tiết học viên kèm danh sách ghi danh và phiếu thu
     private async Task<StudentResponse?> BuildDetail(int id)
     {
         var today = Today();
 
-        var student = await Project(_db.Students.Where(s => s.Id == id && s.DeletedAt == null), today).FirstOrDefaultAsync();
+        var student = await Project(Students.Where(s => s.Id == id && s.DeletedAt == null), today).FirstOrDefaultAsync();
         if (student == null) return null;
 
         var items = await _db.Enrollments
@@ -104,10 +106,8 @@ public class StudentsController : ControllerBase
     // Sinh mã học viên tiếp theo: HV0001, HV0002, ...
     private Task<string> NextCode() => StudentCodeGenerator.NextAsync(_db);
 
-    private Task<Student?> GetWithUser(int id)
-    {
-        return _db.Students.Include(s => s.User).FirstOrDefaultAsync(s => s.Id == id && s.DeletedAt == null);
-    }
+    private Task<User?> GetStudent(int id) =>
+        Students.FirstOrDefaultAsync(s => s.Id == id && s.DeletedAt == null);
 
     // GET api/admin/students?search=&status=&page=1&pageSize=10
     [HttpGet]
@@ -119,7 +119,7 @@ public class StudentsController : ControllerBase
 
         if (!string.IsNullOrWhiteSpace(status) && status != "Studying" && status != "OnHold" && status != "Dropped")
             return BadRequest(new { message = "status phải là Studying, OnHold hoặc Dropped" });
-        var query = _db.Students.AsNoTracking().Where(s => s.DeletedAt == null).WhereContains(search, s => s.FullName, s => s.Phone, s => s.Code);
+        var query = Students.AsNoTracking().Where(s => s.DeletedAt == null).WhereContains(search, s => s.FullName, s => s.Phone, s => s.Code);
         if (!string.IsNullOrWhiteSpace(status))
             query = query.Where(s => s.Status == status);
 
@@ -152,7 +152,7 @@ public class StudentsController : ControllerBase
     [HttpGet("{id:int}/payments")]
     public async Task<IActionResult> GetPaymentsAsync(int id)
     {
-        if (!await _db.Students.AnyAsync(s => s.Id == id))
+        if (!await Students.AnyAsync(s => s.Id == id))
             return NotFound(new { message = "Không tìm thấy học viên" });
 
         var items = await AdminPaymentQueries.Project(_db.Payments.AsNoTracking()
@@ -176,9 +176,12 @@ public class StudentsController : ControllerBase
         if (await _db.Users.AnyAsync(u => u.Email == email))
             return Conflict(new { message = "Email đã được sử dụng" });
 
-        // User + Student lưu trong cùng một SaveChanges (một transaction)
-        var student = new Student
+        // Một dòng Users duy nhất cho tài khoản + hồ sơ học viên
+        var student = new User
         {
+            Email = email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.TempPassword),
+            Role = "student",
             Code = await NextCode(),
             FullName = req.FullName.Trim(),
             DateOfBirth = req.DateOfBirth,
@@ -187,14 +190,9 @@ public class StudentsController : ControllerBase
             ParentName = req.ParentName?.Trim(),
             ParentPhone = req.ParentPhone?.Trim(),
             Status = req.Status,
-            User = new User
-            {
-                Email = email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.TempPassword),
-                Role = "student"
-            }
+            CreatedAt = AppTime.Now
         };
-        _db.Students.Add(student);
+        _db.Users.Add(student);
 
         try
         {
@@ -205,7 +203,7 @@ public class StudentsController : ControllerBase
             return Conflict(new { message = "Không thể tạo học viên (trùng email hoặc mã), vui lòng thử lại" });
         }
 
-        var result = await Project(_db.Students.Where(s => s.Id == student.Id), Today()).FirstAsync();
+        var result = await Project(Students.Where(s => s.Id == student.Id), Today()).FirstAsync();
         return CreatedAtAction(nameof(GetById), new { id = student.Id }, result);
     }
 
@@ -215,7 +213,7 @@ public class StudentsController : ControllerBase
     {
         await using var tx = await _db.Database.BeginTransactionAsync();
         await StudentLifecycle.LockAsync(_db, id);
-        var student = await _db.Students.FirstOrDefaultAsync(s => s.Id == id && s.DeletedAt == null);
+        var student = await GetStudent(id);
         if (student == null)
             return NotFound(new { message = "Không tìm thấy học viên" });
 
@@ -229,7 +227,7 @@ public class StudentsController : ControllerBase
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
 
-        var result = await Project(_db.Students.Where(s => s.Id == id), Today()).FirstAsync();
+        var result = await Project(Students.Where(s => s.Id == id), Today()).FirstAsync();
         return Ok(result);
     }
 
@@ -240,11 +238,11 @@ public class StudentsController : ControllerBase
         // Serialize deletion with enrollment/status changes; counts read Active enrollments.
         await using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         await StudentLifecycle.LockAsync(_db, id);
-        var student = await GetWithUser(id);
+        var student = await GetStudent(id);
         if (student == null)
             return NotFound(new { message = "Không tìm thấy học viên" });
 
-        if (!student.User.IsLocked && student.Status != "Dropped")
+        if (!student.IsLocked && student.Status != "Dropped")
             return Conflict(new { message = "Chỉ được xóa học viên đã khóa tài khoản hoặc có trạng thái Nghỉ học." });
 
         var enrollments = await _db.Enrollments.Where(e => e.StudentId == id).ToListAsync();
@@ -259,8 +257,8 @@ public class StudentsController : ControllerBase
         }
         student.Status = "Dropped";
         student.DeletedAt = AppTime.Now;
-        student.User.IsLocked = true;
-        student.User.TokenVersion++;
+        student.IsLocked = true;
+        student.TokenVersion++;
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
 
@@ -271,12 +269,12 @@ public class StudentsController : ControllerBase
     [HttpPost("{id}/reset-password")]
     public async Task<IActionResult> ResetPassword(int id, ResetPasswordRequest req)
     {
-        var student = await GetWithUser(id);
+        var student = await GetStudent(id);
         if (student == null)
             return NotFound(new { message = "Không tìm thấy học viên" });
 
-        student.User.PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.NewPassword);
-        student.User.TokenVersion++;
+        student.PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.NewPassword);
+        student.TokenVersion++;
         await _db.SaveChangesAsync();
 
         return Ok(new { message = "Đặt lại mật khẩu thành công" });
@@ -286,12 +284,12 @@ public class StudentsController : ControllerBase
     [HttpPost("{id}/lock")]
     public async Task<IActionResult> Lock(int id)
     {
-        var student = await GetWithUser(id);
+        var student = await GetStudent(id);
         if (student == null)
             return NotFound(new { message = "Không tìm thấy học viên" });
 
-        student.User.IsLocked = true;
-        student.User.TokenVersion++;
+        student.IsLocked = true;
+        student.TokenVersion++;
         await _db.SaveChangesAsync();
 
         return Ok(new { message = "Đã khóa tài khoản" });
@@ -303,7 +301,7 @@ public class StudentsController : ControllerBase
     {
         await using var tx = await _db.Database.BeginTransactionAsync();
         await StudentLifecycle.LockAsync(_db, id);
-        var changed = await _db.Users.Where(u => u.Student != null && u.Student.Id == id && u.Student.DeletedAt == null)
+        var changed = await _db.Users.Where(u => u.Id == id && u.Role == "student" && u.DeletedAt == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.IsLocked, false));
         if (changed == 0)
             return NotFound(new { message = "Không tìm thấy học viên" });

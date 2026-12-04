@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Data;
+﻿using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,13 +20,13 @@ public class TeachersController(AppDbContext db) : ControllerBase
     private async Task<List<object>> BuildAsync(IQueryable<EnglishCenter.Api.Entities.PublicTeacherProfile> query, CancellationToken ct)
     {
         var rows = await query.AsNoTracking()
-            .Where(p => p.IsPublished && p.TeacherId != null && p.Teacher!.Status == "Teaching" && !p.Teacher.User.IsLocked)
+            .Where(p => p.IsPublished && p.TeacherId != null && p.Teacher!.Status == "Teaching" && !p.Teacher.IsLocked)
             .OrderBy(p => p.TeacherId == null).ThenBy(p => p.Id)
             .Select(p => new Row(p.Id, p.TeacherId, p.Slug,
                 p.Teacher!.FullName,
                 string.IsNullOrEmpty(p.Teacher!.Degree) ? p.Teacher.Specialty : p.Teacher.Degree, p.Bio,
                 p.Teacher.Degree != null ? p.Teacher.Degree : "",
-                p.Teacher.User.AvatarUrl, p.Teacher.Specialty, p.Teacher.TeachingExperience))
+                p.Teacher.AvatarUrl, p.Teacher.Specialty, p.Teacher.TeachingExperience))
             .ToListAsync(ct);
 
         var teacherIds = rows.Where(r => r.TeacherId != null).Select(r => r.TeacherId!.Value).ToList();

@@ -1,4 +1,4 @@
-namespace EnglishCenter.Api.Entities;
+﻿namespace EnglishCenter.Api.Entities;
 
 // Nhận xét giáo viên viết cho một học viên ở một lớp học (trang Feedback của Student).
 // StudentId = học viên nhận nhận xét; TeacherId = giáo viên viết; ClassId = lớp/khóa.
@@ -12,7 +12,7 @@ public class StudentFeedback
     public string Content { get; set; } = "";
     public DateTime CreatedAt { get; set; }
 
-    public Student Student { get; set; } = null!;
+    public User Student { get; set; } = null!;
     public CourseClass Class { get; set; } = null!;
-    public Teacher Teacher { get; set; } = null!;
+    public User Teacher { get; set; } = null!;
 }

@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Data;
+﻿using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.StudentPortal;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -20,9 +20,9 @@ public class DashboardController : StudentControllerBase
     [HttpGet]
     public async Task<IActionResult> Get()
     {
-        var student = await Db.Students.AsNoTracking()
-            .Where(s => s.Id == StudentId)
-            .Select(s => new { s.Id, s.Code, s.FullName, s.User.Email, s.User.AvatarUrl })
+        var student = await Db.Users.AsNoTracking()
+            .Where(u => u.Id == StudentId)
+            .Select(u => new { u.Id, u.Code, u.FullName, u.Email, u.AvatarUrl })
             .FirstAsync();
 
         // Lớp đang học hoặc sắp học (ghi danh Active, lớp chưa kết thúc). Mỗi lớp một thẻ (1 khóa có thể nhiều lớp).

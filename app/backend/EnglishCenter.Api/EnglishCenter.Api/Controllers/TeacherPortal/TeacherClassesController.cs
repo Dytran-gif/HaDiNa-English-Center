@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Data;
+﻿using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +32,7 @@ public class TeacherClassesController : TeacherControllerBase
         var recent = await (
             from s in Db.AssignmentFiles
             where s.FileType == "Student" && s.TeacherId == TeacherId
-            from st in Db.Students.Where(x => x.Id == s.StudentId)
+            from st in Db.Users.Where(x => x.Id == s.StudentId)
             from a in Db.AssignmentFiles.Where(x => x.Id == s.AssignmentId).DefaultIfEmpty()
             orderby s.CreatedAt descending
             select new
@@ -118,7 +118,7 @@ public class TeacherClassesController : TeacherControllerBase
                     .Select(e => new
                     {
                         e.Student.Id, e.Student.Code, e.Student.FullName, e.Student.Phone,
-                        e.Student.User.Email, EnrollmentStatus = e.Status, EnrolledAt = e.CreatedAt
+                        e.Student.Email, EnrollmentStatus = e.Status, EnrolledAt = e.CreatedAt
                     })
                     .ToList()
             })

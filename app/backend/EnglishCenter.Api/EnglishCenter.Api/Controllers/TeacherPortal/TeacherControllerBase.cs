@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -34,18 +34,16 @@ public abstract class TeacherControllerBase : ControllerBase, IAsyncActionFilter
             return;
         }
 
-        var teacherId = await Db.Teachers.AsNoTracking()
-            .Where(t => t.UserId == userId)
-            .Select(t => (int?)t.Id)
-            .FirstOrDefaultAsync();
-        if (teacherId == null)
+        var isTeacher = await Db.Users.AsNoTracking()
+            .AnyAsync(u => u.Id == userId && u.Role == "teacher");
+        if (!isTeacher)
         {
             context.Result = StatusCode(403, new { message = "Tài khoản chưa có hồ sơ giáo viên" });
             return;
         }
 
         UserId = userId;
-        TeacherId = teacherId.Value;
+        TeacherId = userId;
         await next();
     }
 

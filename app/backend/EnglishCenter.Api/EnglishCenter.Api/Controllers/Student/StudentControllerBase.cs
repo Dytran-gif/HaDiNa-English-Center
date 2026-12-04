@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Entities;
 using EnglishCenter.Api.Services;
@@ -35,18 +35,16 @@ public abstract class StudentControllerBase : ControllerBase, IAsyncActionFilter
             return;
         }
 
-        var studentId = await Db.Students.AsNoTracking()
-            .Where(s => s.UserId == userId && s.DeletedAt == null)
-            .Select(s => (int?)s.Id)
-            .FirstOrDefaultAsync();
-        if (studentId == null)
+        var isStudent = await Db.Users.AsNoTracking()
+            .AnyAsync(u => u.Id == userId && u.Role == "student" && u.DeletedAt == null);
+        if (!isStudent)
         {
             context.Result = StatusCode(403, new { message = "Tài khoản chưa có hồ sơ học viên" });
             return;
         }
 
         UserId = userId;
-        StudentId = studentId.Value;
+        StudentId = userId;
         await next();
     }
 

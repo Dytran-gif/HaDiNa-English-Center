@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.StudentPortal;
 using Microsoft.AspNetCore.Authorization;
@@ -31,9 +31,9 @@ public class FeedbackController : ControllerBase
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized(new { message = "Token không hợp lệ" });
 
-        var studentId = await _db.Students.AsNoTracking()
-            .Where(s => s.UserId == userId)
-            .Select(s => (int?)s.Id)
+        var studentId = await _db.Users.AsNoTracking()
+            .Where(u => u.Id == userId && u.Role == "student" && u.DeletedAt == null)
+            .Select(u => (int?)u.Id)
             .FirstOrDefaultAsync();
 
         if (studentId == null)
@@ -86,9 +86,9 @@ public class FeedbackController : ControllerBase
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized(new { message = "Token không hợp lệ" });
 
-        var studentId = await _db.Students.AsNoTracking()
-            .Where(s => s.UserId == userId)
-            .Select(s => (int?)s.Id)
+        var studentId = await _db.Users.AsNoTracking()
+            .Where(u => u.Id == userId && u.Role == "student" && u.DeletedAt == null)
+            .Select(u => (int?)u.Id)
             .FirstOrDefaultAsync();
 
         if (studentId == null)
