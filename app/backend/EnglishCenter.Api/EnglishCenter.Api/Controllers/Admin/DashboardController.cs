@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Data;
+﻿using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.Admin;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -18,10 +18,10 @@ public class DashboardController(AppDbContext db) : ControllerBase
         var today = AppTime.Today;
         var start = new DateOnly(today.Year, today.Month, 1);
         var end = start.AddMonths(1);
-        var students = await db.Students.CountAsync(s => s.Status == "Studying", cancellationToken);
+        var students = await db.Users.CountAsync(u => u.Role == "student" && u.Status == "Studying", cancellationToken);
         // Same definition as courses: upcoming and ongoing, excluding ended classes.
         var classes = await db.Classes.CountAsync(c => c.EndDate >= today, cancellationToken);
-        var teachers = await db.Teachers.CountAsync(cancellationToken);
+        var teachers = await db.Users.CountAsync(u => u.Role == "teacher", cancellationToken);
         // Doanh thu = phiếu đã xác nhận (thu) - phiếu hoàn, theo ngày xác nhận
         var startAt = start.ToDateTime(TimeOnly.MinValue);
         var endAt = end.ToDateTime(TimeOnly.MinValue);

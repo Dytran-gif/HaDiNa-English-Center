@@ -1,4 +1,4 @@
-namespace EnglishCenter.Api.Entities;
+﻿namespace EnglishCenter.Api.Entities;
 
 public class CourseRegistration
 {
@@ -9,7 +9,7 @@ public class CourseRegistration
     public DateTime CreatedAt { get; set; }
     public int? ClassId { get; set; }
     public DateTime? AssignedAt { get; set; }
-    public Student Student { get; set; } = null!;
+    public User Student { get; set; } = null!;
     public Course Course { get; set; } = null!;
     public CourseClass? Class { get; set; }
 }

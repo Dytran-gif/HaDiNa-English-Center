@@ -40,7 +40,19 @@ const TOAST_MS = 8_000;
 
 export interface NotificationCount { key: string; path: string; count: number }
 export interface NotificationToast { id: number; key: string; path: string; added: number }
-interface Response { now: string; items: { key: string; count: number }[] }
+
+// Một thông báo trong lịch sử (bảng Notifications ở DB - đồng bộ mọi máy)
+export interface NotificationEvent {
+  id: string;          // Id dòng trong DB
+  key: string;         // Type: courses | tuition | feedback | assignments | ...
+  path: string;        // trang đích khi bấm vào
+  detail?: string | null;
+  at: string;          // ISO
+  read: boolean;
+}
+
+interface HistoryItem { id: number; type: string; detail?: string | null; at: string; read: boolean }
+interface Response { now: string; items: { key: string; count: number }[]; history?: HistoryItem[] }
 
 const storageKey = (role: string, userId: number, key: string) => `notif.seen.${role}.${userId}.${key}`;
 function readSeen(k: string) { try { return localStorage.getItem(k); } catch { return null; } }
@@ -51,6 +63,7 @@ export default function useNotifications(role: NotificationRole) {
   const { pathname } = useLocation();
   const source = SOURCES[role];
   const [counts, setCounts] = useState<NotificationCount[]>(source.items.map(i => ({ key: i.key, path: i.path, count: 0 })));
+  const [events, setEvents] = useState<NotificationEvent[]>([]);
   const [toasts, setToasts] = useState<NotificationToast[]>([]);
   const previous = useRef<Record<string, number> | null>(null);
   const toastId = useRef(0);
@@ -85,7 +98,34 @@ export default function useNotifications(role: NotificationRole) {
     }
     previous.current = Object.fromEntries(next.map(n => [n.key, n.count]));
     setCounts(next);
+
+    // Lịch sử từ DB: đang mở đúng trang thì đánh dấu đã xem (làm mờ) ngay trên máy chủ
+    const history = data.history ?? [];
+    const readKeys = new Set(
+      history.filter(h => !h.read && source.items.some(s => s.key === h.type && onPage(s))).map(h => h.type));
+    if (readKeys.size > 0) {
+      try {
+        await request(`${source.endpoint}/read`, token, { method: "POST", body: JSON.stringify({ types: [...readKeys] }) });
+      } catch { /* để lượt sau thử lại; chỉ ảnh hưởng trạng thái mờ */ }
+    }
+    setEvents(history.map(h => ({
+      id: String(h.id),
+      key: h.type,
+      path: source.items.find(i => i.key === h.type)?.path ?? "/",
+      detail: h.detail,
+      at: h.at,
+      read: h.read || readKeys.has(h.type),
+    })));
   }, [token, user, pathname, role, source]);
+
+  // Bấm vào một thông báo: đánh dấu đã xem (DB) để lần sau hiển thị mờ
+  const markRead = useCallback(async (key: string) => {
+    if (!token) return;
+    setEvents(prev => prev.map(e => e.key === key ? { ...e, read: true } : e));
+    try {
+      await request(`${source.endpoint}/read`, token, { method: "POST", body: JSON.stringify({ types: [key] }) });
+    } catch { /* lần hỏi sau sẽ đồng bộ lại từ DB */ }
+  }, [token, source]);
 
   useEffect(() => {
     void refresh();
@@ -105,7 +145,7 @@ export default function useNotifications(role: NotificationRole) {
   const dismiss = useCallback((id: number) => setToasts(t => t.filter(x => x.id !== id)), []);
   const total = counts.reduce((s, c) => s + c.count, 0);
   const countFor = useCallback((path: string) => counts.find(c => c.path === path)?.count ?? 0, [counts]);
-  return { counts, total, countFor, toasts, dismiss };
+  return { counts, events, total, countFor, toasts, dismiss, markRead };
 }
 
 // Chữ hiển thị do layout từng vai trò truyền vào (Học viên có song ngữ VI/EN)
@@ -117,14 +157,23 @@ export interface NotificationTexts {
   toast: (label: string, n: number) => string; // "Có 1 yêu cầu mới: Đăng ký khóa học"
   open: string;                        // "Xem"
   close: string;                       // "Đóng"
+  /** Định dạng giờ nhận thông báo trong lịch sử (mặc định: dd/mm hh:mm) */
+  time?: (iso: string) => string;
+  /** nhãn phụ của lịch sử, vd "Lịch sử thông báo" */
+  history?: string;
 }
 
 export const viNotificationTexts = (labels: Record<string, string>): NotificationTexts => ({
   labels,
   bell: "Thông báo",
-  empty: "Không có yêu cầu mới",
+  empty: "Chưa có thông báo nào",
   newCount: n => `${n} mới`,
   toast: (label, n) => `Có ${n} yêu cầu mới: ${label}`,
   open: "Xem",
   close: "Đóng thông báo",
+  time: iso => {
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? "" : d.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  },
+  history: "Lịch sử thông báo",
 });

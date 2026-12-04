@@ -513,6 +513,55 @@ namespace EnglishCenter.Api.Migrations
                     b.ToTable("HomepageImages");
                 });
 
+            modelBuilder.Entity("EnglishCenter.Api.Entities.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DedupeKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DedupeKey")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "Role");
+
+                    b.ToTable("Notifications", t =>
+                        {
+                            t.HasCheckConstraint("CK_Notifications_Role", "[Role] IN ('admin','teacher','student')");
+                        });
+                });
+
             modelBuilder.Entity("EnglishCenter.Api.Entities.Payment", b =>
                 {
                     b.Property<int>("Id")
@@ -738,74 +787,6 @@ namespace EnglishCenter.Api.Migrations
                         });
                 });
 
-            modelBuilder.Entity("EnglishCenter.Api.Entities.Student", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Address")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("SYSUTCDATETIME()");
-
-                    b.Property<DateOnly?>("DateOfBirth")
-                        .HasColumnType("date");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("FullName")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<string>("ParentName")
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<string>("ParentPhone")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("Phone")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Code")
-                        .IsUnique();
-
-                    b.HasIndex("UserId")
-                        .IsUnique();
-
-                    b.ToTable("Students", t =>
-                        {
-                            t.HasCheckConstraint("CK_Students_Status", "[Status] IN ('Studying','OnHold','Dropped')");
-                        });
-                });
-
             modelBuilder.Entity("EnglishCenter.Api.Entities.StudentFeedback", b =>
                 {
                     b.Property<int>("Id")
@@ -842,59 +823,6 @@ namespace EnglishCenter.Api.Migrations
                     b.HasIndex("TeacherId");
 
                     b.ToTable("StudentFeedbacks");
-                });
-
-            modelBuilder.Entity("EnglishCenter.Api.Entities.Teacher", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Degree")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("FullName")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<DateOnly?>("HireDate")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Phone")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("Specialty")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("TeachingExperience")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId")
-                        .IsUnique();
-
-                    b.ToTable("Teachers", t =>
-                        {
-                            t.HasCheckConstraint("CK_Teachers_Status", "[Status] IN ('Teaching','OnLeave')");
-                        });
                 });
 
             modelBuilder.Entity("EnglishCenter.Api.Entities.TeacherReview", b =>
@@ -953,14 +881,32 @@ namespace EnglishCenter.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<string>("AvatarUrl")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Degree")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -971,8 +917,19 @@ namespace EnglishCenter.Api.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<DateOnly?>("HireDate")
+                        .HasColumnType("date");
+
                     b.Property<bool>("IsLocked")
                         .HasColumnType("bit");
+
+                    b.Property<string>("ParentName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ParentPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -988,10 +945,30 @@ namespace EnglishCenter.Api.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("Specialty")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Status")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal?>("TargetBand")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("decimal(3,1)");
+
+                    b.Property<string>("TeachingExperience")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<int>("TokenVersion")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasFilter("[Code] IS NOT NULL");
 
                     b.HasIndex("Email")
                         .IsUnique();
@@ -999,6 +976,8 @@ namespace EnglishCenter.Api.Migrations
                     b.ToTable("Users", t =>
                         {
                             t.HasCheckConstraint("CK_Users_Role", "[Role] IN ('admin','teacher','student')");
+
+                            t.HasCheckConstraint("CK_Users_Status", "[Status] IS NULL OR [Status] IN ('Studying','OnHold','Dropped','Teaching','OnLeave')");
                         });
                 });
 
@@ -1016,13 +995,13 @@ namespace EnglishCenter.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_Assignments_Courses");
 
-                    b.HasOne("EnglishCenter.Api.Entities.Student", null)
+                    b.HasOne("EnglishCenter.Api.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_Assignments_Students");
 
-                    b.HasOne("EnglishCenter.Api.Entities.Teacher", null)
+                    b.HasOne("EnglishCenter.Api.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("TeacherId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1038,7 +1017,7 @@ namespace EnglishCenter.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("EnglishCenter.Api.Entities.Student", "Student")
+                    b.HasOne("EnglishCenter.Api.Entities.User", "Student")
                         .WithMany()
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1076,8 +1055,8 @@ namespace EnglishCenter.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("EnglishCenter.Api.Entities.Teacher", "Teacher")
-                        .WithMany("Classes")
+                    b.HasOne("EnglishCenter.Api.Entities.User", "Teacher")
+                        .WithMany()
                         .HasForeignKey("TeacherId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -1100,7 +1079,7 @@ namespace EnglishCenter.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("EnglishCenter.Api.Entities.Student", "Student")
+                    b.HasOne("EnglishCenter.Api.Entities.User", "Student")
                         .WithMany()
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1121,8 +1100,8 @@ namespace EnglishCenter.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("EnglishCenter.Api.Entities.Student", "Student")
-                        .WithMany("Enrollments")
+                    b.HasOne("EnglishCenter.Api.Entities.User", "Student")
+                        .WithMany()
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -1130,6 +1109,15 @@ namespace EnglishCenter.Api.Migrations
                     b.Navigation("Class");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("EnglishCenter.Api.Entities.Notification", b =>
+                {
+                    b.HasOne("EnglishCenter.Api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("EnglishCenter.Api.Entities.Payment", b =>
@@ -1160,23 +1148,12 @@ namespace EnglishCenter.Api.Migrations
 
             modelBuilder.Entity("EnglishCenter.Api.Entities.PublicTeacherProfile", b =>
                 {
-                    b.HasOne("EnglishCenter.Api.Entities.Teacher", "Teacher")
+                    b.HasOne("EnglishCenter.Api.Entities.User", "Teacher")
                         .WithMany()
                         .HasForeignKey("TeacherId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Teacher");
-                });
-
-            modelBuilder.Entity("EnglishCenter.Api.Entities.Student", b =>
-                {
-                    b.HasOne("EnglishCenter.Api.Entities.User", "User")
-                        .WithOne("Student")
-                        .HasForeignKey("EnglishCenter.Api.Entities.Student", "UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EnglishCenter.Api.Entities.StudentFeedback", b =>
@@ -1187,13 +1164,13 @@ namespace EnglishCenter.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("EnglishCenter.Api.Entities.Student", "Student")
+                    b.HasOne("EnglishCenter.Api.Entities.User", "Student")
                         .WithMany()
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("EnglishCenter.Api.Entities.Teacher", "Teacher")
+                    b.HasOne("EnglishCenter.Api.Entities.User", "Teacher")
                         .WithMany()
                         .HasForeignKey("TeacherId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1206,17 +1183,6 @@ namespace EnglishCenter.Api.Migrations
                     b.Navigation("Teacher");
                 });
 
-            modelBuilder.Entity("EnglishCenter.Api.Entities.Teacher", b =>
-                {
-                    b.HasOne("EnglishCenter.Api.Entities.User", "User")
-                        .WithOne("Teacher")
-                        .HasForeignKey("EnglishCenter.Api.Entities.Teacher", "UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("EnglishCenter.Api.Entities.TeacherReview", b =>
                 {
                     b.HasOne("EnglishCenter.Api.Entities.CourseClass", "Class")
@@ -1225,13 +1191,13 @@ namespace EnglishCenter.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("EnglishCenter.Api.Entities.Student", "Student")
+                    b.HasOne("EnglishCenter.Api.Entities.User", "Student")
                         .WithMany()
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("EnglishCenter.Api.Entities.Teacher", "Teacher")
+                    b.HasOne("EnglishCenter.Api.Entities.User", "Teacher")
                         .WithMany()
                         .HasForeignKey("TeacherId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1266,23 +1232,9 @@ namespace EnglishCenter.Api.Migrations
                     b.Navigation("ClassSchedules");
                 });
 
-            modelBuilder.Entity("EnglishCenter.Api.Entities.Student", b =>
-                {
-                    b.Navigation("Enrollments");
-                });
-
-            modelBuilder.Entity("EnglishCenter.Api.Entities.Teacher", b =>
-                {
-                    b.Navigation("Classes");
-                });
-
             modelBuilder.Entity("EnglishCenter.Api.Entities.User", b =>
                 {
                     b.Navigation("Payments");
-
-                    b.Navigation("Student");
-
-                    b.Navigation("Teacher");
                 });
 #pragma warning restore 612, 618
         }

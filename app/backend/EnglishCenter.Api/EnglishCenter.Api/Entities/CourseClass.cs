@@ -1,4 +1,4 @@
-namespace EnglishCenter.Api.Entities;
+﻿namespace EnglishCenter.Api.Entities;
 
 public class CourseClass
 {
@@ -11,7 +11,7 @@ public class CourseClass
     public int MaxStudents { get; set; }
 
     public Course Course { get; set; } = null!;
-    public Teacher Teacher { get; set; } = null!;
+    public User Teacher { get; set; } = null!;
     public List<ClassSchedule> Schedules { get; set; } = new();
     public List<Enrollment> Enrollments { get; set; } = new();
 }

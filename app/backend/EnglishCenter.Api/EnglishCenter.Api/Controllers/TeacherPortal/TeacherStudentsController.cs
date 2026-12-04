@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Data;
+﻿using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.TeacherPortal;
 using EnglishCenter.Api.Entities;
 using EnglishCenter.Api.Services;
@@ -23,13 +23,13 @@ public class TeacherStudentsController : TeacherControllerBase
         {
             var k = q.Trim();
             enr = enr.Where(e => e.Student.FullName.Contains(k) || e.Student.Code.Contains(k)
-                || e.Student.User.Email.Contains(k) || e.Student.Phone.Contains(k));
+                || e.Student.Email.Contains(k) || e.Student.Phone.Contains(k));
         }
 
         var rows = await enr
             .Select(e => new
             {
-                e.StudentId, e.Student.Code, e.Student.FullName, e.Student.Phone, e.Student.User.Email,
+                e.StudentId, e.Student.Code, e.Student.FullName, e.Student.Phone, e.Student.Email,
                 StudentStatus = e.Student.Status, e.ClassId, ClassName = e.Class.Name, EnrollmentStatus = e.Status
             })
             .ToListAsync();
@@ -57,11 +57,11 @@ public class TeacherStudentsController : TeacherControllerBase
         if (!await Db.Enrollments.AnyAsync(e => e.StudentId == id && e.Class.TeacherId == TeacherId && e.Student.DeletedAt == null))
             return Error(404, "Không tìm thấy học viên trong các lớp bạn dạy");
 
-        var s = await Db.Students.AsNoTracking().Where(x => x.Id == id)
+        var s = await Db.Users.AsNoTracking().Where(x => x.Id == id)
             .Select(x => new
             {
-                x.Id, x.Code, x.FullName, x.Phone, x.User.Email, x.DateOfBirth, x.Address,
-                x.ParentName, x.ParentPhone, x.Status, x.User.AvatarUrl
+                x.Id, x.Code, x.FullName, x.Phone, x.Email, x.DateOfBirth, x.Address,
+                x.ParentName, x.ParentPhone, x.Status, x.AvatarUrl
             })
             .FirstAsync();
 

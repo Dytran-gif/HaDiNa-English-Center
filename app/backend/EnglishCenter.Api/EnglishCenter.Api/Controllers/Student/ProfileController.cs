@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.StudentPortal;
 using EnglishCenter.Api.Services;
@@ -39,24 +39,22 @@ public class ProfileController : ControllerBase
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized(new { message = "Token không hợp lệ" });
 
-        var row = await _db.Students.AsNoTracking()
-            .Where(s => s.UserId == userId)
+        var row = await _db.Users.AsNoTracking()
+            .Where(u => u.Id == userId && u.Role == "student")
             .Select(s => new
             {
                 s.Code,
                 s.FullName,
-                s.User.Email,
-                s.User.Role,
-                s.User.AvatarUrl,
+                s.Email,
+                s.Role,
+                s.AvatarUrl,
                 s.Phone,
                 s.DateOfBirth,
                 s.Address,
                 s.ParentName,
                 s.ParentPhone,
                 s.Status,
-                // ⚠️ DB CHƯA CÓ cột Students.TargetBand (migration chưa chạy) -> tạm trả null.
-                // KHI THÊM CỘT: bỏ dòng này và chọn s.TargetBand.
-                TargetBand = (decimal?)null
+                s.TargetBand
             })
             .FirstOrDefaultAsync();
 
@@ -89,7 +87,7 @@ public class ProfileController : ControllerBase
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized(new { message = "Token không hợp lệ" });
 
-        var exists = await _db.Students.AsNoTracking().AnyAsync(s => s.UserId == userId);
+        var exists = await _db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.Role == "student");
         if (!exists)
             return StatusCode(403, new { message = "Tài khoản chưa có hồ sơ học viên" });
 
@@ -98,7 +96,7 @@ public class ProfileController : ControllerBase
         var parentPhone = string.IsNullOrWhiteSpace(req.ParentPhone) ? null : req.ParentPhone.Trim();
 
         await _db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE Students SET DateOfBirth = {req.DateOfBirth}, Phone = {phone}, Address = {address}, ParentPhone = {parentPhone} WHERE UserId = {userId}");
+            $"UPDATE Users SET DateOfBirth = {req.DateOfBirth}, Phone = {phone}, Address = {address}, ParentPhone = {parentPhone} WHERE Id = {userId}");
 
         return Ok(new { message = "Cập nhật hồ sơ thành công" });
     }

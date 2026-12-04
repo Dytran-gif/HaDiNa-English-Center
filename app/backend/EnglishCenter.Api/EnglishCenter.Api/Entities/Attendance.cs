@@ -1,4 +1,4 @@
-namespace EnglishCenter.Api.Entities;
+﻿namespace EnglishCenter.Api.Entities;
 
 // Điểm danh: 1 dòng = 1 học viên ở 1 lớp trong 1 ngày học.
 // Không có bảng buổi học riêng: ngày học tính từ lịch tuần ClassSchedules trong khoảng StartDate–EndDate của lớp
@@ -15,5 +15,5 @@ public class Attendance
     public DateTime? UpdatedAt { get; set; }
 
     public CourseClass Class { get; set; } = null!;
-    public Student Student { get; set; } = null!;
+    public User Student { get; set; } = null!;
 }

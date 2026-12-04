@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Data;
+﻿using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.TeacherPortal;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -23,12 +23,12 @@ public class ProfileController : TeacherControllerBase
     [HttpGet]
     public async Task<IActionResult> Get()
     {
-        var t = await Db.Teachers.AsNoTracking().Where(x => x.Id == TeacherId)
+        var t = await Db.Users.AsNoTracking().Where(x => x.Id == TeacherId)
             .Select(x => new
             {
-                x.Id, x.FullName, x.User.Email, x.Phone, x.Specialty, x.Degree, x.HireDate, x.Status,
-                x.User.AvatarUrl,
-                ClassCount = x.Classes.Count()
+                x.Id, x.FullName, x.Email, x.Phone, x.Specialty, x.Degree, x.HireDate, x.Status,
+                x.AvatarUrl,
+                ClassCount = Db.Classes.Count(c => c.TeacherId == x.Id)
             })
             .FirstAsync();
         return Ok(t);

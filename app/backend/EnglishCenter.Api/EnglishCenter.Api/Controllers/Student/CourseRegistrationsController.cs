@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Data;
+﻿using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.Common;
 using EnglishCenter.Api.Entities;
 using EnglishCenter.Api.Services;
@@ -20,7 +20,7 @@ public class CourseRegistrationsController(AppDbContext db, EnrollmentService en
     {
         await using var tx = await Db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         await StudentLifecycle.LockAsync(Db, StudentId);
-        if (!await Db.Students.AnyAsync(s => s.Id == StudentId && s.DeletedAt == null && s.Status != "Dropped"))
+        if (!await Db.Users.AnyAsync(u => u.Id == StudentId && u.Role == "student" && u.DeletedAt == null && u.Status != "Dropped"))
             return Error(409, "Học viên đã nghỉ hoặc đã được xóa, không thể đăng ký khóa học");
         if (!await Db.Courses.AnyAsync(c => c.Id == request.CourseId && c.IsPublished))
             return Error(404, "Không tìm thấy khóa học đang được công bố");

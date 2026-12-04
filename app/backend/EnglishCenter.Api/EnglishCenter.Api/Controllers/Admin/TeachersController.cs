@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EnglishCenter.Api.Controllers.Admin;
 
+// Giáo viên là một dòng trong bảng Users (Role = "teacher") -> Id chính là UserId.
 [ApiController]
 [Route("api/admin/teachers")]
 [Authorize(Roles = "admin")]
@@ -21,23 +22,25 @@ public class TeachersController : ControllerBase
         _db = db;
     }
 
-    private static IQueryable<TeacherResponse> Project(IQueryable<Teacher> query)
+    private IQueryable<User> Teachers => _db.Users.Where(u => u.Role == "teacher");
+
+    private IQueryable<TeacherResponse> Project(IQueryable<User> query)
     {
         return query.Select(t => new TeacherResponse
         {
             Id = t.Id,
-            UserId = t.UserId,
-            FullName = t.FullName,
-            Phone = t.Phone,
-            Email = t.User.Email,
-            Specialty = t.Specialty,
+            UserId = t.Id,
+            FullName = t.FullName ?? "",
+            Phone = t.Phone ?? "",
+            Email = t.Email,
+            Specialty = t.Specialty ?? "",
             Degree = t.Degree,
-            AvatarUrl = t.User.AvatarUrl,
+            AvatarUrl = t.AvatarUrl,
             TeachingExperience = t.TeachingExperience,
             HireDate = t.HireDate,
-            Status = t.Status,
-            IsLocked = t.User.IsLocked,
-            ClassCount = t.Classes.Count()
+            Status = t.Status ?? "Teaching",
+            IsLocked = t.IsLocked,
+            ClassCount = _db.Classes.Count(c => c.TeacherId == t.Id)
         });
     }
 
@@ -49,10 +52,8 @@ public class TeachersController : ControllerBase
         return "Ongoing";
     }
 
-    private Task<Teacher?> GetWithUser(int id)
-    {
-        return _db.Teachers.Include(t => t.User).FirstOrDefaultAsync(t => t.Id == id);
-    }
+    private Task<User?> GetTeacher(int id) =>
+        Teachers.FirstOrDefaultAsync(t => t.Id == id);
 
     // GET api/admin/teachers?search=&specialty=&status=&page=1&pageSize=10
     [HttpGet]
@@ -65,7 +66,7 @@ public class TeachersController : ControllerBase
 
         if (!string.IsNullOrWhiteSpace(status) && status != "Teaching" && status != "OnLeave")
             return BadRequest(new { message = "status phải là Teaching hoặc OnLeave" });
-        var query = _db.Teachers.AsNoTracking().WhereContains(search, t => t.FullName);
+        var query = Teachers.AsNoTracking().WhereContains(search, t => t.FullName);
         if (!string.IsNullOrWhiteSpace(specialty))
             query = query.Where(t => t.Specialty == specialty);
         if (!string.IsNullOrWhiteSpace(status))
@@ -90,7 +91,7 @@ public class TeachersController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
-        var teacher = await Project(_db.Teachers.Where(t => t.Id == id)).FirstOrDefaultAsync();
+        var teacher = await Project(Teachers.Where(t => t.Id == id)).FirstOrDefaultAsync();
         if (teacher == null)
             return NotFound(new { message = "Không tìm thấy giáo viên" });
 
@@ -100,7 +101,7 @@ public class TeachersController : ControllerBase
             .Select(c => new { c.Id, c.Name, CourseName = c.Course.Name, c.StartDate, c.EndDate })
             .ToListAsync();
 
-        var today = EnglishCenter.Api.Services.AppTime.Today;
+        var today = AppTime.Today;
         teacher.Classes = classes.Select(c => new TeacherClassItem
         {
             Id = c.Id,
@@ -123,31 +124,27 @@ public class TeachersController : ControllerBase
         if (await _db.Users.AnyAsync(u => u.Email == email))
             return Conflict(new { message = "Email đã được sử dụng" });
 
-        // Tạo User và Teacher trong CÙNG MỘT lần SaveChanges
-        // -> EF tự bọc trong 1 transaction: hoặc cả hai được lưu, hoặc không cái nào.
-        var teacher = new Teacher
+        // Một dòng Users duy nhất cho tài khoản + hồ sơ giáo viên
+        var teacher = new User
         {
+            Email = email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.TempPassword),
+            Role = "teacher",
             FullName = req.FullName.Trim(),
             Phone = req.Phone.Trim(),
             Specialty = req.Specialty.Trim(),
             Degree = req.Degree?.Trim(),
             TeachingExperience = req.TeachingExperience?.Trim(),
             HireDate = req.HireDate,
-            Status = req.Status,
-            User = new User
-            {
-                Email = email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.TempPassword),
-                Role = "teacher"
-            }
+            Status = req.Status
         };
-        _db.Teachers.Add(teacher);
+        _db.Users.Add(teacher);
         _db.PublicTeacherProfiles.Add(new PublicTeacherProfile
         {
             Teacher = teacher,
-            Slug = await UniqueTeacherSlugAsync(teacher.FullName),
-            FullName = teacher.FullName,
-            Title = teacher.Degree ?? teacher.Specialty,
+            Slug = await UniqueTeacherSlugAsync(teacher.FullName!),
+            FullName = teacher.FullName!,
+            Title = teacher.Degree ?? teacher.Specialty ?? "",
             Bio = "", CredentialsJson = "[]", IsPublished = true
         });
 
@@ -157,11 +154,10 @@ public class TeachersController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            // Phòng trường hợp 2 người tạo cùng email gần như cùng lúc (unique index chặn)
             return Conflict(new { message = "Email đã được sử dụng" });
         }
 
-        var result = await Project(_db.Teachers.Where(t => t.Id == teacher.Id)).FirstAsync();
+        var result = await Project(Teachers.Where(t => t.Id == teacher.Id)).FirstAsync();
         return CreatedAtAction(nameof(GetById), new { id = teacher.Id }, result);
     }
 
@@ -169,7 +165,7 @@ public class TeachersController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, TeacherUpdateRequest req)
     {
-        var teacher = await _db.Teachers.FindAsync(id);
+        var teacher = await GetTeacher(id);
         if (teacher == null)
             return NotFound(new { message = "Không tìm thấy giáo viên" });
 
@@ -182,7 +178,7 @@ public class TeachersController : ControllerBase
         teacher.Status = req.Status;
         await _db.SaveChangesAsync();
 
-        var result = await Project(_db.Teachers.Where(t => t.Id == id)).FirstAsync();
+        var result = await Project(Teachers.Where(t => t.Id == id)).FirstAsync();
         return Ok(result);
     }
 
@@ -190,16 +186,15 @@ public class TeachersController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var teacher = await GetWithUser(id);
+        var teacher = await GetTeacher(id);
         if (teacher == null)
             return NotFound(new { message = "Không tìm thấy giáo viên" });
 
         if (await _db.Classes.AnyAsync(c => c.TeacherId == id))
             return Conflict(new { message = "Giáo viên đang phụ trách lớp, không thể xóa. Hãy chuyển trạng thái sang Tạm nghỉ (OnLeave)" });
 
-        // Xóa luôn tài khoản đăng nhập
-        _db.Teachers.Remove(teacher);
-        _db.Users.Remove(teacher.User);
+        // Xóa tài khoản (hồ sơ giáo viên nằm chung dòng Users này)
+        _db.Users.Remove(teacher);
         await _db.SaveChangesAsync();
 
         return NoContent();
@@ -209,12 +204,12 @@ public class TeachersController : ControllerBase
     [HttpPost("{id}/reset-password")]
     public async Task<IActionResult> ResetPassword(int id, ResetPasswordRequest req)
     {
-        var teacher = await GetWithUser(id);
+        var teacher = await GetTeacher(id);
         if (teacher == null)
             return NotFound(new { message = "Không tìm thấy giáo viên" });
 
-        teacher.User.PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.NewPassword);
-        teacher.User.TokenVersion++;   // đá giáo viên ra khỏi các phiên đăng nhập cũ
+        teacher.PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.NewPassword);
+        teacher.TokenVersion++;
         await _db.SaveChangesAsync();
 
         return Ok(new { message = "Đặt lại mật khẩu thành công" });
@@ -224,12 +219,12 @@ public class TeachersController : ControllerBase
     [HttpPost("{id}/lock")]
     public async Task<IActionResult> Lock(int id)
     {
-        var teacher = await GetWithUser(id);
+        var teacher = await GetTeacher(id);
         if (teacher == null)
             return NotFound(new { message = "Không tìm thấy giáo viên" });
 
-        teacher.User.IsLocked = true;
-        teacher.User.TokenVersion++;
+        teacher.IsLocked = true;
+        teacher.TokenVersion++;
         await _db.SaveChangesAsync();
 
         return Ok(new { message = "Đã khóa tài khoản" });
@@ -239,17 +234,17 @@ public class TeachersController : ControllerBase
     [HttpPost("{id}/unlock")]
     public async Task<IActionResult> Unlock(int id)
     {
-        var teacher = await GetWithUser(id);
+        var teacher = await GetTeacher(id);
         if (teacher == null)
             return NotFound(new { message = "Không tìm thấy giáo viên" });
 
-        teacher.User.IsLocked = false;
+        teacher.IsLocked = false;
         await _db.SaveChangesAsync();
 
         return Ok(new { message = "Đã mở khóa tài khoản" });
     }
 
-    // Slug trang giáo viên công khai dễ đọc: tên không dấu ("Trần Minh Khoa" -> "tran-minh-khoa"), trùng thì thêm -2, -3...
+    // Slug trang giáo viên công khai dễ đọc
     private async Task<string> UniqueTeacherSlugAsync(string fullName)
     {
         var baseSlug = Codes.Slugify(fullName);

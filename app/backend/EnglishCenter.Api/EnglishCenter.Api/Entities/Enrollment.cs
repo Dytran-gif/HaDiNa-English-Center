@@ -1,4 +1,4 @@
-namespace EnglishCenter.Api.Entities;
+﻿namespace EnglishCenter.Api.Entities;
 
 public class Enrollment
 {
@@ -14,7 +14,7 @@ public class Enrollment
     public string Status { get; set; } = "Active";     // Active | OnHold | Dropped
     public DateTime CreatedAt { get; set; }
 
-    public Student Student { get; set; } = null!;
+    public User Student { get; set; } = null!;
     public CourseClass Class { get; set; } = null!;
     public List<Payment> Payments { get; set; } = new();  // nhiều phiếu: thu nhiều đợt, hoàn tiền
 }

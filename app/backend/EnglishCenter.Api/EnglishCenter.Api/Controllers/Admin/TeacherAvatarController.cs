@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Data;
+﻿using EnglishCenter.Api.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +13,7 @@ public class TeacherAvatarController(AppDbContext db, IWebHostEnvironment enviro
     {
         if (file.Length == 0 || file.Length > 5 * 1024 * 1024)
             return BadRequest(new { message = "Chọn ảnh JPG, PNG hoặc WebP không quá 5 MB." });
-        var teacher = await db.Teachers.Include(t => t.User).FirstOrDefaultAsync(t => t.Id == id, ct);
+        var teacher = await db.Users.FirstOrDefaultAsync(u => u.Id == id && u.Role == "teacher", ct);
         if (teacher == null) return NotFound(new { message = "Không tìm thấy giáo viên." });
         await using var buffer = new MemoryStream();
         await file.CopyToAsync(buffer, ct);
@@ -28,12 +28,12 @@ public class TeacherAvatarController(AppDbContext db, IWebHostEnvironment enviro
         try
         {
             await System.IO.File.WriteAllBytesAsync(path, bytes, ct);
-            teacher.User.AvatarUrl = $"/uploads/teacher-avatars/{id}/{filename}";
+            teacher.AvatarUrl = $"/uploads/teacher-avatars/{id}/{filename}";
             await db.SaveChangesAsync(ct);
         }
         catch { System.IO.File.Delete(path); throw; }
         // Older files may still be referenced by a portal/browser; leave their cleanup to storage maintenance.
-        return Ok(new { avatarUrl = teacher.User.AvatarUrl });
+        return Ok(new { avatarUrl = teacher.AvatarUrl });
     }
     private static string? Detect(byte[] b)
     {

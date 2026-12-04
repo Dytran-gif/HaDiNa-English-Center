@@ -166,7 +166,7 @@ public class EnrollmentService
     public async Task<EnrollmentResult> EnrollAsync(int studentId, int classId, EnrollOptions? options = null, int? courseRegistrationId = null)
     {
         options ??= new EnrollOptions();
-        var student = await _db.Students.FindAsync(studentId);
+        var student = await _db.Users.FirstOrDefaultAsync(u => u.Id == studentId && u.Role == "student");
         if (student == null || student.DeletedAt != null)
             return EnrollmentResult.Fail(404, "Không tìm thấy học viên");
         if (student.Status == "Dropped")
@@ -177,7 +177,7 @@ public class EnrollmentService
         await StudentLifecycle.LockAsync(_db, studentId);
 
         // Recheck inside the transaction: the student may have been deleted after the initial read.
-        if (!await _db.Students.AnyAsync(s => s.Id == studentId && s.DeletedAt == null && s.Status != "Dropped"))
+        if (!await _db.Users.AnyAsync(u => u.Id == studentId && u.Role == "student" && u.DeletedAt == null && u.Status != "Dropped"))
             return EnrollmentResult.Fail(409, "Học viên đã nghỉ hoặc đã được xóa, không thể ghi danh");
 
         await ClassLifecycle.LockAsync(_db, classId);

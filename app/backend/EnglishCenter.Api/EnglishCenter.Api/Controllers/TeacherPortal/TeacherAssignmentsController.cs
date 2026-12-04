@@ -1,4 +1,4 @@
-using EnglishCenter.Api.Data;
+﻿using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Entities;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -218,7 +218,7 @@ public class TeacherAssignmentsController : TeacherControllerBase
         // Học viên có nộp nhưng không còn trong lớp (đã nghỉ...) vẫn hiện để không mất bài
         var extraIds = subs.Select(s => s.StudentId!.Value).Distinct()
             .Except(students.Select(s => s.StudentId)).ToList();
-        var extra = await Db.Students.AsNoTracking()
+        var extra = await Db.Users.AsNoTracking()
             .Where(s => extraIds.Contains(s.Id))
             .Select(s => new { StudentId = s.Id, s.Code, s.FullName, ClassName = "(không còn trong lớp)" })
             .ToListAsync();

@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Entities;
@@ -35,8 +35,8 @@ public class TeacherPublicProfileController : TeacherControllerBase
     [HttpGet("profile/public")]
     public async Task<IActionResult> GetPublic()
     {
-        var t = await Db.Teachers.AsNoTracking().Where(x => x.Id == TeacherId)
-            .Select(x => new { x.FullName, x.Specialty, x.Degree, x.User.AvatarUrl }).FirstAsync();
+        var t = await Db.Users.AsNoTracking().Where(x => x.Id == TeacherId)
+            .Select(x => new { x.FullName, x.Specialty, x.Degree, x.AvatarUrl }).FirstAsync();
         var p = await Db.PublicTeacherProfiles.AsNoTracking().FirstOrDefaultAsync(x => x.TeacherId == TeacherId);
         var courses = await MyClasses.Select(c => c.Course.Name).Distinct().OrderBy(n => n).ToListAsync();
 
@@ -59,7 +59,7 @@ public class TeacherPublicProfileController : TeacherControllerBase
     [HttpPut("profile/public")]
     public async Task<IActionResult> SavePublic(PublicProfileRequest req)
     {
-        var t = await Db.Teachers.Include(x => x.User).FirstAsync(x => x.Id == TeacherId);
+        var t = await Db.Users.FirstAsync(x => x.Id == TeacherId);
         var p = await Db.PublicTeacherProfiles.FirstOrDefaultAsync(x => x.TeacherId == TeacherId);
         if (p == null)
         {
@@ -71,7 +71,7 @@ public class TeacherPublicProfileController : TeacherControllerBase
             Db.PublicTeacherProfiles.Add(p);
         }
         p.FullName = t.FullName;
-        p.AvatarUrl = t.User.AvatarUrl ?? p.AvatarUrl;
+        p.AvatarUrl = t.AvatarUrl ?? p.AvatarUrl;
         p.Title = req.Title.Trim();
         p.Bio = req.Bio.Trim();
         p.CredentialsJson = JsonSerializer.Serialize(req.Credentials

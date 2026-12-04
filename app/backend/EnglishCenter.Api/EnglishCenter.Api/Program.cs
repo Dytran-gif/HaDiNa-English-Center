@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -66,7 +66,7 @@ builder.Services
 
                 var u = await db.Users.AsNoTracking()
                     .Where(x => x.Id == id)
-                    .Select(x => new { x.TokenVersion, x.IsLocked, Deleted = x.Student != null && x.Student.DeletedAt != null })
+                    .Select(x => new { x.TokenVersion, x.IsLocked, Deleted = x.DeletedAt != null })
                     .FirstOrDefaultAsync();
 
                 if (u == null || u.IsLocked || u.Deleted || u.TokenVersion != ver)

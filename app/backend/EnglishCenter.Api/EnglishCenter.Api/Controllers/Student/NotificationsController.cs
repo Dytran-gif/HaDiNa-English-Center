@@ -11,6 +11,7 @@ namespace EnglishCenter.Api.Controllers.StudentPortal;
 // - courses:  yêu cầu đăng ký khóa đã được xếp lớp
 // - tuition:  khoản chuyển khoản / phiếu thu đã được xác nhận hoặc bị từ chối
 // - feedback: nhận xét mới của giáo viên
+// History: danh sách thông báo cũ (bảng Notifications) - bấm vào để đi tới đúng trang, đã xem thì mờ.
 [Route("api/student/notifications")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class NotificationsController(AppDbContext db) : StudentControllerBase(db)
@@ -34,11 +35,23 @@ public class NotificationsController(AppDbContext db) : StudentControllerBase(db
         var feedback = await Db.StudentFeedbacks.AsNoTracking()
             .CountAsync(f => f.StudentId == StudentId && f.CreatedAt > feedbackFrom);
 
+        // Lịch sử thông báo (DB): tổng hợp sự kiện còn thiếu rồi trả danh sách mới nhất trước
+        await NotificationService.SyncAsync(Db, "student", UserId, studentId: StudentId);
+        var history = await NotificationService.HistoryAsync(Db, "student", UserId);
+
         return new NotificationCountsResponse(now, new List<NotificationCountItem>
         {
             new("courses", assigned),
             new("tuition", payments),
             new("feedback", feedback),
-        });
+        }, history.Select(n => new NotificationHistoryItem(n.Id, n.Type, n.Detail, n.OccurredAt, n.ReadAt != null)).ToList());
+    }
+
+    // POST api/student/notifications/read { ids?: number[], types?: string[] }
+    [HttpPost("read")]
+    public async Task<IActionResult> MarkRead([FromBody] MarkReadRequest request)
+    {
+        var updated = await NotificationService.MarkReadAsync(Db, "student", UserId, request.Ids, request.Types);
+        return Ok(new { updated });
     }
 }
