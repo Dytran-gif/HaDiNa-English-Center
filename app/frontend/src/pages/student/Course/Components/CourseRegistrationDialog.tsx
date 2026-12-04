@@ -6,7 +6,7 @@ import "../../StudentExtra.css";
 
 export default function CourseRegistrationDialog({ course, onClose, onDone }: { course: Course; onClose: () => void; onDone: () => void }) {
   const api = useStudentApi();
-  const { money } = useLang();
+  const { t, money } = useLang();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -24,7 +24,7 @@ export default function CourseRegistrationDialog({ course, onClose, onDone }: { 
       setDone(true);
       onDone();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Chưa gửi được đăng ký.");
+      setError(reason instanceof Error ? reason.message : t("sx.regFailed"));
       classes.reload();
     } finally {
       setBusy(false);
@@ -40,39 +40,37 @@ export default function CourseRegistrationDialog({ course, onClose, onDone }: { 
     <div className="sx-overlay" role="presentation" onClick={() => { if (!busy) onClose(); }}>
       <div className="sx-modal" role="dialog" aria-modal="true" aria-labelledby="course-registration-title" onClick={event => event.stopPropagation()}>
         <div className="sx-modal-head">
-          <h3 id="course-registration-title">{done ? "Đã gửi đăng ký khóa học" : "Đăng ký khóa học"}</h3>
-          <button className="sx-close" type="button" disabled={busy} onClick={onClose} aria-label="Đóng">×</button>
+          <h3 id="course-registration-title">{done ? t("sx.regDoneTitle") : t("sx.registerTitle")}</h3>
+          <button className="sx-close" type="button" disabled={busy} onClick={onClose} aria-label={t("sx.close")}>×</button>
         </div>
         <h4>{course.name}</h4>
         {done ? (
-          <p role="status">Yêu cầu đang chờ trung tâm xếp lớp. Lớp học, giáo viên và lịch học sẽ xuất hiện trong Khóa của tôi sau khi Admin xác nhận.</p>
+          <p role="status">{t("sx.regDoneBody")}</p>
         ) : (
           <>
             <dl className="sx-dl">
-              <dt>Trình độ</dt><dd>Band {course.bandFrom} → {course.bandTo}</dd>
-              <dt>Thời lượng</dt><dd>{course.totalSessions} buổi · {course.sessionsPerWeek} buổi/tuần</dd>
-              <dt>Học phí tham khảo trước giảm</dt><dd>{money(course.tuition)}</dd>
+              <dt>{t("sx.level")}</dt><dd>Band {course.bandFrom} → {course.bandTo}</dd>
+              <dt>{t("sx.duration")}</dt><dd>{t("sx.regDuration", { n: course.totalSessions, p: course.sessionsPerWeek })}</dd>
+              <dt>{t("sx.refFee")}</dt><dd>{money(course.tuition)}</dd>
             </dl>
-            <p>Đăng ký này chưa ghi danh vào lớp và chưa phát sinh phiếu thu. Trung tâm sẽ xác nhận lớp và học phí khi xếp lớp.</p>
-            {classes.loading && <p role="status">Đang kiểm tra lịch học…</p>}
-            {classes.error && <p className="sx-error" role="alert">Chưa tải được lịch lớp. Máy chủ sẽ kiểm tra lại khi bạn gửi đăng ký.</p>}
+            <p>{t("sx.regBody")}</p>
+            {classes.loading && <p role="status">{t("sx.regChecking")}</p>}
+            {classes.error && <p className="sx-error" role="alert">{t("sx.regClassesError")}</p>}
             {!classes.loading && conflicts.length > 0 && (
               <div className="sx-error" role={blocked ? "alert" : "status"}>
-                <p>{blocked
-                  ? "Tất cả lớp còn chỗ của khóa này đều trùng lịch. Vui lòng chọn khóa khác hoặc liên hệ trung tâm."
-                  : "Một số lớp trùng lịch. Bạn vẫn có thể gửi yêu cầu để trung tâm xếp vào lớp phù hợp."}</p>
-                <ul>{conflicts.map(item => <li key={item.id}>{item.name}: trùng với {item.conflict}</li>)}</ul>
+                <p>{blocked ? t("sx.regAllConflict") : t("sx.regSomeConflict")}</p>
+                <ul>{conflicts.map(item => <li key={item.id}>{t("sx.regConflictItem", { name: item.name, conflict: item.conflict ?? "" })}</li>)}</ul>
               </div>
             )}
             {error && <p className="sx-error" role="alert">{error}</p>}
           </>
         )}
         <div className="sx-modal-foot">
-          <button className="sx-btn" type="button" disabled={busy} onClick={onClose}>{done ? "Đóng" : "Hủy"}</button>
+          <button className="sx-btn" type="button" disabled={busy} onClick={onClose}>{done ? t("sx.close") : t("sx.cancel")}</button>
           {!done && (blocked || classes.error) && !classes.loading && (
-            <button className="sx-btn" type="button" disabled={busy} onClick={recheck}>Kiểm tra lại lịch</button>
+            <button className="sx-btn" type="button" disabled={busy} onClick={recheck}>{t("sx.regRecheck")}</button>
           )}
-          {!done && <button className="sx-btn is-primary" type="button" disabled={busy || classes.loading || blocked} onClick={() => void register()}>{busy ? "Đang gửi…" : "Gửi đăng ký khóa học"}</button>}
+          {!done && <button className="sx-btn is-primary" type="button" disabled={busy || classes.loading || blocked} onClick={() => void register()}>{busy ? t("sx.regSending") : t("sx.regSend")}</button>}
         </div>
       </div>
     </div>
