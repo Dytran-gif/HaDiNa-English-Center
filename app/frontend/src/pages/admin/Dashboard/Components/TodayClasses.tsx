@@ -8,6 +8,7 @@ import { InputField } from "../../Components/Ui/FormField";
 import Notice from "../../Components/Ui/Notice";
 import SectionCard from "../../Components/Ui/SectionCard";
 import TableSkeleton from "../../Components/Ui/TableSkeleton";
+import "../../admin-shared.css";   // .admin-table (padding/viền ô): trước đây chỉ có nhờ trang khác nạp chung, lazy-load làm mất
 import "../../Components/Api/AdminApi.css";
 import "../Dashboard.css";
 

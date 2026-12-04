@@ -16,7 +16,7 @@
 .site-header__logo {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(1.5rem, 2vw, 2.1rem);
+  font-size: clamp(1.5rem, 1.7vw, 1.85rem);
   letter-spacing: 0.01em;
   color: var(--blue-dark);
   flex-shrink: 0;
@@ -28,10 +28,17 @@
   min-width: 0;
 }
 
+/* Luôn chừa khoảng trống giữa mục menu cuối và cụm nút đăng nhập */
+.site-header__actions {
+  margin-inline-start: clamp(12px, 2vw, 32px);
+}
+
 .site-header__nav > ul {
   display: flex;
   align-items: center;
-  gap: clamp(14px, 2vw, 28px);
+  flex: 1;
+  justify-content: center; /* menu nằm giữa logo và cụm nút: hai bên cân đối */
+  gap: clamp(14px, 1.5vw, 22px);
 }
 
 .site-header__nav li {

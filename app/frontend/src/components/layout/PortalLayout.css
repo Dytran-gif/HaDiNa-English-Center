@@ -173,3 +173,8 @@
 @media (max-width: 48em) {
   .portal-layout .admin-header-logout { flex-shrink: 0; }
 }
+
+/* Dashboard: các khối nội dung xếp thành cột độc lập (không chung hàng nên không bị kéo giãn / để trống) */
+.portal-layout .portal-section-col { display: grid; gap: var(--admin-space-6); align-content: start; min-width: 0; }
+.portal-layout .portal-section-grid--single { grid-template-columns: minmax(0, 1fr); }
+.portal-layout .portal-more-link { display: inline-block; margin-top: var(--admin-space-1); font-weight: 600; }
