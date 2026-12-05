@@ -4,6 +4,7 @@ import { surveyQuestions } from "./surveyConfig";
 import { recommendCourse } from "./courseRecommendation";
 import usePublicCourses from "../../services/usePublicCourses";
 import "./CourseSurvey.css";
+import { paths } from "../../data/publicPaths";
 
 export default function CourseSurvey() {
   const { courses } = usePublicCourses();
@@ -101,7 +102,7 @@ export default function CourseSurvey() {
               <h3 className="survey__result-name">{result.courseName}</h3>
               <p className="survey__result-reason">{result.reason}</p>
               <div className="survey__result-actions">
-                <Button to={result.slug ? `/khoa-hoc/${result.slug}` : "/khoa-hoc"} variant="primary">
+                <Button to={result.slug ? paths.course(result.slug) : paths.courses} variant="primary">
                   Xem khoá học →
                 </Button>
                 <button

@@ -8,7 +8,7 @@ import "./LogoutConfirm.css";
  * Đăng xuất thống nhất cho Admin / Giáo viên / Học viên:
  * 1) luôn hỏi xác nhận trước, 2) xóa phiên, 3) về trang chủ công khai.
  * Dùng window.location.replace để guard của route (ProtectedRoute) không chen ngang
- * điều hướng SPA và đẩy người dùng sang /dang-nhap.
+ * điều hướng SPA và đẩy người dùng sang /login.
  * Lưu ý: hộp thoại dùng style Admin nên phải render bên trong .admin-layout (Admin / PortalLayout).
  */
 export interface LogoutConfirmLabels {

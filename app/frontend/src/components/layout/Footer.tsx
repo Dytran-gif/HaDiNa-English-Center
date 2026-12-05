@@ -10,6 +10,7 @@ import {
 import "./Footer.css";
 import useCenterSettings from "../../services/useCenterSettings";
 import usePublicCourses from "../../services/usePublicCourses";
+import { paths } from "../../data/publicPaths";
 
 export default function Footer() {
   // Danh sách khóa học ở chân trang chỉ tải khi chân trang sắp vào khung nhìn (không tải ngay khi mở trang)
@@ -62,7 +63,7 @@ export default function Footer() {
           <ul>
             {courses.map((course) => (
               <li key={course.course_id}>
-                <Link to={`/khoa-hoc/${course.slug}`}>{course.course_name}</Link>
+                <Link to={paths.course(course.slug)}>{course.course_name}</Link>
               </li>
             ))}
           </ul>

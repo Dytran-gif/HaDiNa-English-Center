@@ -5,12 +5,13 @@ import { useStudentApi } from "../../../../services/student/useStudentApi";
 import { useLang } from "../../../../i18n/LanguageContext";
 import QrCode from "./QrCode";
 import "./QrPaymentDialog.css";
+import { paths } from "../../../../data/publicPaths";
 
 // Thanh toán học phí bằng mã QR (MÔ PHỎNG cổng thanh toán, xem BE Services/QrPaymentSimulator.cs):
 // - mở hộp là tạo mã cho các khoản đã chọn; mã sống 30 giây (đếm lùi theo số giây máy chủ trả về);
 // - hỏi trạng thái 2 giây một lần: Paid -> báo thành công + tải lại học phí; hết giờ -> phải tạo mã mới;
 // - đóng hộp khi chưa trả -> hủy mã trên máy chủ.
-// Mã QR chứa đường dẫn trang ngân hàng giả lập /thanh-toan-qr/:token (điện thoại cùng mạng quét được nếu mở FE bằng IP LAN).
+// Mã QR chứa đường dẫn trang ngân hàng giả lập /qr-payment/:token (điện thoại cùng mạng quét được nếu mở FE bằng IP LAN).
 // Hai chế độ:
 // - trả nợ (trang Học phí): items = các khoản đã chọn -> POST tuition/qr-sessions;
 // - đăng ký lớp (trang Khóa học): checkout = lớp đã chọn -> POST enrollment-checkouts { classId }. Trả xong mới được ghi danh;
@@ -64,6 +65,16 @@ export default function QrPaymentDialog({ items, checkout, onClose, onPaid }: {
     const failRef = useRef(failText);
     failRef.current = failText;
     const createSeq = useRef(0);   // chỉ nhận kết quả của lần tạo mã mới nhất
+    const started = useRef(false);   // đã tạo mã cho lần mở hộp này chưa
+    const closed = useRef(false);    // hộp đã đóng THẬT (bấm đóng / bị tháo khỏi trang)
+    const cancelled = useRef(new Set<string>());   // mã đã gửi lệnh hủy (không gửi lại)
+
+    // Hủy mã còn chờ trên máy chủ (mỗi mã một lần). Lỗi bỏ qua: mã tự hết hạn sau 30 giây.
+    const cancel = useCallback((target: QrSession | null) => {
+        if (!target || target.status !== "Waiting" || cancelled.current.has(target.token)) return;
+        cancelled.current.add(target.token);
+        api.send("DELETE", `tuition/qr-sessions/${target.token}`).catch(() => { /* mã tự hết hạn */ });
+    }, [api]);
 
     const create = useCallback(async () => {
         const seq = ++createSeq.current;
@@ -74,19 +85,37 @@ export default function QrPaymentDialog({ items, checkout, onClose, onPaid }: {
                 : await api.send<QrSession>("POST", "tuition/qr-sessions", {
                     items: itemsRef.current.map(i => ({ enrollmentId: i.enrollmentId, amount: i.amount })),
                 });
+            // Hộp đã đóng trong lúc chờ máy chủ: hủy luôn mã vừa tạo, không để treo 30 giây
+            if (closed.current) { cancel(created); return; }
             if (seq !== createSeq.current) return;
+            sessionRef.current = created;   // cập nhật ngay (không chờ render) để lệnh hủy khi tháo hộp thấy mã này
             setSession(created);
             setDeadline(Date.now() + created.secondsLeft * 1000);
             setNow(Date.now());
         } catch (err) {
-            if (seq !== createSeq.current) return;
+            if (closed.current || seq !== createSeq.current) return;
             setSession(null);
             setError(err instanceof Error ? err.message : failRef.current);
         } finally { if (seq === createSeq.current) setCreating(false); }
-    }, [api, checkoutClassId]);
+    }, [api, cancel, checkoutClassId]);
 
-    // Tạo mã ngay khi mở hộp
-    useEffect(() => { void create(); }, [create]);
+    // Tạo mã khi mở hộp: đúng MỘT lần mỗi lần mở. StrictMode (npm run dev) chạy effect hai lần trên cùng một hộp
+    // (ref giữ nguyên) -> trước đây 2 POST, mã tạo sau thay mã tạo trước và hộp có thể báo ngay "mã đã bị thay".
+    useEffect(() => {
+        if (started.current) return;
+        started.current = true;
+        void create();
+    }, [create]);
+
+    // Tháo hộp (đổi trang, trang cha đóng hộp...): hủy mã còn chờ. Hoãn một nhịp: StrictMode giả tháo rồi gắn lại
+    // ngay trong cùng lượt -> lần gắn lại xóa hẹn giờ, mã không bị hủy nhầm; tháo thật thì hẹn giờ chạy.
+    const unmountTimer = useRef(0);
+    useEffect(() => {
+        window.clearTimeout(unmountTimer.current);
+        return () => {
+            unmountTimer.current = window.setTimeout(() => { closed.current = true; cancel(sessionRef.current); }, 0);
+        };
+    }, [cancel]);
 
     const waiting = session?.status === "Waiting";
     const secondsLeft = waiting ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 0;
@@ -102,22 +131,25 @@ export default function QrPaymentDialog({ items, checkout, onClose, onPaid }: {
         return () => window.clearInterval(timer);
     }, [waiting]);
 
-    // Hỏi trạng thái mã: chỉ khi đang chờ (cả vài giây sau hạn, phòng ngân hàng vừa kịp trả lúc giây cuối)
+    // Hỏi trạng thái mã: chỉ khi đang chờ (cả vài giây sau hạn, phòng ngân hàng vừa kịp trả lúc giây cuối).
+    // Dừng trong lúc đang tạo mã mới; bỏ kết quả về muộn của mã không còn là mã hiện tại
+    // (vd mã cũ vừa bị "Tạo mã QR mới" thay thế thì không được hiện "mã đã bị thay").
     const token = session?.token;
     useEffect(() => {
-        if (!token || !waiting) return;
+        if (!token || !waiting || creating) return;
         let stop = false;
         const poll = async () => {
+            const seq = createSeq.current;
             try {
                 const latest = await api.get<QrSession>(`tuition/qr-sessions/${token}`);
-                if (!stop && sessionRef.current?.token === token) setSession(latest);
+                if (!stop && !closed.current && seq === createSeq.current && sessionRef.current?.token === token) setSession(latest);
             } catch { /* lần sau hỏi lại */ }
         };
         const timer = window.setInterval(() => void poll(), POLL_MS);
         const onFocus = () => void poll();   // quay lại từ tab "ngân hàng" thì cập nhật ngay
         window.addEventListener("focus", onFocus);
         return () => { stop = true; window.clearInterval(timer); window.removeEventListener("focus", onFocus); };
-    }, [api, token, waiting]);
+    }, [api, token, waiting, creating]);
 
     // Trả xong: tải lại bảng học phí một lần
     useEffect(() => {
@@ -126,11 +158,12 @@ export default function QrPaymentDialog({ items, checkout, onClose, onPaid }: {
 
     function close() {
         const current = sessionRef.current;
-        if (current?.status === "Waiting") api.send("DELETE", `tuition/qr-sessions/${current.token}`).catch(() => { /* mã tự hết hạn sau 30 giây */ });
+        closed.current = true;   // mã đang tạo dở (nếu có) sẽ bị hủy khi máy chủ trả về
+        cancel(current);
         onClose(current?.status === "Paid");
     }
 
-    const payUrl = session ? `${window.location.origin}/thanh-toan-qr/${session.token}` : "";
+    const payUrl = session ? `${window.location.origin}${paths.qrPayment(session.token)}` : "";
     const total = session?.amount ?? checkout?.amount ?? items.reduce((s, i) => s + i.amount, 0);
     const prorated = session?.prorated ?? checkout?.prorated;
     const sessionsLeft = session?.remainingSessions ?? checkout?.remainingSessions ?? 0;

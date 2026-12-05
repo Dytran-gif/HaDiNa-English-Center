@@ -4,7 +4,7 @@ public class Course
 {
     public int Id { get; set; }
     public string Code { get; set; } = "";              // mã khóa ngắn, ghép vào mã lớp (vd IE65)
-    public string Slug { get; set; } = "";              // đường dẫn trang public /khoa-hoc/{slug}
+    public string Slug { get; set; } = "";              // đường dẫn trang public /courses/{slug}
     public string Name { get; set; } = "";
     public string? Description { get; set; }
     public decimal BandFrom { get; set; }

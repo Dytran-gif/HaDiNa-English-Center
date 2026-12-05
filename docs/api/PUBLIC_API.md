@@ -16,7 +16,7 @@
 | GET | `/api/public/posts/{slug}` | Chi tiết bài. 404 nếu là nháp / chưa tới ngày đăng / không có | ✅ |
 | POST | `/api/public/contact` | (tùy chọn) form tư vấn `{ fullName, phone, email?, courseId?, message }`. Cần bảng mới | ⬜ |
 
-**Cần chốt (plan 40):** FE đang dùng route theo **slug** (`/khoa-hoc/:slug`, `/giao-vien/:slug`, `/blog/:slug`), DB chưa có cột `Slug`.
+**Cần chốt (plan 40):** FE đang dùng route theo **slug** (`/courses/:slug`, `/teachers/:slug`, `/blog/:slug`; trước 05/12/2026 là `/khoa-hoc/:slug`, `/giao-vien/:slug`), DB chưa có cột `Slug`.
 - (a) Thêm cột `Slug` cho `Course`, `Teacher`, `Post` + migration, hoặc
 - (b) Đổi route FE sang `:id`.
 

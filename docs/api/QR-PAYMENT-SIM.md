@@ -11,7 +11,7 @@ Luồng trả nợ (`Tuition`):
 
 1. Học viên (trang Học phí) chọn các lớp còn nợ → **Thanh toán bằng mã QR**.
 2. Hệ thống tạo một mã QR **sống 30 giây** cho đúng số còn phải đóng của các lớp đã chọn.
-3. "Quét mã" = mở trang ngân hàng giả lập `/thanh-toan-qr/{token}` (mã QR chứa đường dẫn này; trên máy demo dùng nút **Mô phỏng quét mã**).
+3. "Quét mã" = mở trang ngân hàng giả lập `/qr-payment/{token}` (mã QR chứa đường dẫn này; trên máy demo dùng nút **Mô phỏng quét mã**).
 4. Bấm **Xác nhận chuyển khoản** → mỗi lớp một phiếu thu `Confirmed` ngay (tiền đã về tài khoản trung tâm, không cần Admin đối soát).
    - Học viên: hộp QR chuyển sang "Thanh toán thành công" + số biên lai; thông báo `tuition`.
    - Admin: phiếu hiện ở Học phí (Chuyển khoản, mã `QR-…`), doanh thu tăng; thông báo `qr-payments` (chấm đỏ + pop-up).
@@ -29,7 +29,7 @@ Phiếu trả qua QR: `Method = Transfer`, `TransferRef = QR-HDxxxxxx`, `Confirm
 |---|---|---|
 | POST | `/api/student/tuition/qr-sessions` | Body `{ items: [{ enrollmentId, amount }] }` (giống `transfer-requests/batch`). Kiểm tra như báo chuyển khoản (khoản của mình, chưa nghỉ, `amount ≤ còn nợ − đang chờ`). `201` → `QrSession` |
 | GET | `/api/student/tuition/qr-sessions/{token}` | Trạng thái mã (FE hỏi 2 giây/lần). `404` nếu không phải mã của mình |
-| DELETE | `/api/student/tuition/qr-sessions/{token}` | Đóng hộp QR khi chưa trả → mã `Cancelled`. `204` |
+| DELETE | `/api/student/tuition/qr-sessions/{token}` | Đóng hộp QR khi chưa trả → mã `Cancelled`. `204`. FE gọi khi bấm Đóng, khi rời trang lúc hộp đang mở, và khi mã về sau lúc hộp đã đóng |
 
 `QrSession`: `{ token, kind: "Tuition"|"Enrollment", amount, reference, status: "Waiting"|"Paid"|"Expired"|"Cancelled"|"Failed", cancelReason: "Closed"|"Replaced"|null, error: string|null, secondsLeft, lifetimeSeconds: 30, receiptNos: string[], classId, className, courseName, prorated, remainingSessions, totalSessions }` (6 trường cuối chỉ có nghĩa với `kind = Enrollment`).
 `Failed`: "ngân hàng" đã bấm trả nhưng máy chủ từ chối (vd lớp vừa đầy) — **không ghi danh, không phiếu thu**; `error` là lý do. Mã `Failed` không trả lại được.
@@ -67,4 +67,5 @@ Chỉ bật ở **Development** hoặc khi `Payment:QrSimulation = true`; ngoài
 ## Mã QR
 
 FE tự vẽ mã QR (không thư viện): `pages/student/Tuition/Components/qrEncode.ts` — QR phiên bản 5, mức sửa lỗi L, chế độ byte, tối đa 106 byte. Đã kiểm tra giải mã bằng OpenCV (đường dẫn localhost, IP LAN, chuỗi 106 byte).
+Mỗi lần mở hộp QR, FE gửi **đúng một** POST tạo mã, kể cả `npm run dev` (StrictMode chạy effect hai lần). Trước 05/12/2026, dev gửi 2 POST nên hộp đôi khi báo ngay "mã đã bị thay".
 Muốn quét bằng điện thoại thật: chạy FE với `npm run dev -- --host` và mở trang Học phí bằng IP LAN của máy (vd `http://192.168.1.10:5173`) để mã QR chứa địa chỉ điện thoại truy cập được.

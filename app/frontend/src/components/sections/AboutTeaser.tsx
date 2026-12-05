@@ -6,6 +6,7 @@ import AbouTeaser2 from "../../assets/images/AbouTeaser2.jpg";
 import AbouTeaser3 from "../../assets/images/AbouTeaser3.jpg";
 import AbouTeaser4 from "../../assets/images/AbouTeaser4.jpg";
 import "./AboutTeaser.css";
+import { paths } from "../../data/publicPaths";
 
 const visualItems = [
   { id: "01", img: AbouTeaser1 },
@@ -43,7 +44,7 @@ export default function AboutTeaser() {
           <span className="kicker">Về chúng tôi</span>
           <h2>Môi trường học tập năng động — chuẩn quốc tế</h2>
           <p>{siteAbout}</p>
-          <Button to="/ve-chung-toi" variant="outline">
+          <Button to={paths.about} variant="outline">
             Tìm hiểu về {brand} →
           </Button>
         </div>

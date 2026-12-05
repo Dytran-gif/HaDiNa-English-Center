@@ -6,6 +6,7 @@ import usePublicTeacher from "../services/usePublicTeacher";
 import TeacherLoadState from "../components/ui/TeacherLoadState";
 import NotFound from "./NotFound";
 import "./TeacherDetail.css";
+import { paths } from "../data/publicPaths";
 
 export default function TeacherDetail() {
   const { slug = "" } = useParams();
@@ -16,7 +17,7 @@ export default function TeacherDetail() {
 
   return <PageShell>
     <div className="container teacher-detail">
-      <Button to="/giao-vien" variant="ghost" className="teacher-detail__back">← Đội ngũ giáo viên</Button>
+      <Button to={paths.teachers} variant="ghost" className="teacher-detail__back">← Đội ngũ giáo viên</Button>
       <div className="teacher-detail__head">
         {teacher.avatar ? <img src={teacher.avatar} alt={teacher.full_name} className="teacher-detail__avatar"/> : <InitialsBlock initials={teacher.initials} size="lg" tone="green"/>}
         <h1>{teacher.full_name}</h1>

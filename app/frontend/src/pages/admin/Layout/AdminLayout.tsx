@@ -24,6 +24,7 @@ import "../Components/Api/AdminApi.css";
 import "../Components/Ui/AdminTokens.css";
 import "../Components/Ui/AdminUi.css";
 import "../Components/Ui/AdminPanels.css";
+import { paths } from "../../../data/publicPaths";
 
 function AdminLayout() {
     const { token } = useAuth();
@@ -48,7 +49,7 @@ function AdminLayout() {
                     events={notifications.events} onRead={notifications.markRead} />}/>
                 <main className="admin-content" id="admin-main-content" tabIndex={-1}>
                     {/* Blog đã nối API (api/admin/posts): mọi trang Admin dùng dữ liệu thật, chỉ báo khi chưa đăng nhập */}
-                    {!token && <div className="admin-content-notice"><Notice tone="info" action={<Button to="/dang-nhap" variant="secondary">Đăng nhập tài khoản thật</Button>}>
+                    {!token && <div className="admin-content-notice"><Notice tone="info" action={<Button to={paths.login} variant="secondary">Đăng nhập tài khoản thật</Button>}>
                         Bạn đang xem chế độ demo. Đăng nhập bằng máy chủ để xem và lưu dữ liệu thật.
                     </Notice></div>}
                     <Outlet />

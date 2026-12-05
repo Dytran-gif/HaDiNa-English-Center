@@ -5,7 +5,7 @@ namespace EnglishCenter.Api.Services;
 
 // MÔ PHỎNG cổng thanh toán QR (đồ án, KHÔNG nối ngân hàng thật):
 // 1. Học viên chọn các khoản còn nợ -> tạo một phiên QR, sống 30 giây (Lifetime).
-// 2. "Ngân hàng" (trang /thanh-toan-qr/:token, giả lập app ngân hàng sau khi quét mã) gọi POST pay.
+// 2. "Ngân hàng" (trang /qr-payment/:token, giả lập app ngân hàng sau khi quét mã) gọi POST pay.
 // 3. Trả thành công -> PaymentService.PayByQrAsync ghi phiếu thu Confirmed ngay (tiền đã về tài khoản trung tâm),
 //    học viên nhận thông báo Học phí, Admin nhận thông báo "Đã nhận tiền qua QR".
 // 4. Quá 30 giây chưa trả -> phiên Expired, học viên phải tạo mã mới.

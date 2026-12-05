@@ -82,7 +82,7 @@ Dashboard KPI/Reports đã dùng API thật `dashboard/kpis` và `dashboard/reve
 ## Chạy với EnglishCenterDB thật — đã kiểm tra 2026-10-31
 
 - SQL Server localhost, database EnglishCenterDB, Windows Authentication qua ConnectionStrings:Default hiện có; không cần đổi chuỗi kết nối.
-- FE: http://127.0.0.1:5173/dang-nhap ; BE: http://localhost:5220 . Bản mock5174 đã dừng.
+- FE: http://127.0.0.1:5173/login ; BE: http://localhost:5220 . Bản mock5174 đã dừng.
 - Dùng tài khoản Admin hiện có trong DB. Tài khoản admin@demo.com / 123456 đã đăng nhập API thành công; không chọn checkbox xem demo. Nếu trước đây dùng session demo trên5173, đăng xuất rồi đăng nhập lại bằng máy chủ.
 
 Từ gốc repo, mở hai terminal:

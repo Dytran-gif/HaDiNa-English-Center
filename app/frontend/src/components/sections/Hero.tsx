@@ -2,6 +2,7 @@ import Button from "../ui/Button";
 import { siteName } from "../../data/siteConfig";
 import useCenterSettings from "../../services/useCenterSettings";
 import "./Hero.css";
+import { paths } from "../../data/publicPaths";
 
 const steps = [
   { number: "01", title: "Hiểu đúng điểm xuất phát", text: "Xác định trình độ và mục tiêu bạn muốn đạt được." },
@@ -18,7 +19,7 @@ export default function Hero() {
         <h1 className="hero__title">Mỗi mục tiêu tiếng Anh,<br/><span className="hero__title--accent">một lộ trình phù hợp.</span></h1>
         <p className="hero__intro">Từ xây nền tảng đến luyện thi IELTS, SAT — tìm chương trình phù hợp với trình độ, thời gian và mục tiêu của bạn.</p>
         <div className="hero__actions">
-          <Button to="/khoa-hoc" variant="primary">Khám phá khóa học →</Button>
+          <Button to={paths.courses} variant="primary">Khám phá khóa học →</Button>
           <a className="hero__survey-link" href="#course-survey">Giúp tôi chọn khóa học ↗</a>
         </div>
         <div className="hero__topics" aria-label="Chương trình đào tạo"><span>IELTS</span><span>SAT</span><span>Tiếng Anh thiếu nhi</span></div>

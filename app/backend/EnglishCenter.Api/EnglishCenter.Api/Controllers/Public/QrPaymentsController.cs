@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EnglishCenter.Api.Controllers.Public;
 
 // MÔ PHỎNG phía NGÂN HÀNG của thanh toán QR (đồ án, không nối ngân hàng thật).
-// Mã QR trên trang Học phí trỏ tới trang /thanh-toan-qr/{token}; trang đó đóng vai app ngân hàng sau khi quét:
+// Mã QR trên trang Học phí trỏ tới trang /qr-payment/{token}; trang đó đóng vai app ngân hàng sau khi quét:
 // GET xem thông tin giao dịch, POST pay = "xác nhận chuyển khoản" -> phiếu thu Confirmed ngay.
 // Token là chuỗi ngẫu nhiên 128 bit nên không cần đăng nhập (giống người khác quét mã hộ cũng trả được).
 // Chỉ bật ở Development hoặc khi đặt Payment:QrSimulation = true; ngoài ra trả 404 để không ai "trả tiền giả" trên máy thật.

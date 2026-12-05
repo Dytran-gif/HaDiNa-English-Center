@@ -1,3 +1,5 @@
+import { paths } from "./publicPaths";
+
 export interface NavLink {
   label: string;
   to: string;
@@ -13,12 +15,12 @@ export const siteAbout =
   "HaDi English Center đào tạo luyện thi IELTS, TOEIC cùng tiếng Anh giao tiếp và công sở cho mọi trình độ. Trung tâm kết hợp công nghệ học tập mới với đội ngũ giáo viên giàu chuyên môn để mang lại chất lượng giảng dạy tốt nhất.";
 
 export const primaryNav: NavLink[] = [
-  { label: "Trang chủ", to: "/" },
-  { label: "Về chúng tôi", to: "/ve-chung-toi" },
-  { label: "Khoá học", to: "/khoa-hoc" },
-  { label: "Giáo viên", to: "/giao-vien" },
-  { label: "Blog", to: "/blog" },
-  { label: "Liên hệ", to: "/lien-he" },
+  { label: "Trang chủ", to: paths.home },
+  { label: "Về chúng tôi", to: paths.about },
+  { label: "Khoá học", to: paths.courses },
+  { label: "Giáo viên", to: paths.teachers },
+  { label: "Blog", to: paths.blog },
+  { label: "Liên hệ", to: paths.contact },
 ];
 
 // Email liên hệ: Cài đặt trung tâm chưa có trường email nên dùng giá trị cố định này
@@ -26,7 +28,7 @@ export const primaryNav: NavLink[] = [
 export const contactEmail = "lienhe@hadienglish.vn";
 
 export const footerPolicyNav: NavLink[] = [
-  { label: "Chính sách bảo hành", to: "/lien-he" },
-  { label: "Chính sách bảo vệ thông tin người dùng", to: "/lien-he" },
-  { label: "Điều khoản dịch vụ", to: "/lien-he" },
+  { label: "Chính sách bảo hành", to: paths.contact },
+  { label: "Chính sách bảo vệ thông tin người dùng", to: paths.contact },
+  { label: "Điều khoản dịch vụ", to: paths.contact },
 ];

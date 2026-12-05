@@ -7,12 +7,15 @@ import Card from "../components/ui/Card";
 import { InputField } from "../components/ui/FormField";
 import useCenterSettings from "../services/useCenterSettings";
 import { siteName } from "../data/siteConfig";
+import { registerPath, safeReturnTo } from "../data/publicPaths";
 import "./Auth.css";
 
 export default function Login() {
   const [params] = useSearchParams();
   const chosenCourse = Number(params.get("course"));
   const validCourse = Number.isSafeInteger(chosenCourse) && chosenCourse > 0;
+  // Trang đang mở trước khi bị đưa sang đăng nhập (ProtectedRoute gắn ?returnTo=); đường dẫn tiếng Việt cũ vẫn nhận
+  const returnTo = params.get("returnTo");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -34,7 +37,8 @@ export default function Login() {
     setBusy(true); setError("");
     try {
       const user = await loginApi(email, password);
-      navigate(user.role === "student" && validCourse ? `/student/courses?tab=browse&course=${chosenCourse}` : `/${user.role}`);
+      const back = safeReturnTo(returnTo, user.role);
+      navigate(back ?? (user.role === "student" && validCourse ? `/student/courses?tab=browse&course=${chosenCourse}` : `/${user.role}`), { replace: true });
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Không đăng nhập được."); }
     finally { setBusy(false); }
   }
@@ -71,7 +75,7 @@ export default function Login() {
           </form>
 
           <p className="auth-switch">
-            Chưa có tài khoản? <Button to={validCourse ? `/dang-ky?course=${chosenCourse}` : "/dang-ky"} variant="ghost">Đăng ký</Button>
+            Chưa có tài khoản? <Button to={registerPath({ course: validCourse ? chosenCourse : null, returnTo })} variant="ghost">Đăng ký</Button>
           </p>
         </Card>
       </div>

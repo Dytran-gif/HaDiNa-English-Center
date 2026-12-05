@@ -6,7 +6,7 @@
 
 JSON: `submissionId` (nonempty GUID), `fullName` (required, max150), `phone` (required, max30, 8–15 digits; optional formatting), `email` (valid email, max255), `courseSlug` (lowercase letters/digits/hyphens, max150), `courseName` (required, max200), `classId` (optional, ≥ 1).
 
-`classId` is sent when the customer clicks **Đăng ký** on a class on `/khoa-hoc/:slug`. The server checks that the class belongs to `courseSlug`, is not deleted and is not Finished, and that the course is published and not archived. Otherwise it returns 400 `{message: "Lớp bạn chọn không còn mở đăng ký…"}`. The class name is taken from the DB (`ClassName` snapshot, max 150), never from the client. The homepage form and "Để lại thông tin" send no class.
+`classId` is sent when the customer clicks **Đăng ký** on a class on `/courses/:slug`. The server checks that the class belongs to `courseSlug`, is not deleted and is not Finished, and that the course is published and not archived. Otherwise it returns 400 `{message: "Lớp bạn chọn không còn mở đăng ký…"}`. The class name is taken from the DB (`ClassName` snapshot, max 150), never from the client. The homepage form and "Để lại thông tin" send no class.
 
 Returns 201 `{message}` after a successful DB save; repeating an existing submission ID returns 200 and does not create another row. No personal data is returned. Invalid fields return 400 validation ProblemDetails. No anonymous GET/list endpoint exists.
 

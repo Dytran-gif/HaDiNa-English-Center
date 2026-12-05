@@ -7,6 +7,7 @@ import { InputField } from "../components/ui/FormField";
 import { registerStudent } from "../services/registerStudent";
 import { ApiError } from "../services/apiClient";
 import { useAuth } from "../context/AuthContext";
+import { loginPath, safeReturnTo } from "../data/publicPaths";
 import "./Auth.css";
 
 type Field = "fullName" | "email" | "phone" | "password" | "confirmPassword" | "dateOfBirth" | "parentName" | "parentPhone";
@@ -38,7 +39,8 @@ export default function Register() {
   const [params] = useSearchParams();
   const chosenCourse = Number(params.get("course"));
   const courseQuery = Number.isSafeInteger(chosenCourse) && chosenCourse > 0 ? `&course=${chosenCourse}` : "";
-  const loginUrl = courseQuery ? `/dang-nhap?course=${chosenCourse}` : "/dang-nhap";
+  const returnTo = params.get("returnTo");
+  const loginUrl = loginPath({ course: courseQuery ? chosenCourse : null, returnTo });
   const { loginApi } = useAuth();
   const [values, setValues] = useState<Record<Field, string>>({
     fullName: "", email: "", phone: "", password: "", confirmPassword: "", dateOfBirth: "", parentName: "", parentPhone: "",
@@ -84,7 +86,7 @@ export default function Register() {
       // Keep the selected course while signing in.
       try {
         await loginApi(values.email.trim(), values.password);
-        navigate(`/student/courses?tab=browse${courseQuery}`, { replace: true });
+        navigate(safeReturnTo(returnTo, "student") ?? `/student/courses?tab=browse${courseQuery}`, { replace: true });
       } catch {
         /* Không đăng nhập tự động được: vẫn hiện thông báo thành công + nút đăng nhập */
       }

@@ -14,7 +14,7 @@
   font-size: clamp(2rem, 4.5vw, 3rem);
 }
 
-/* Danh sách lớp đang mở của khóa (toàn bộ nội dung trang /khoa-hoc/:slug) */
+/* Danh sách lớp đang mở của khóa (toàn bộ nội dung trang /courses/:slug) */
 .course-classes__list {
   display: grid;
   gap: 12px;

@@ -19,6 +19,8 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 // Trang ngân hàng giả lập cho thanh toán học phí bằng mã QR (mô phỏng)
 const QrPaymentSim = lazy(() => import("./pages/QrPaymentSim"));
 import ProtectedRoute from "./components/ProtectedRoute";
+import LegacyRedirect from "./components/LegacyRedirect";
+import { LEGACY_PATHS, routePaths } from "./data/publicPaths";
 const StudentLayout = lazy(() => import("./pages/student/Layout/StudentLayout"));
 const StudentDashboard = lazy(() => import("./pages/student/Dashboard/Dashboard"));
 const StudentCourse = lazy(() => import("./pages/student/Course/Course"));
@@ -65,18 +67,20 @@ export default function AppRoutes() {
         <Suspense fallback={<RouteFallback />}>
         <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/ve-chung-toi" element={<About />} />
-            <Route path="/khoa-hoc" element={<Courses />} />
-            <Route path="/khoa-hoc/:slug" element={<CourseDetail />} />
-            <Route path="/giao-vien" element={<Teachers />} />
-            <Route path="/giao-vien/:slug" element={<TeacherDetail />} />
+            <Route path={routePaths.about} element={<About />} />
+            <Route path={routePaths.courses} element={<Courses />} />
+            <Route path={routePaths.course} element={<CourseDetail />} />
+            <Route path={routePaths.teachers} element={<Teachers />} />
+            <Route path={routePaths.teacher} element={<TeacherDetail />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogDetail />} />
-            <Route path="/lien-he" element={<Contact />} />
-            <Route path="/dang-nhap" element={<Login />} />
-            <Route path="/dang-ky" element={<Register />} />
-            <Route path="/tai-khoan" element={<Profile />} />
-            <Route path="/thanh-toan-qr/:token" element={<QrPaymentSim />} />
+            <Route path={routePaths.contact} element={<Contact />} />
+            <Route path={routePaths.login} element={<Login />} />
+            <Route path={routePaths.register} element={<Register />} />
+            <Route path={routePaths.account} element={<Profile />} />
+            <Route path={routePaths.qrPayment} element={<QrPaymentSim />} />
+            {/* Đường dẫn tiếng Việt cũ -> tiếng Anh (giữ slug / token, query, hash) */}
+            {LEGACY_PATHS.map(legacy => <Route key={legacy.from} path={`${legacy.from}/*`} element={<LegacyRedirect />} />)}
             <Route
                 path="/student"
                 element={

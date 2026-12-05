@@ -3,6 +3,7 @@ import { courseBand, formatCoursePrice } from "../../services/usePublicCourses";
 import { assetUrl } from "../../services/apiClient";
 import Button from "./Button";
 import "./CourseCard.css";
+import { paths } from "../../data/publicPaths";
 
 export default function CourseCard({ course }: { course: PublicCourse }) {
   const image = assetUrl(course.image);
@@ -17,6 +18,6 @@ export default function CourseCard({ course }: { course: PublicCourse }) {
       <div><dt>Thời lượng</dt><dd className="course-card__value">{course.total_sessions} buổi</dd></div>
       <div><dt>Học phí</dt>{course.discount_percent > 0 && <dd className="course-card__was"><del><span className="course-card__sr">Giá gốc </span>{formatCoursePrice(course.price)}</del></dd>}<dd className="course-card__value course-card__price">{formatCoursePrice(course.final_price)}</dd></div>
     </dl>
-    <Button to={`/khoa-hoc/${course.slug}`} variant="outline" className="course-card__cta">Xem chi tiết</Button>
+    <Button to={paths.course(course.slug)} variant="outline" className="course-card__cta">Xem chi tiết</Button>
   </article>;
 }
