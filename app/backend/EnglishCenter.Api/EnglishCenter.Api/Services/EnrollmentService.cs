@@ -2,6 +2,7 @@
 using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace EnglishCenter.Api.Services;
 
@@ -26,6 +27,9 @@ public record EnrollOptions(decimal ExtraDiscountAmount = 0, string? DiscountNot
 public record TuitionQuote(decimal TuitionFee, decimal DiscountPercent, decimal DiscountAmount,
     decimal ExtraDiscountAmount, decimal FinalTuitionFee, string? Note);
 
+// Học phí của một lớp + số buổi (Prorated = đã tính theo buổi còn lại)
+public record ClassQuote(TuitionQuote Quote, int RemainingSessions, int TotalSessions, bool Prorated);
+
 // Lý do một lớp không đăng ký được (null = được)
 public record ClassAvailability(bool IsFull, bool IsFinished, string? Conflict, string? AlreadyInCourse)
 {
@@ -49,9 +53,11 @@ public class EnrollmentService
     }
 
     // Giới hạn đăng ký thêm khóa mới:
-    // - tối đa 3 khóa "đang mở" (lớp Active/OnHold chưa kết thúc + yêu cầu đăng ký Pending chờ xếp lớp)
+    // - tối đa 3 khóa "đang mở" (lớp Active/OnHold chưa kết thúc)
     // - hoặc học phí còn nợ (chưa được xác nhận thanh toán) vượt 8.000.000đ
     // Vượt một trong hai thì phải thanh toán hoặc học xong lớp đang học rồi mới đăng ký tiếp.
+    // Áp dụng cho MỌI ghi danh mới: học viên tự mua lớp qua QR và Admin ghi danh thủ công
+    // (từ 05/12/2026 không còn yêu cầu "chờ xếp lớp" nào được miễn kiểm tra).
     public const int MaxOpenCourses = 3;
     public const decimal MaxOutstandingTuition = 8_000_000m;
 
@@ -59,17 +65,13 @@ public class EnrollmentService
     /// Trả về câu lỗi nếu học viên đã chạm giới hạn đăng ký, null nếu còn được đăng ký.
     /// Gọi bên trong transaction đã khóa học viên (StudentLifecycle.LockAsync) để hai yêu cầu cùng lúc không lọt.
     /// </summary>
-    /// <param name="excludeRegistrationId">Yêu cầu Pending đang được xếp lớp (không tính là khóa mới).</param>
-    public async Task<string?> RegistrationLimitErrorAsync(int studentId, int? excludeRegistrationId = null)
+    public async Task<string?> RegistrationLimitErrorAsync(int studentId)
     {
         var today = AppTime.Today;
-        var enrolledCourseIds = await _db.Enrollments.AsNoTracking()
+        var openCourses = (await _db.Enrollments.AsNoTracking()
             .Where(e => e.StudentId == studentId && (e.Status == "Active" || e.Status == "OnHold") && e.Class.EndDate >= today)
-            .Select(e => e.Class.CourseId).ToListAsync();
-        var pendingCourseIds = await _db.CourseRegistrations.AsNoTracking()
-            .Where(r => r.StudentId == studentId && r.Status == "Pending" && r.Id != excludeRegistrationId)
-            .Select(r => r.CourseId).ToListAsync();
-        var openCourses = enrolledCourseIds.Concat(pendingCourseIds).Distinct().Count();
+            .Select(e => e.Class.CourseId).ToListAsync())
+            .Distinct().Count();
 
         // Còn nợ = học phí chốt - đã thu (đã xác nhận) + đã hoàn, của mọi ghi danh chưa nghỉ (kể cả lớp đã học xong)
         var enrollments = await _db.Enrollments.AsNoTracking()
@@ -79,7 +81,7 @@ public class EnrollmentService
 
         var reasons = new List<string>();
         if (openCourses >= MaxOpenCourses)
-            reasons.Add($"đang học hoặc chờ xếp lớp {openCourses} khóa (tối đa {MaxOpenCourses})");
+            reasons.Add($"đang học {openCourses} khóa (tối đa {MaxOpenCourses})");
         if (outstanding > MaxOutstandingTuition)
             reasons.Add($"học phí còn nợ {outstanding:N0}đ (vượt {MaxOutstandingTuition:N0}đ)");
         if (reasons.Count == 0) return null;
@@ -107,6 +109,30 @@ public class EnrollmentService
         if (!string.IsNullOrWhiteSpace(note)) notes.Add(note.Trim());
         return new TuitionQuote(tuition, discountPercent, percentAmount + extra, extra,
             tuition - percentAmount - extra, notes.Count == 0 ? null : string.Join("; ", notes));
+    }
+
+    // Học phí của một lớp theo đúng công thức lúc ghi danh (một chỗ duy nhất, để số trên mã QR = số được ghi).
+    private static ClassQuote QuoteFor(CourseClass cls, EnrollOptions options)
+    {
+        var slots = cls.Schedules.Select(s => new ClassCalendar.Slot(s.DayOfWeek, s.StartTime, s.EndTime)).ToList();
+        var total = ClassCalendar.TotalSessions(cls.StartDate, cls.EndDate, slots);
+        var done = ClassCalendar.DoneSessions(cls.StartDate, cls.EndDate, slots, AppTime.Today.AddDays(-1));
+        var quote = Quote(cls.Course.Tuition, cls.Course.DiscountPercent, options.ExtraDiscountAmount,
+            total - done, total, options.ProrateRemaining, options.DiscountNote);
+        var prorated = options.ProrateRemaining && total > 0 && total - done < total;
+        return new ClassQuote(quote, total - done, total, prorated);
+    }
+
+    // Học viên tự mua lớp: lớp đang học (Ongoing) thì tính theo số buổi còn lại, giống tùy chọn của Admin.
+    public static EnrollOptions SelfCheckoutOptions(DateOnly start, DateOnly end) =>
+        new(ProrateRemaining: ClassCalendar.Status(start, end, AppTime.Today) == ClassCalendar.Ongoing);
+
+    /// <summary>Học phí sẽ ghi nếu học viên tự mua lớp này hôm nay (null nếu lớp không tồn tại).</summary>
+    public async Task<ClassQuote?> QuoteForSelfCheckoutAsync(int classId)
+    {
+        var cls = await _db.Classes.AsNoTracking().Include(c => c.Course).Include(c => c.Schedules)
+            .FirstOrDefaultAsync(c => c.Id == classId);
+        return cls == null ? null : QuoteFor(cls, SelfCheckoutOptions(cls.StartDate, cls.EndDate));
     }
 
     private record ClassInfo(int Id, string Name, int CourseId, string CourseName, DateOnly StartDate,
@@ -163,7 +189,7 @@ public class EnrollmentService
     }
 
     // Ghi danh học viên vào lớp. Học phí lấy từ khóa học, KHÔNG nhận từ client (trừ ưu đãi riêng của Admin).
-    public async Task<EnrollmentResult> EnrollAsync(int studentId, int classId, EnrollOptions? options = null, int? courseRegistrationId = null)
+    public async Task<EnrollmentResult> EnrollAsync(int studentId, int classId, EnrollOptions? options = null)
     {
         options ??= new EnrollOptions();
         var student = await _db.Users.FirstOrDefaultAsync(u => u.Id == studentId && u.Role == "student");
@@ -174,54 +200,67 @@ public class EnrollmentService
 
         // Serializable: hai người đăng ký cùng lúc không vượt sĩ số
         await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        try
+        {
+            var (result, _) = await EnrollInCurrentTransactionAsync(studentId, classId, options);
+            if (!result.Success) return result;   // chưa commit -> rollback khi dispose
+            await tx.CommitAsync();
+            return result;
+        }
+        catch (DbUpdateException)
+        {
+            // unique index (StudentId, ClassId) / deadlock khi 2 request trùng nhau cùng lúc
+            return EnrollmentResult.Fail(409, "Không ghi danh được do có yêu cầu khác cùng lúc, vui lòng thử lại");
+        }
+    }
+
+    /// <summary>
+    /// Ghi danh trong transaction CỦA NGƯỜI GỌI (vd PaymentService.EnrollAndPayByQrAsync: ghi danh + phiếu thu cùng một transaction).
+    /// BẮT BUỘC: người gọi đã mở transaction <see cref="IsolationLevel.Serializable"/> (sĩ số / trùng lịch phải an toàn khi chạy song song);
+    /// thiếu hoặc sai mức cô lập là lỗi lập trình -> InvalidOperationException.
+    /// Hàm khóa học viên rồi lớp (đúng thứ tự như mọi nơi khác), kiểm luật, Add + SaveChanges để lấy Id, KHÔNG commit.
+    /// Lỗi nghiệp vụ trả Fail: người gọi không commit, transaction tự rollback khi dispose.
+    /// </summary>
+    internal async Task<(EnrollmentResult Result, Enrollment? Enrollment)> EnrollInCurrentTransactionAsync(
+        int studentId, int classId, EnrollOptions options)
+    {
+        var current = _db.Database.CurrentTransaction
+            ?? throw new InvalidOperationException("EnrollInCurrentTransactionAsync cần một transaction Serializable đang mở");
+        if (current.GetDbTransaction().IsolationLevel != IsolationLevel.Serializable)
+            throw new InvalidOperationException("EnrollInCurrentTransactionAsync cần transaction IsolationLevel.Serializable");
+
         await StudentLifecycle.LockAsync(_db, studentId);
 
         // Recheck inside the transaction: the student may have been deleted after the initial read.
         if (!await _db.Users.AnyAsync(u => u.Id == studentId && u.Role == "student" && u.DeletedAt == null && u.Status != "Dropped"))
-            return EnrollmentResult.Fail(409, "Học viên đã nghỉ hoặc đã được xóa, không thể ghi danh");
+            return (EnrollmentResult.Fail(409, "Học viên đã nghỉ hoặc đã được xóa, không thể ghi danh"), null);
 
         await ClassLifecycle.LockAsync(_db, classId);
         var cls = await _db.Classes.AsNoTracking().Include(c => c.Course).Include(c => c.Schedules).FirstOrDefaultAsync(c => c.Id == classId);
-        if (cls == null) return EnrollmentResult.Fail(404, "Không tìm thấy lớp học");
-
-        var registration = await _db.CourseRegistrations.FirstOrDefaultAsync(r => r.StudentId == studentId && r.Status == "Pending"
-            && (courseRegistrationId.HasValue ? r.Id == courseRegistrationId.Value : r.CourseId == cls.CourseId));
-        if (courseRegistrationId.HasValue && registration == null)
-            return EnrollmentResult.Fail(409, "Yêu cầu đăng ký đã được xử lý hoặc đã hủy");
-        if (registration != null && registration.CourseId != cls.CourseId)
-            return EnrollmentResult.Fail(400, "Lớp được chọn không thuộc khóa học đã đăng ký");
+        if (cls == null) return (EnrollmentResult.Fail(404, "Không tìm thấy lớp học"), null);
 
         if (await _db.Enrollments.AnyAsync(e => e.StudentId == studentId && e.ClassId == classId))
-            return EnrollmentResult.Fail(409, "Học viên đã có ghi danh trong lớp này");
+            return (EnrollmentResult.Fail(409, "Học viên đã có ghi danh trong lớp này"), null);
 
-        // Ghi danh khóa MỚI (Admin ghi danh thủ công, không từ yêu cầu Pending) phải qua giới hạn đăng ký.
-        // Xếp lớp cho yêu cầu Pending thì không chặn lại: yêu cầu đó đã được tính khi học viên gửi.
-        if (registration == null)
-        {
-            var limitError = await RegistrationLimitErrorAsync(studentId);
-            if (limitError != null) return EnrollmentResult.Fail(409, limitError);
-        }
+        // Mọi ghi danh khóa mới đều qua giới hạn đăng ký (tối đa 3 khóa đang học / nợ > 8 triệu)
+        var limitError = await RegistrationLimitErrorAsync(studentId);
+        if (limitError != null) return (EnrollmentResult.Fail(409, limitError), null);
 
         if (!(await CheckAsync(studentId, new[] { classId })).TryGetValue(classId, out var check))
-            return EnrollmentResult.Fail(404, "Không tìm thấy lớp học");
+            return (EnrollmentResult.Fail(404, "Không tìm thấy lớp học"), null);
         if (check.IsFinished)
-            return EnrollmentResult.Fail(409, "Lớp đã kết thúc, không thể ghi danh");
+            return (EnrollmentResult.Fail(409, "Lớp đã kết thúc, không thể ghi danh"), null);
         if (check.IsFull)
         {
             var active = await _db.Enrollments.CountAsync(e => e.ClassId == classId && e.Status == "Active");
-            return EnrollmentResult.Fail(409, $"Lớp đã đầy ({active}/{cls.MaxStudents})");
+            return (EnrollmentResult.Fail(409, $"Lớp đã đầy ({active}/{cls.MaxStudents})"), null);
         }
         if (check.AlreadyInCourse != null)
-            return EnrollmentResult.Fail(409, $"Học viên đang học khóa {cls.Course.Name} ở lớp {check.AlreadyInCourse}");
+            return (EnrollmentResult.Fail(409, $"Học viên đang học khóa {cls.Course.Name} ở lớp {check.AlreadyInCourse}"), null);
         if (check.Conflict != null)
-            return EnrollmentResult.Fail(409, $"Không thể ghi danh: lịch học trùng với {check.Conflict}");
+            return (EnrollmentResult.Fail(409, $"Không thể ghi danh: lịch học trùng với {check.Conflict}"), null);
 
-        var slots = cls.Schedules.Select(s => new ClassCalendar.Slot(s.DayOfWeek, s.StartTime, s.EndTime)).ToList();
-        var total = ClassCalendar.TotalSessions(cls.StartDate, cls.EndDate, slots);
-        var done = ClassCalendar.DoneSessions(cls.StartDate, cls.EndDate, slots, AppTime.Today.AddDays(-1));
-        var quote = Quote(cls.Course.Tuition, cls.Course.DiscountPercent, options.ExtraDiscountAmount,
-            total - done, total, options.ProrateRemaining, options.DiscountNote);
-
+        var quote = QuoteFor(cls, options).Quote;
         var enrollment = new Enrollment
         {
             StudentId = studentId,
@@ -235,25 +274,8 @@ public class EnrollmentService
             Status = "Active"
         };
         _db.Enrollments.Add(enrollment);
-        if (registration != null)
-        {
-            registration.Status = "Assigned";
-            registration.ClassId = classId;
-            registration.AssignedAt = AppTime.Now;
-        }
-
-        try
-        {
-            await _db.SaveChangesAsync();
-            await tx.CommitAsync();
-        }
-        catch (DbUpdateException)
-        {
-            // unique index (StudentId, ClassId) / deadlock khi 2 request trùng nhau cùng lúc
-            return EnrollmentResult.Fail(409, "Không ghi danh được do có yêu cầu khác cùng lúc, vui lòng thử lại");
-        }
-
-        return EnrollmentResult.Ok($"Đã ghi danh vào lớp {cls.Name}", enrollment.Id);
+        await _db.SaveChangesAsync();
+        return (EnrollmentResult.Ok($"Đã ghi danh vào lớp {cls.Name}", enrollment.Id), enrollment);
     }
 
     // Rút / hủy ghi danh.

@@ -147,3 +147,41 @@ Authorization: Bearer {{token}}
 # 10 buổi/trang, buổi mới nhất trước; sessionNumber = số buổi theo thứ tự ngày (1 = sớm nhất)
 GET http://localhost:5220/api/student/attendance?courseId=2&page=1
 Authorization: Bearer {{token}}
+### ===== Đăng ký lớp + thanh toán QR (plan 16, 2026-12-05) =====
+### Giới hạn đăng ký + học phí từng lớp của khóa (lớp đang học tính theo buổi còn lại)
+GET http://localhost:5220/api/student/enrollment-checkouts/eligibility?courseId=2
+Authorization: Bearer {{token}}
+
+### Lớp của khóa (lịch, sĩ số, canEnroll/reason)
+GET http://localhost:5220/api/student/courses/2/classes
+Authorization: Bearer {{token}}
+
+### Tạo mã QR đăng ký lớp (CHƯA ghi danh). 409 nếu đầy / trùng lịch / đang học khóa / vượt giới hạn
+# @name checkout
+POST http://localhost:5220/api/student/enrollment-checkouts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "classId": 3 }
+
+### Trạng thái mã (Waiting/Paid/Expired/Cancelled/Failed; error = lý do bị từ chối)
+GET http://localhost:5220/api/student/tuition/qr-sessions/{{checkout.response.body.token}}
+Authorization: Bearer {{token}}
+
+### "Ngân hàng" xác nhận (chỉ Development): ghi danh + phiếu thu trong một transaction. 410 hết hạn, 409 bị từ chối
+POST http://localhost:5220/api/public/qr-payments/{{checkout.response.body.token}}/pay
+
+### Đóng hộp QR khi chưa trả -> Cancelled (không tạo gì)
+DELETE http://localhost:5220/api/student/tuition/qr-sessions/{{checkout.response.body.token}}
+Authorization: Bearer {{token}}
+
+### Luồng cũ đã gỡ -> 404
+GET http://localhost:5220/api/student/course-registrations
+Authorization: Bearer {{token}}
+
+### Tự ghi danh không qua thanh toán -> 403
+POST http://localhost:5220/api/student/enrollments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "classId": 3 }

@@ -30,7 +30,7 @@ Luật: band 0–9 bước 0.5, `bandFrom ≤ bandTo`, `sessionsPerWeek` 1–7 v
 | POST | `/api/admin/classes` | Tạo lớp + lịch tuần. Bỏ trống `endDate` thì tự tính theo `totalSessions`. 409 nếu trùng phòng / trùng lịch GV |
 | PUT | `/api/admin/classes/{id}` | Sửa. 409 "Lớp đã có học viên ghi danh, không thể đổi khóa học", 409 nếu `maxStudents` < số đang học |
 | DELETE | `/api/admin/classes/{id}` | **Chưa có ghi danh**: xóa hẳn `204`, xóa cùng transaction các bài tập GV giao cho lớp (bảng `Assignments`, FK Restrict) và file của chúng (sau khi commit); còn dữ liệu khác chặn FK (SqlException 547) → `409 { message }` thay vì 500. **Có ghi danh + lớp chưa kết thúc**: `409`. **Có ghi danh + lớp đã kết thúc** (tab Lịch sử): **xóa mềm** (`Classes.DeletedAt`, migration `ArchiveClasses` 04/12/2026) — ẩn khỏi `GET /api/admin/classes`, danh sách lớp của giáo viên (Admin) và trang giáo viên công khai; giữ ghi danh, phiếu thu/doanh thu, điểm danh, đánh giá. Trả `200 { archived: true, message }`. Lớp đã lưu trữ: sửa `409`, xóa lại `404`. Lớp đã xóa cũng **ẩn khỏi cổng Giáo viên** (lớp của tôi, lịch dạy, dashboard, học viên + chuyên cần, điểm danh, bài tập) **và cổng Học viên** (khóa của tôi, lịch, lịch sử, đánh giá, nhận xét, giáo viên/lớp trong chi tiết khóa) và tab "Ghi danh & lớp học" của chi tiết học viên (Admin); chỉ trang Học phí của học viên và Học phí/Doanh thu của Admin còn giữ phiếu thu. FE: tab "Lịch sử lớp học" (`?status=finished`) trên trang Lớp học có nút Xóa |
-| POST | `/api/admin/classes/{id}/students` | Thêm học viên: `{ "studentId" }` (dùng `EnrollmentService`) |
+| POST | `/api/admin/classes/{id}/students` | Thêm học viên: `{ "studentId" }` (dùng `EnrollmentService`). Từ 2026-12-05 **luôn** kiểm giới hạn đăng ký (tối đa 3 khóa đang học, nợ ≤ 8 triệu): vượt → `409 { message }`, FE hiện nguyên câu |
 | DELETE | `/api/admin/classes/{id}/students/{enrollmentId}` | Rút học viên. `404` nếu ghi danh không thuộc lớp; `409 { "message": "Lớp đã kết thúc, không thể rút học viên" }` nếu lớp đã kết thúc (`Finished`). FE: lớp `Finished` hiện ghi danh `Active` là "Đã ghi danh" và ẩn nút rút (dữ liệu `Enrollment.Status` không đổi) |
 
 ```json
@@ -61,7 +61,7 @@ Luật: ít nhất 1 lịch/tuần, giờ bắt đầu < giờ kết thúc, các
 | DELETE | `/api/admin/students/{id}` | 409 nếu đã có ghi danh / phiếu thu (chuyển trạng thái `Dropped` thay vì xóa) |
 | POST | `/api/admin/students/{id}/reset-password` | `{ "newPassword" }` (≥ 6 ký tự) |
 | POST | `/api/admin/students/{id}/lock` · `/unlock` | Khóa / mở tài khoản (khóa thì token cũ bị thu hồi) |
-| POST | `/api/admin/students/{id}/enrollments` | Ghi danh `{ "classId" }` |
+| POST | `/api/admin/students/{id}/enrollments` | Ghi danh `{ "classId" }`. Luôn kiểm giới hạn đăng ký như trên (`409 { message }`) |
 | DELETE | `/api/admin/students/{id}/enrollments/{enrollmentId}` | Rút khỏi lớp. `409 { "message": "Lớp đã kết thúc, không thể rút học viên" }` nếu lớp đã kết thúc |
 
 ```json

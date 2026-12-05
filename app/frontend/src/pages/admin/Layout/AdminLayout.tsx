@@ -13,7 +13,6 @@ import { NotificationBell, NotificationToasts } from "../../../components/layout
 
 // Chấm đỏ: yêu cầu đang chờ Admin xử lý (key khớp api/admin/notifications)
 const notificationTexts = viNotificationTexts({
-    "course-registrations": "Đăng ký khóa học chờ xếp lớp",
     payments: "Chuyển khoản chờ xác nhận",
     reviews: "Đánh giá giáo viên chờ duyệt",
     consultations: "Yêu cầu tư vấn mới",
@@ -45,7 +44,8 @@ function AdminLayout() {
                 <Sidebar drawer countFor={notifications.countFor} onNavigate={() => setMenuOpen(false)}/>
             </Dialog>
             <div className="admin-main">
-                <Header menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} notificationBell={<NotificationBell counts={notifications.counts} total={notifications.total} texts={notificationTexts} />}/>
+                <Header menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} notificationBell={<NotificationBell counts={notifications.counts} total={notifications.total} texts={notificationTexts}
+                    events={notifications.events} onRead={notifications.markRead} />}/>
                 <main className="admin-content" id="admin-main-content" tabIndex={-1}>
                     {/* Blog đã nối API (api/admin/posts): mọi trang Admin dùng dữ liệu thật, chỉ báo khi chưa đăng nhập */}
                     {!token && <div className="admin-content-notice"><Notice tone="info" action={<Button to="/dang-nhap" variant="secondary">Đăng nhập tài khoản thật</Button>}>

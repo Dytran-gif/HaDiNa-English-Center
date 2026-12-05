@@ -56,6 +56,7 @@ public static class DatabaseBootstrapper
             }
 
             await DbSeeder.SeedAsync(db);
+            await CancelLegacyPendingRegistrationsAsync(db, log);
             log.LogInformation("Database sẵn sàng ({db}).", db.Database.GetDbConnection().Database);
         }
         catch (Exception ex)
@@ -67,6 +68,18 @@ public static class DatabaseBootstrapper
     }
 
     // ---------- 0. Backup trước khi áp migration (không chặn khởi động nếu lỗi) ----------
+    // 05/12/2026 bỏ luồng "Đăng ký khóa học -> Admin xếp lớp" (học viên tự chọn lớp + thanh toán QR).
+    // Yêu cầu Pending cũ không còn ai xử lý -> đổi sang Cancelled. Idempotent: chạy mỗi lần khởi động,
+    // lần sau không còn dòng Pending nào nên không đổi gì. Giữ bảng + dòng Assigned/Cancelled làm lịch sử.
+    private static async Task CancelLegacyPendingRegistrationsAsync(AppDbContext db, ILogger log)
+    {
+        var changed = await db.CourseRegistrations
+            .Where(r => r.Status == "Pending")
+            .ExecuteUpdateAsync(u => u.SetProperty(r => r.Status, "Cancelled"));
+        if (changed > 0)
+            log.LogInformation("Database: đã hủy {n} yêu cầu đăng ký khóa học Pending cũ (luồng xếp lớp đã gỡ).", changed);
+    }
+
     private static async Task BackupBeforeMigrateAsync(AppDbContext db, string firstPending, ILogger log)
     {
         var name = db.Database.GetDbConnection().Database;

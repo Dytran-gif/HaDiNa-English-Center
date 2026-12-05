@@ -146,14 +146,24 @@ public class TuitionController : StudentControllerBase
         return NoContent();
     }
 
-    private static object ToQrDto(QrSession s) => new
+    // Dùng chung cho mã trả nợ và mã đăng ký lớp (EnrollmentCheckoutsController)
+    internal static object ToQrDto(QrSession s) => new
     {
         token = s.Token,
+        kind = s.Kind,
         amount = s.Total,
         reference = s.Reference,
         status = s.Status,
+        cancelReason = s.CancelReason,
+        error = s.Error,
         secondsLeft = s.SecondsLeft,
         lifetimeSeconds = (int)QrPaymentSimulator.Lifetime.TotalSeconds,
-        receiptNos = s.ReceiptNos
+        receiptNos = s.ReceiptNos,
+        classId = s.ClassId,
+        className = s.ClassName,
+        courseName = s.CourseName,
+        prorated = s.Prorated,
+        remainingSessions = s.RemainingSessions,
+        totalSessions = s.TotalSessions
     };
 }

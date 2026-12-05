@@ -39,7 +39,6 @@ const RoomsManagement = lazy(() => import("./pages/admin/Rooms/RoomsManagement")
 const TeachersManagement = lazy(() => import("./pages/admin/Teachers/TeachersManagement"));
 const StudentsManagement = lazy(() => import("./pages/admin/Students/StudentsManagement"));
 const ClassesManagement = lazy(() => import("./pages/admin/Classes/ClassesManagement"));
-const CourseRegistrations = lazy(() => import("./pages/admin/CourseRegistrations/CourseRegistrations"));
 const ClassProfile = lazy(() => import("./pages/admin/Classes/ClassProfile"));
 const AdminProfile = lazy(() => import("./pages/admin/Profile/Profile"));
 const Settings = lazy(() => import("./pages/admin/Settings/Settings"));
@@ -119,7 +118,6 @@ export default function AppRoutes() {
                 <Route path="students" element={<StudentsManagement />} />
                 <Route path="students/:id" element={<AccountProfile kind="students" />} />
                 <Route path="classes" element={<ClassesManagement />} />
-                <Route path="course-registrations" element={<CourseRegistrations />} />
                 <Route path="classes/:id" element={<ClassProfile />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="profile" element={<AdminProfile />} />

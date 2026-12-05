@@ -1,5 +1,11 @@
 # Đăng ký khóa học → Admin xếp lớp — 2026-11-27
 
+> **ĐÃ GỠ (2026-12-05, plan 16).** Luồng "đăng ký khóa → chờ Admin xếp lớp" không còn: API `api/student/course-registrations`, `api/admin/course-registrations`, trang Admin Đào tạo → Đăng ký khóa học và mục "Chờ xếp lớp" của học viên đã bị xóa (gọi API cũ trả 404).
+> Học viên giờ **chọn một lớp và thanh toán QR**; trả xong mới ghi danh: xem [QR-PAYMENT-SIM.md](./QR-PAYMENT-SIM.md) và [STUDENT_API.md](./STUDENT_API.md).
+> Bảng `CourseRegistrations` và entity **giữ nguyên** (không migration xóa). Yêu cầu `Pending` cũ được `DatabaseBootstrapper` tự chuyển `Cancelled` khi API khởi động (idempotent, ghi log số dòng).
+> Admin ghi danh thủ công (hồ sơ lớp / học viên) **luôn** kiểm giới hạn đăng ký (tối đa 3 khóa đang học, nợ ≤ 8 triệu) và không còn chuyển yêu cầu Pending → Assigned.
+> Phần dưới chỉ giữ để tra cứu lịch sử.
+
 > Cập nhật nút public sau yêu cầu sửa lại: website mở form thông tin và gửi ConsultationRequests → Admin Yêu cầu tư vấn, không dẫn đến tạo tài khoản hay quản lý đăng ký. Xem `PUBLIC-COURSE-CONSULTATION.md`. Luồng API Student dưới đây vẫn được giữ cho cổng học viên, không xóa dữ liệu đã phát sinh.
 
 ## Quy trình

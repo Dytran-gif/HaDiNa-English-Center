@@ -15,7 +15,6 @@ const SOURCES: Record<NotificationRole, { endpoint: string; items: Source[] }> =
   admin: {
     endpoint: "/api/admin/notifications",
     items: [
-      { key: "course-registrations", path: "/admin/course-registrations" },
       { key: "payments", path: "/admin/payments" },
       { key: "reviews", path: "/admin/reviews" },
       { key: "consultations", path: "/admin/consultations", seenParam: "consultationsSince" },
@@ -41,7 +40,8 @@ export const POLL_MS = 30_000;
 const TOAST_MS = 8_000;
 
 export interface NotificationCount { key: string; path: string; count: number }
-export interface NotificationToast { id: number; key: string; path: string; added: number }
+// detail: nội dung cụ thể khi chỉ có 1 thông báo mới (vd "HV0012 … đã thanh toán … cho lớp …")
+export interface NotificationToast { id: number; key: string; path: string; added: number; detail?: string | null }
 
 // Một thông báo trong lịch sử (bảng Notifications ở DB - đồng bộ mọi máy)
 export interface NotificationEvent {
@@ -53,7 +53,8 @@ export interface NotificationEvent {
   read: boolean;
 }
 
-interface HistoryItem { id: number; type: string; detail?: string | null; at: string; read: boolean }
+// link: đường dẫn riêng của thông báo (vd biên lai QR); không có thì mở trang của mục
+interface HistoryItem { id: number; type: string; detail?: string | null; at: string; read: boolean; link?: string | null }
 interface Response { now: string; items: { key: string; count: number }[]; history?: HistoryItem[] }
 
 const storageKey = (role: string, userId: number, key: string) => `notif.seen.${role}.${userId}.${key}`;
@@ -104,7 +105,12 @@ export default function useNotifications(role: NotificationRole) {
     const before = previous.current;
     if (before) {
       const fresh = next.filter(n => n.count > (before[n.key] ?? 0) && !onPage(source.items.find(s => s.key === n.key)!))
-        .map(n => ({ id: ++toastId.current, key: n.key, path: n.path, added: n.count - (before[n.key] ?? 0) }));
+        .map(n => {
+          const added = n.count - (before[n.key] ?? 0);
+          // Đúng 1 thông báo mới: hiện nội dung cụ thể (ai, lớp nào) và mở thẳng nơi liên quan
+          const latest = added === 1 ? (data.history ?? []).find(h => h.type === n.key && !h.read) : undefined;
+          return { id: ++toastId.current, key: n.key, path: latest?.link ?? n.path, added, detail: latest?.detail };
+        });
       if (fresh.length) setToasts(t => [...t, ...fresh].slice(-4));
     }
     previous.current = Object.fromEntries(next.map(n => [n.key, n.count]));
@@ -122,7 +128,7 @@ export default function useNotifications(role: NotificationRole) {
     setEvents(history.map(h => ({
       id: String(h.id),
       key: h.type,
-      path: source.items.find(i => i.key === h.type)?.path ?? "/",
+      path: h.link ?? source.items.find(i => i.key === h.type)?.path ?? "/",
       detail: h.detail,
       at: h.at,
       read: h.read || readKeys.has(h.type),

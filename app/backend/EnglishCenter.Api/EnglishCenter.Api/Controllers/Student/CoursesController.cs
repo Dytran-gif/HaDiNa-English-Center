@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EnglishCenter.Api.Controllers.StudentPortal;
 
 // Danh sách khóa học của trung tâm cho trang Courses của học viên.
-// Đăng ký học: chọn khóa -> GET {courseId}/classes chọn lớp -> POST api/student/enrollments { classId }.
+// Đăng ký học: chọn khóa -> GET {courseId}/classes chọn lớp -> thanh toán QR (api/student/enrollment-checkouts).
 [Route("api/student/courses")]
 public class CoursesController : StudentControllerBase
 {

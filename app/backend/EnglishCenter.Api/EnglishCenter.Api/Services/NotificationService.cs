@@ -9,6 +9,8 @@ namespace EnglishCenter.Api.Services;
 public static class NotificationService
 {
     private const int HistoryTake = 40;
+    /// <summary>Tiền tố nguồn của thông báo qr-payments trong DedupeKey: "...:qr-payments:qrpay:{paymentId}"</summary>
+    public const string QrPaySource = "qrpay:";
     private const int KeepPerUser = 100;
 
     public static async Task SyncAsync(AppDbContext db, string role, int userId,
@@ -48,12 +50,6 @@ public static class NotificationService
         }
         else if (role == "admin")
         {
-            var regs = await db.CourseRegistrations.AsNoTracking()
-                .Where(r => r.Status == "Pending" && r.Student.DeletedAt == null)
-                .Select(r => new { r.Id, r.CreatedAt, Student = r.Student.FullName, Course = r.Course.Name })
-                .ToListAsync(ct);
-            foreach (var r in regs) rows.Add(("course-registrations", $"{r.Student} · {r.Course}", r.CreatedAt, $"reg:{r.Id}"));
-
             var pays = await db.Payments.AsNoTracking()
                 .Where(p => p.Status == PaymentService.Pending && p.Kind == PaymentService.KindPayment)
                 .Select(p => new { p.Id, p.CreatedAt, Student = p.Enrollment.Student.FullName, p.Amount })
@@ -71,13 +67,20 @@ public static class NotificationService
                 .ToListAsync(ct);
             foreach (var c in consults) rows.Add(("consultations", $"{c.FullName} · {c.Phone}", c.CreatedAt, $"consult:{c.Id}"));
 
-            // Học phí đã nhận qua mã QR (mô phỏng cổng thanh toán, tự xác nhận)
+            // Học phí đã nhận qua mã QR (mô phỏng cổng thanh toán, tự xác nhận): AI trả bao nhiêu cho LỚP nào.
+            // Gồm cả học viên tự đăng ký lớp + trả qua QR (mỗi phiếu thuộc đúng một lớp).
             var qrPays = await db.Payments.AsNoTracking()
                 .Where(p => p.Status == PaymentService.Confirmed && p.Kind == PaymentService.KindPayment && p.ConfirmedByUserId == null
                     && p.TransferRef != null && p.TransferRef.StartsWith(QrPaymentSimulator.RefPrefix) && p.ConfirmedAt != null)
-                .Select(p => new { p.Id, At = p.ConfirmedAt!.Value, Student = p.Enrollment.Student.FullName, p.Amount, p.ReceiptNo })
+                .Select(p => new
+                {
+                    p.Id, At = p.ConfirmedAt!.Value, p.Enrollment.Student.Code, Student = p.Enrollment.Student.FullName, p.Amount,
+                    ClassName = p.Enrollment.Class.Name, CourseName = p.Enrollment.Class.Course.Name
+                })
                 .ToListAsync(ct);
-            foreach (var p in qrPays) rows.Add(("qr-payments", $"{p.Student} · {p.Amount:N0}đ · {p.ReceiptNo}", p.At, $"qrpay:{p.Id}"));
+            foreach (var p in qrPays)
+                rows.Add(("qr-payments", $"{p.Code} {p.Student} đã thanh toán {p.Amount:N0}đ cho lớp {p.ClassName} ({p.CourseName})",
+                    p.At, $"{QrPaySource}{p.Id}"));
         }
 
         if (rows.Count == 0) return;

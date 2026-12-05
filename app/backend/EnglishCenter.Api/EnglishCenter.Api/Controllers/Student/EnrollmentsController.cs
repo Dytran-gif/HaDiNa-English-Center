@@ -85,11 +85,11 @@ public class EnrollmentsController : StudentControllerBase
         return Ok(rows.OrderByDescending(r => r.StartDate).Select(r => ToDto(r, today)).ToList());
     }
 
-    // Legacy self-enrollment is disabled; students submit course requests for Admin assignment.
+    // Không ghi danh thẳng: học viên đăng ký lớp bằng cách thanh toán QR (api/student/enrollment-checkouts).
     [HttpPost]
     public IActionResult Create(StudentEnrollRequest req)
     {
-        return Error(403, "Học viên đăng ký khóa học tại course-registrations; Admin sẽ xếp lớp phù hợp");
+        return Error(403, "Học viên đăng ký lớp bằng cách thanh toán QR (enrollment-checkouts)");
     }
 
     // DELETE api/student/enrollments/{enrollmentId} - hủy đăng ký của chính mình.

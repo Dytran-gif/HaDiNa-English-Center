@@ -6,11 +6,18 @@ import "./QrPaymentSim.css";
 // TRANG NGÂN HÀNG GIẢ LẬP cho thanh toán học phí bằng mã QR (đồ án, KHÔNG phải ngân hàng thật).
 // Mã QR trên trang Học phí trỏ tới đây: mở trang = "đã quét mã", bấm Xác nhận = ngân hàng chuyển tiền.
 // API: GET/POST api/public/qr-payments/{token} (chỉ bật ở Development, xem BE QrPaymentsController).
+// Hai loại mã: Tuition (trả nợ học phí) và Enrollment (học viên tự đăng ký lớp + trả đủ học phí).
+// Mã Enrollment bị luật chặn lúc trả (lớp vừa đầy, trùng lịch...) -> Failed: hiện lý do, không trả lại được.
 
 interface QrPaymentInfo {
+  kind?: "Tuition" | "Enrollment";
   amount: number;
   reference: string;
-  status: "Waiting" | "Paid" | "Expired" | "Cancelled";
+  status: "Waiting" | "Paid" | "Expired" | "Cancelled" | "Failed";
+  error?: string | null;
+  prorated?: boolean;
+  remainingSessions?: number;
+  totalSessions?: number;
   secondsLeft: number;
   bankName: string;
   accountNumber: string;
@@ -46,7 +53,10 @@ export default function QrPaymentSim() {
 
   const waiting = info?.status === "Waiting";
   const secondsLeft = waiting ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 0;
-  const expired = info !== null && (info.status === "Expired" || info.status === "Cancelled" || (waiting && secondsLeft === 0));
+  const failed = info?.status === "Failed";
+  const expired = info !== null && !failed && (info.status === "Expired" || info.status === "Cancelled" || (waiting && secondsLeft === 0));
+  const enrollment = info?.kind === "Enrollment";
+  const backPage = enrollment ? "Khóa học" : "Học phí";
 
   useEffect(() => {
     if (!waiting) return;
@@ -95,7 +105,7 @@ export default function QrPaymentSim() {
             <p className="bank-sim__big">{money(info.amount)}</p>
             <p>Đã chuyển tới {info.accountName}</p>
             <p className="bank-sim__muted">Mã giao dịch {info.reference} · Biên lai {info.receiptNos.join(", ")}</p>
-            <p className="bank-sim__muted">Bạn có thể đóng trang này và quay lại trang Học phí.</p>
+            <p className="bank-sim__muted">Bạn có thể đóng trang này và quay lại trang {backPage}.</p>
           </section>
         )}
 
@@ -103,7 +113,16 @@ export default function QrPaymentSim() {
           <section className="bank-sim__state is-error" role="alert">
             <i className="fa-regular fa-clock" aria-hidden="true"></i>
             <h1>Mã QR đã hết hạn</h1>
-            <p>Giao dịch phải hoàn tất trong 30 giây. Hãy quay lại trang Học phí và tạo mã QR mới.</p>
+            <p>Giao dịch phải hoàn tất trong 30 giây. Hãy quay lại trang {backPage} và tạo mã QR mới.</p>
+          </section>
+        )}
+
+        {info && failed && (
+          <section className="bank-sim__state is-error" role="alert">
+            <i className="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <h1>Giao dịch bị từ chối</h1>
+            <p>{info.error ?? "Không đăng ký được lớp này."}</p>
+            <p className="bank-sim__muted">Không có khoản tiền nào bị trừ. Hãy quay lại trang Khóa học để chọn lớp khác.</p>
           </section>
         )}
 
@@ -116,6 +135,7 @@ export default function QrPaymentSim() {
             </div>
             <p className="bank-sim__label">Số tiền</p>
             <p className="bank-sim__big">{money(info.amount)}</p>
+            {enrollment && <p className="bank-sim__label">Đăng ký lớp + học phí{info.prorated ? ` (tính theo ${info.remainingSessions}/${info.totalSessions} buổi còn lại)` : ""}</p>}
             <p className="bank-sim__label">Nội dung</p>
             <p className="bank-sim__ref">{info.reference}</p>
             <ul className="bank-sim__items">
