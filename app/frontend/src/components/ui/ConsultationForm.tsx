@@ -6,7 +6,8 @@ import type { PublicCourse } from "../../services/usePublicCourse";
 import { sendConsultation } from "../../services/consultations";
 import "./ConsultationForm.css";
 
-export default function ConsultationForm({ course, idPrefix = "register", onBusyChange }: { course?: PublicCourse; idPrefix?: string; onBusyChange?: (busy: boolean) => void }) {
+// chosenClass: lớp khách bấm "Đăng ký" ở trang chi tiết khóa -> gửi kèm để Admin ghi danh thẳng vào lớp đó
+export default function ConsultationForm({ course, chosenClass, idPrefix = "register", onBusyChange }: { course?: PublicCourse; chosenClass?: { id: number; name: string }; idPrefix?: string; onBusyChange?: (busy: boolean) => void }) {
   const catalog = usePublicCourses();
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [email, setEmail] = useState("");
   const [slug, setSlug] = useState(""); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
@@ -20,7 +21,7 @@ export default function ConsultationForm({ course, idPrefix = "register", onBusy
     if (!selected) { setError("Vui lòng chọn khóa học bạn quan tâm."); return; }
     setBusy(true); onBusyChange?.(true); setError("");
     try {
-      await sendConsultation({ submissionId, fullName: name.trim(), phone: phone.trim(), email: email.trim(), courseSlug: selected.slug, courseName: selected.course_name });
+      await sendConsultation({ submissionId, fullName: name.trim(), phone: phone.trim(), email: email.trim(), courseSlug: selected.slug, courseName: selected.course_name, classId: course && chosenClass ? chosenClass.id : undefined });
       setSubmitted(true);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Chưa gửi được yêu cầu. Vui lòng thử lại."); }
     finally { setBusy(false); onBusyChange?.(false); }
@@ -36,6 +37,7 @@ export default function ConsultationForm({ course, idPrefix = "register", onBusy
       <InputField label="Email" id={`${idPrefix}-email`} autoComplete="email" type="email" required maxLength={255} value={email} onChange={e => setEmail(e.target.value)} />
       {course ? <InputField label="Khóa học đăng ký" id={`${idPrefix}-course`} value={course.course_name} readOnly />
         : <SelectField label="Quan tâm khoá học" id={`${idPrefix}-course`} required disabled={catalog.loading || !!catalog.error || !catalog.courses.length} value={slug} onChange={e => setSlug(e.target.value)} options={[{ value: "", label: catalog.loading ? "Đang tải khóa học…" : "Chọn khóa học" }, ...catalog.courses.map(c => ({ value: c.slug, label: c.course_name }))]} />}
+      {course && chosenClass && <InputField label="Lớp đăng ký" id={`${idPrefix}-class`} value={chosenClass.name} readOnly />}
     </fieldset>
     <Button type="submit" variant="primary" disabled={busy || !selected || (!course && (catalog.loading || !!catalog.error))}>{busy ? "Đang gửi…" : "Gửi đăng ký"}</Button>
   </form>;

@@ -1,4 +1,5 @@
 .course-card {
+  container-type: inline-size;   /* cỡ chữ giá + xếp hàng khối meta theo bề rộng THẺ, không theo màn hình */
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -39,10 +40,61 @@
 }
 
 .course-card__meta {
-  display: flex;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);   /* "Thời lượng" vừa nội dung, phần còn lại cho "Học phí" */
+  column-gap: 24px;
+  row-gap: 10px;
+  margin: 0;
   padding-block: 14px;
   border-block: 1px solid var(--line);
+}
+
+/* 3 hàng cố định: nhãn | giá gốc (giữ chỗ cả khi không giảm giá) | giá trị */
+.course-card__meta > div {
+  display: grid;
+  grid-template-rows: auto 1rem auto;
+  align-content: start;
+  min-width: 0;
+}
+
+.course-card__meta .course-card__was {
+  grid-row: 2;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* Giá (gốc và sau giảm) không bao giờ gãy giữa số hay giữa "VND" */
+.course-card__meta .course-card__was,
+.course-card__meta .course-card__price {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* Thẻ hẹp: giá thu nhỏ dần (tối thiểu 0.875rem) thay vì xuống dòng */
+.course-card__meta .course-card__price {
+  font-size: clamp(0.875rem, 6.5cqi, 1rem);
+}
+
+/* Thẻ rất hẹp: "Học phí" xuống hàng riêng dưới "Thời lượng" */
+@container (max-width: 200px) {
+  .course-card__meta { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Chữ chỉ dành cho trình đọc màn hình ("Giá gốc") */
+.course-card__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.course-card__meta .course-card__value {
+  grid-row: 3;
 }
 
 .course-card__meta dt {
@@ -62,6 +114,4 @@
 }
 
 .course-card__image { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-lg); }
-.course-card__meta { flex-wrap: wrap; }
-.course-card__meta del { display: block; color: var(--muted); font-size: 0.85em; font-weight: 400; }
 .course-card__desc { white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
