@@ -89,7 +89,7 @@ export function useStudentApi() {
           method,
           body: body === undefined ? undefined : JSON.stringify(body)
         });
-        if (/^(enrollments|course-registrations)(\/|$)/.test(path)) notifyCoursesChanged();
+        if (/^(enrollments)(\/|$)/.test(path)) notifyCoursesChanged();
         return result;
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) logout();
@@ -720,7 +720,7 @@ export function useStudentQuery<T>(path: string | null) {
   const [loading, setLoading] = useState(path !== null);
   const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
-    if (!path || !/^(course-registrations|courses\/\d+\/classes|enrollments|dashboard|tuition|schedule)([/?]|$)/.test(path)) return;
+    if (!path || !/^(enrollment-checkouts|courses\/\d+\/classes|enrollments|dashboard|tuition|schedule)([/?]|$)/.test(path)) return;
     const refresh = () => setReloadKey(v => v + 1);
     const storage = (e: StorageEvent) => { if (e.key === "ecw_courses_revision") refresh(); };
     window.addEventListener("focus", refresh); window.addEventListener("courses-changed", refresh); window.addEventListener("storage", storage);

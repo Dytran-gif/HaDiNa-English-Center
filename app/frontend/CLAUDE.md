@@ -53,7 +53,7 @@ Quy tắc quan trọng để KHÔNG đụng dashboard:
 ## KHẢO SÁT CHỌN KHOÁ (trang chủ, do Hoàng làm)
 - Khối `CourseSurvey` (`src/components/sections/CourseSurvey.tsx` + `.css`): hỏi 3 câu (mục tiêu / trình độ / nhịp độ) rồi gợi ý 1 khoá học.
 - Câu hỏi + logic gợi ý: `src/components/sections/surveyConfig.ts` (đặt cạnh component, KHÔNG để trong `src/data/` để tránh thư mục dùng chung).
-- Slug gợi ý khớp `src/data/courses.ts`, link tới `/khoa-hoc/:slug`. Khi nối API xem plan `40` (slug hay id).
+- Slug gợi ý khớp `src/data/courses.ts`, link tới `/courses/:slug` (dựng bằng `paths.course(slug)` trong `src/data/publicPaths.ts`). Khi nối API xem plan `40` (slug hay id).
 - Muốn chỉnh khoá gợi ý thì sửa hàm `recommendCourse` trong `surveyConfig.ts`.
 
 ## Design Admin

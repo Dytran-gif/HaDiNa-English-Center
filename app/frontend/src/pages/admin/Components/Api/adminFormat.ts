@@ -7,3 +7,13 @@ export function display(value: unknown): string {
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value.split("-").reverse().join("/");
   return labels[String(value)] ?? String(value);
 }
+// Toast sau DELETE: máy chủ trả 200 { archived: true, message } khi chỉ lưu trữ (xóa mềm), 204 khi xóa hẳn.
+export function deleteMessage(result: unknown, fallback: string): string {
+  const body = result as { archived?: unknown; message?: unknown } | null | undefined;
+  return body?.archived === true && typeof body.message === "string" ? body.message : fallback;
+}
+// Props cho <Badge> của một ghi danh theo ngữ cảnh lớp: lớp đã kết thúc mà ghi danh vẫn Active (DB không đổi) thì hiện "Đã ghi danh" (tone info).
+// Các trạng thái khác giữ nhãn chung (Dropped → "Đã nghỉ"...). KHÔNG đổi mapping Active chung vì lớp đang học vẫn cần "Đang ghi danh".
+export function enrollmentBadge(status: unknown, classStatus: unknown): { status: string; tone?: "info"; children?: string } {
+  return status === "Active" && classStatus === "Finished" ? { status: "Active", tone: "info", children: "Đã ghi danh" } : { status: String(status ?? "") };
+}

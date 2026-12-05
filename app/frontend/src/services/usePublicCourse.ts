@@ -9,7 +9,8 @@ export interface PublicOpenClass {
   status: "Upcoming" | "Ongoing";
   teacher_name: string;
   teacher_slug?: string | null;
-  seats_left: number;
+  max_students: number;   // sĩ số tối đa
+  seats_left: number;     // chỗ còn trống = max_students - số đang học
   schedule: string;
 }
 

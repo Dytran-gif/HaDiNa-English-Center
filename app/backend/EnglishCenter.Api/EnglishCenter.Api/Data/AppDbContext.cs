@@ -58,11 +58,11 @@ public partial class AppDbContext : DbContext
         b.Entity<Course>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(150).IsRequired();
-            e.HasIndex(x => x.Name).IsUnique();
+            e.HasIndex(x => x.Name).IsUnique().HasFilter("[DeletedAt] IS NULL");   // khóa đã lưu trữ nhả tên/mã/slug cho khóa mới
             e.Property(x => x.Code).HasMaxLength(10).IsRequired();
-            e.HasIndex(x => x.Code).IsUnique();
+            e.HasIndex(x => x.Code).IsUnique().HasFilter("[DeletedAt] IS NULL");
             e.Property(x => x.Slug).HasMaxLength(150).IsRequired();
-            e.HasIndex(x => x.Slug).IsUnique();
+            e.HasIndex(x => x.Slug).IsUnique().HasFilter("[DeletedAt] IS NULL");
             e.Property(x => x.ImageUrl).HasMaxLength(500);
             e.Property(x => x.BandFrom).HasPrecision(3, 1);
             e.Property(x => x.BandTo).HasPrecision(3, 1);

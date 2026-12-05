@@ -1,7 +1,8 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { UserRole } from "../types";
 import { useAuth } from "../context/AuthContext";
+import { loginPath } from "../data/publicPaths";
 
 interface Props {
   role?: UserRole;
@@ -10,7 +11,9 @@ interface Props {
 
 export default function ProtectedRoute({ role, children }: Props) {
   const { user } = useAuth();
-  if (!user) return <Navigate to="/dang-nhap" replace />;
+  const { pathname, search, hash } = useLocation();
+  // Chưa đăng nhập: sang /login, đăng nhập xong quay lại đúng trang đang mở
+  if (!user) return <Navigate to={loginPath({ returnTo: pathname + search + hash })} replace />;
   if (role && user.role !== role) return <Navigate to="/" replace />;
   return <>{children}</>;
 }

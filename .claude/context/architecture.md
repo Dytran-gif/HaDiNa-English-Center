@@ -19,7 +19,7 @@ ASP.NET Core API (:5220)
 
 | Vùng | Route FE | Thư mục FE | Prefix API | Thư mục BE | Trạng thái |
 |---|---|---|---|---|---|
-| Public (khách) | `/`, `/khoa-hoc`, `/giao-vien`, `/blog`, `/lien-he`, `/dang-nhap` | `src/pages/*.tsx`, `src/components/sections/` | `api/public/...` | `Controllers/Public/` | Khóa học, giáo viên, đánh giá, tư vấn dùng API thật; Blog dùng API thật |
+| Public (khách) | `/`, `/about`, `/courses`, `/teachers`, `/blog`, `/contact`, `/login`, `/register` | `src/pages/*.tsx`, `src/components/sections/` | `api/public/...` | `Controllers/Public/` | Khóa học, giáo viên, đánh giá, tư vấn dùng API thật; Blog dùng API thật |
 | Admin | `/admin/*` | `src/pages/admin/` | `api/admin/...` | `Controllers/Admin/` | Dùng API thật (kể cả Blog) |
 | Teacher | `/teacher/*` | `src/pages/teacher/` | `api/teacher/...` | `Controllers/TeacherPortal/` | FE + BE dùng API thật (`docs/api/TEACHER_API.md`) |
 | Student | `/student/*` | `src/pages/student/` | `api/student/...` | `Controllers/Student/` | FE + BE dùng API thật |

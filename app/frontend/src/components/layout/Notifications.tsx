@@ -96,7 +96,7 @@ export function NotificationToasts({ toasts, onDismiss, texts }: { toasts: Notif
       {toasts.map(t => (
         <div key={t.id} className="notif-toast" role="alert">
           <BellIcon />
-          <span className="notif-toast__text">{texts.toast(texts.labels[t.key] ?? t.key, t.added)}</span>
+          <span className="notif-toast__text">{t.detail ?? texts.toast(texts.labels[t.key] ?? t.key, t.added)}</span>
           <Link className="notif-toast__open" to={t.path} onClick={() => onDismiss(t.id)}>{texts.open}</Link>
           <button type="button" className="notif-toast__close" aria-label={texts.close} onClick={() => onDismiss(t.id)}>×</button>
         </div>

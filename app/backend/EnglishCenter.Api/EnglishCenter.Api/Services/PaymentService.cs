@@ -1,6 +1,7 @@
 using System.Data;
 using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Entities;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace EnglishCenter.Api.Services;
@@ -11,6 +12,7 @@ public class PaymentResult
     public int StatusCode { get; init; }
     public string Message { get; init; } = "";
     public int? PaymentId { get; init; }
+    public int? EnrollmentId { get; init; }
     public IReadOnlyList<string> ReceiptNos { get; init; } = [];
 
     public static PaymentResult Ok(string message, int? id = null) => new() { Success = true, StatusCode = 200, Message = message, PaymentId = id };
@@ -39,10 +41,12 @@ public class PaymentService
     public const string KindPayment = "Payment", KindRefund = "Refund";
 
     private readonly AppDbContext _db;
+    private readonly EnrollmentService _enrollments;
 
-    public PaymentService(AppDbContext db)
+    public PaymentService(AppDbContext db, EnrollmentService enrollments)
     {
         _db = db;
+        _enrollments = enrollments;
     }
 
     public static TuitionBalance Balance(decimal final, IEnumerable<Payment> payments)
@@ -212,6 +216,56 @@ public class PaymentService
         var total = items.Sum(i => i.Amount);
         return new PaymentResult { Success = true, StatusCode = 200, ReceiptNos = receipts,
             Message = $"Thanh toán thành công {total:N0}đ cho {items.Count} khoản, biên lai {string.Join(", ", receipts)}" };
+    }
+
+    // MÔ PHỎNG ngân hàng báo đã nhận tiền cho mã QR "đăng ký lớp" (học viên tự chọn lớp ở cổng Student):
+    // ghi danh + phiếu thu Confirmed đủ học phí trong MỘT transaction Serializable (khóa học viên rồi lớp),
+    // mọi luật ghi danh (sĩ số, trùng lịch, giới hạn đăng ký, đã ở lớp) được kiểm lại tại đây.
+    // Bất kỳ bước nào lỗi -> không commit -> không có ghi danh, không có phiếu thu.
+    public async Task<PaymentResult> EnrollAndPayByQrAsync(int studentUserId, int studentId, int classId, decimal amount, string reference)
+    {
+        try
+        {
+            await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            await StudentLifecycle.LockAsync(_db, studentId);
+            if (!await _db.Users.AnyAsync(u => u.Id == studentId && u.Role == "student" && u.DeletedAt == null
+                    && u.Status != "Dropped" && !u.IsLocked))
+                return PaymentResult.Fail(409, "Tài khoản học viên đã bị khóa, đã nghỉ hoặc đã bị xóa, không thể đăng ký");
+            var cls = await _db.Classes.AsNoTracking()
+                .Where(c => c.Id == classId && c.DeletedAt == null && c.Course.DeletedAt == null && c.Course.IsPublished)
+                .Select(c => new { c.StartDate, c.EndDate, c.Name })
+                .FirstOrDefaultAsync();
+            if (cls == null) return PaymentResult.Fail(409, "Lớp hoặc khóa học đã ngừng mở đăng ký");
+
+            var (enrolled, enrollment) = await _enrollments.EnrollInCurrentTransactionAsync(studentId, classId,
+                EnrollmentService.SelfCheckoutOptions(cls.StartDate, cls.EndDate));
+            if (!enrolled.Success || enrollment == null) return PaymentResult.Fail(enrolled.StatusCode, enrolled.Message);
+            if (enrollment.FinalTuitionFee != amount)
+                return PaymentResult.Fail(409, $"Học phí lớp {cls.Name} vừa thay đổi ({enrollment.FinalTuitionFee:N0}đ), vui lòng tạo mã QR mới");
+
+            var now = AppTime.Now;
+            var p = new Payment
+            {
+                EnrollmentId = enrollment.Id, CreatedByUserId = studentUserId, Kind = KindPayment, Status = Confirmed,
+                Amount = amount, Method = "Transfer", PaidDate = AppTime.Today, TransferRef = Clean(reference, 100),
+                Note = "Đăng ký lớp + thanh toán qua mã QR (mô phỏng)", ConfirmedByUserId = null, ConfirmedAt = now, CreatedAt = now
+            };
+            _db.Payments.Add(p);
+            await SaveWithReceiptAsync(p);
+            await tx.CommitAsync();
+            return new PaymentResult
+            {
+                Success = true, StatusCode = 200, PaymentId = p.Id, EnrollmentId = enrollment.Id, ReceiptNos = [p.ReceiptNo ?? ""],
+                Message = $"Đã đăng ký lớp {cls.Name} và thanh toán {amount:N0}đ, biên lai {p.ReceiptNo}"
+            };
+        }
+        catch (Exception ex) when (ex is DbUpdateException || ex is SqlException { Number: 1205 }
+                                   || ex.InnerException is SqlException { Number: 1205 })
+        {
+            // trùng ghi danh / deadlock khi nhiều giao dịch cùng lúc: transaction đã rollback, chưa ghi gì
+            _db.ChangeTracker.Clear();
+            return PaymentResult.Fail(409, "Có giao dịch khác cùng lúc, vui lòng tạo mã QR mới và thử lại");
+        }
     }
 
     // Kiểm tra + thêm (chưa lưu) một yêu cầu chuyển khoản. Gọi trong transaction đã khóa học viên.

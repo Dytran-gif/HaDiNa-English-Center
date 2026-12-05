@@ -3,6 +3,7 @@ import Button from "./Button";
 import { contactEmail } from "../../data/siteConfig";
 import useCenterSettings from "../../services/useCenterSettings";
 import "./MiniCta.css";
+import { paths } from "../../data/publicPaths";
 
 interface MiniCtaProps {
   title?: string;
@@ -18,7 +19,7 @@ export default function MiniCta({
     <div className="mini-cta">
       <h3>{title}</h3>
       <p>{description}</p>
-      <Button to="/dang-ky" variant="primary" className="mini-cta__btn">
+      <Button to={paths.register} variant="primary" className="mini-cta__btn">
         Đăng ký tư vấn
       </Button>
       <div className="mini-cta__contact">

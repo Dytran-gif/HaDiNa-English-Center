@@ -15,6 +15,7 @@ public partial class AppDbContext
             e.Property(x => x.Email).HasMaxLength(255).IsRequired();
             e.Property(x => x.CourseSlug).HasMaxLength(150).IsRequired();
             e.Property(x => x.CourseName).HasMaxLength(200).IsRequired();
+            e.Property(x => x.ClassName).HasMaxLength(150);
             e.HasIndex(x => x.SubmissionId).IsUnique();
             e.HasIndex(x => x.CreatedAt);
         });

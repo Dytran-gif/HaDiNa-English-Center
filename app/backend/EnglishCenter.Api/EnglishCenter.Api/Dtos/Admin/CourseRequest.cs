@@ -14,7 +14,7 @@ public class CourseRequest : IValidatableObject
     [StringLength(10, ErrorMessage = "Mã khóa tối đa 10 ký tự")]
     public string? Code { get; set; }
 
-    // Đường dẫn trang public /khoa-hoc/{slug}. Bỏ trống thì tự sinh từ tên.
+    // Đường dẫn trang public /courses/{slug}. Bỏ trống thì tự sinh từ tên.
     [StringLength(150)]
     public string? Slug { get; set; }
 

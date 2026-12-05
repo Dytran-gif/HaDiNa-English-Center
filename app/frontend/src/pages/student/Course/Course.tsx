@@ -11,9 +11,8 @@ import {
 } from "../../../services/student/useStudentApi";
 import CourseMainFE from "./Components/CourseMain";
 import MyCourses from "./Components/MyCourses";
-import CourseRegistrationDialog from "./Components/CourseRegistrationDialog";
-import { useStudentQuery } from "../../../services/student/useStudentApi";
-import type { CourseRegistration } from "../../../types/courseRegistration";
+import ClassCheckoutDialog from "./Components/ClassCheckoutDialog";
+import { notifyCoursesChanged } from "../../../services/usePublicCourses";
 import CourseHistoryFE from "./Components/CourseHistory";
 import { useLang } from "../../../i18n/LanguageContext";
 import Dialog from "../../admin/Components/Ui/Dialog";
@@ -35,14 +34,12 @@ export default function StudentCourse() {
     const [visited, setVisited] = useState<Set<TabKey>>(() => new Set([tab]));
     useEffect(() => { setVisited(prev => prev.has(tab) ? prev : new Set(prev).add(tab)); }, [tab]);
 
-    // Ghi danh + yêu cầu chờ xếp lớp luôn cần (tab "Khóa của tôi"); catalog và lịch sử tải theo tab
+    // Ghi danh luôn cần (tab "Khóa của tôi", lọc khóa đã học ở tab Đăng ký); catalog và lịch sử tải theo tab
     const { data: courses } = useStudentCourses(visited.has('browse') || tab === 'browse');
-    const needMine = tab !== 'history' || visited.has('registered') || visited.has('browse');   // tab Lịch sử không cần ghi danh / yêu cầu chờ
+    const needMine = tab !== 'history' || visited.has('registered') || visited.has('browse');   // tab Lịch sử không cần ghi danh
     const { data: enrollments, reload: reloadEnrollments } = useStudentEnrollments(needMine);
     const { data: history } = useStudentScheduleHistory(visited.has('history') || tab === 'history');
     const api = useStudentApi();
-    const registrations = useStudentQuery<CourseRegistration[]>(needMine ? "course-registrations" : null);
-    const pending = (registrations.data ?? []).filter(r => r.status === "Pending");
     const [picking, setPicking] = useState<Course | null>(null);
     // Hộp xác nhận trong app (thay window.confirm / window.alert của trình duyệt)
     const [confirming, setConfirming] = useState<{ title: string; message: string; action: string; failMessage: string; run: () => Promise<void> } | null>(null);
@@ -78,7 +75,7 @@ export default function StudentCourse() {
     });
 
     const tabs: { key: TabKey; label: string; icon: string; count: number }[] = [
-        { key: 'registered', label: t("courses.tabMine"), icon: 'fa-book-bookmark', count: activeEnrollments.length + pending.length },
+        { key: 'registered', label: t("courses.tabMine"), icon: 'fa-book-bookmark', count: activeEnrollments.length },
         { key: 'browse', label: t("sx.tabRegister"), icon: 'fa-circle-plus', count: courses.length },
         { key: 'history', label: t("courses.tabHistory"), icon: 'fa-folder-tree', count: history.length }
     ];
@@ -119,18 +116,12 @@ export default function StudentCourse() {
 
                 <div className="col-12">
                     <div className="course-panel" key={tab}>
-                        {registrations.error && <p role="alert">{registrations.error} <button type="button" onClick={registrations.reload}>Thử lại</button></p>}
-                        {tab === 'registered' && pending.length > 0 && <section className="course-registration-pending"><h2>Khóa đã đăng ký — chờ xếp lớp</h2>{pending.map(row => <div className="course-registration-pending__row" key={row.id}><strong>{row.courseName}</strong><span>Trung tâm đang sắp xếp lớp và giáo viên.</span><button className="sx-btn" type="button" onClick={() => askConfirm({
-                            title: t("sx.cancelRequestTitle"), message: t("sx.cancelRequestMsg", { name: row.courseName }),
-                            action: t("sx.cancelRequestBtn"), failMessage: t("sx.cancelRequestFailed"),
-                            run: async () => { await api.send("DELETE", `course-registrations/${row.id}`); registrations.reload(); },
-                        })}>{t("sx.cancelRequestBtn")}</button></div>)}</section>}
-                        {tab === 'registered' && (activeEnrollments.length > 0 || pending.length === 0) && (
+                        {tab === 'registered' && (
                             <MyCourses items={activeEnrollments} onCancel={handleCancel} onBrowse={() => setTab('browse')} />
                         )}
 
                         {tab === 'browse' && (
-                            <CourseMainFE courses={courses.filter(c => !pending.some(r => r.courseId === Number(c.id)) && !activeEnrollments.some(e => e.course.id === c.id))} onRegisterCourse={setPicking} />
+                            <CourseMainFE courses={courses.filter(c => !activeEnrollments.some(e => e.course.id === c.id))} onRegisterCourse={setPicking} />
                         )}
 
                         {tab === 'history' && (
@@ -141,10 +132,11 @@ export default function StudentCourse() {
             </div>
 
             {picking && (
-                <CourseRegistrationDialog
+                // Chọn một lớp rồi thanh toán QR; trả xong máy chủ mới ghi danh -> tải lại Khóa của tôi + lịch/học phí ở trang khác
+                <ClassCheckoutDialog
                     course={picking}
                     onClose={() => { setPicking(null); if (params.get('course')) setTab('browse'); }}
-                    onDone={() => { registrations.reload(); reloadEnrollments(); }}
+                    onPaid={() => { reloadEnrollments(); notifyCoursesChanged(); }}
                 />
             )}
 

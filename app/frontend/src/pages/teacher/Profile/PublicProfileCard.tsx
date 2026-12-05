@@ -5,8 +5,9 @@ import { errorMessage, useTeacherApi, useTeacherQuery } from "../../../services/
 import type { TeacherPublicProfile, TeacherReviewList } from "../../../types/teacherApi";
 import { Empty, Notice, QueryState } from "../Components/Common/Feedback";
 import { fmtDate } from "../Components/Common/format";
+import { paths } from "../../../data/publicPaths";
 
-// Hồ sơ hiển thị trên trang /giao-vien của website: giáo viên tự viết giới thiệu, bằng cấp và bật/tắt hiển thị.
+// Hồ sơ hiển thị trên trang /teachers của website: giáo viên tự viết giới thiệu, bằng cấp và bật/tắt hiển thị.
 // Tên, ảnh lấy từ tài khoản; "Khóa phụ trách" tự lấy từ các lớp thật -> trang public luôn khớp với cổng Giáo viên.
 export function PublicProfileCard() {
   const api = useTeacherApi();
@@ -44,7 +45,7 @@ export function PublicProfileCard() {
       <div className="t-row t-row--between">
         <h3 className="t-card-title" style={{ margin: 0 }}>Hồ sơ trên website</h3>
         {data?.exists && data.isPublished && data.slug && (
-          <a className="t-link t-small" href={`/giao-vien/${data.slug}`} target="_blank" rel="noreferrer">Xem trang công khai ↗</a>
+          <a className="t-link t-small" href={paths.teacher(data.slug)} target="_blank" rel="noreferrer">Xem trang công khai ↗</a>
         )}
       </div>
       <Notice message={notice.text} tone={notice.tone} onClose={() => setNotice({ text: "", tone: "ok" })} />

@@ -32,6 +32,26 @@ Thư mục này là **nguồn sự thật** cho giao tiếp FE ↔ BE.
 Tài khoản demo (mật khẩu `123456`): `admin@demo.com` · `teacher@demo.com` · `student@demo.com`.
 Mọi endpoint khác (trừ `api/public`) cần header `Authorization: Bearer <token>`.
 
+## Đường dẫn trang public (FE, từ 05/12/2026)
+
+Đường dẫn trang public đổi sang tiếng Anh; chữ trên giao diện vẫn tiếng Việt, slug trong DB và mọi URL `api/...` **không đổi**.
+FE dựng link từ `app/frontend/src/data/publicPaths.ts` (không viết tay chuỗi đường dẫn). Link cũ (bookmark, bài blog trong DB,
+mã QR cũ) tự chuyển sang đường dẫn mới, giữ nguyên slug / token, query và hash.
+
+| Cũ | Mới |
+|---|---|
+| `/ve-chung-toi` | `/about` |
+| `/khoa-hoc`, `/khoa-hoc/:slug` | `/courses`, `/courses/:slug` |
+| `/giao-vien`, `/giao-vien/:slug` | `/teachers`, `/teachers/:slug` |
+| `/lien-he` | `/contact` |
+| `/dang-nhap` | `/login` |
+| `/dang-ky` | `/register` |
+| `/tai-khoan` | `/account` |
+| `/thanh-toan-qr/:token` | `/qr-payment/:token` |
+
+`/blog`, `/blog/:slug`, `/student/*`, `/teacher/*`, `/admin/*` giữ nguyên. Trang cần đăng nhập chuyển sang
+`/login?returnTo=<trang đang mở>`; đăng nhập xong quay lại trang đó (chỉ đường dẫn trong web, đúng vai trò).
+
 ## Định dạng
 
 - JSON `camelCase`.

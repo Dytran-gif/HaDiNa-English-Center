@@ -1,4 +1,4 @@
-﻿using EnglishCenter.Api.Data;
+using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.TeacherPortal;
 using EnglishCenter.Api.Entities;
 using EnglishCenter.Api.Services;
@@ -17,7 +17,7 @@ public class TeacherStudentsController : TeacherControllerBase
     [HttpGet("students")]
     public async Task<IActionResult> List(int? classId, string? q)
     {
-        var enr = Db.Enrollments.AsNoTracking().Where(e => e.Class.TeacherId == TeacherId && e.Student.DeletedAt == null);
+        var enr = Db.Enrollments.AsNoTracking().Where(e => e.Class.TeacherId == TeacherId && e.Class.DeletedAt == null && e.Student.DeletedAt == null);
         if (classId != null) enr = enr.Where(e => e.ClassId == classId);
         if (!string.IsNullOrWhiteSpace(q))
         {
@@ -54,7 +54,7 @@ public class TeacherStudentsController : TeacherControllerBase
     [HttpGet("students/{id:int}")]
     public async Task<IActionResult> Detail(int id)
     {
-        if (!await Db.Enrollments.AnyAsync(e => e.StudentId == id && e.Class.TeacherId == TeacherId && e.Student.DeletedAt == null))
+        if (!await Db.Enrollments.AnyAsync(e => e.StudentId == id && e.Class.TeacherId == TeacherId && e.Class.DeletedAt == null && e.Student.DeletedAt == null))
             return Error(404, "Không tìm thấy học viên trong các lớp bạn dạy");
 
         var s = await Db.Users.AsNoTracking().Where(x => x.Id == id)
@@ -66,7 +66,7 @@ public class TeacherStudentsController : TeacherControllerBase
             .FirstAsync();
 
         var classes = await Db.Enrollments.AsNoTracking()
-            .Where(e => e.StudentId == id && e.Class.TeacherId == TeacherId)
+            .Where(e => e.StudentId == id && e.Class.TeacherId == TeacherId && e.Class.DeletedAt == null)
             .Select(e => new { Id = e.ClassId, e.Class.Name, CourseName = e.Class.Course.Name, e.Status, e.Class.StartDate, e.Class.EndDate })
             .ToListAsync();
 
@@ -86,7 +86,7 @@ public class TeacherStudentsController : TeacherControllerBase
 
         // Chuyên cần theo từng lớp mình dạy
         var attendance = await Db.Attendances.AsNoTracking()
-            .Where(a => a.StudentId == id && a.Class.TeacherId == TeacherId)
+            .Where(a => a.StudentId == id && a.Class.TeacherId == TeacherId && a.Class.DeletedAt == null)
             .GroupBy(a => a.ClassId)
             .Select(g => new
             {
@@ -98,7 +98,7 @@ public class TeacherStudentsController : TeacherControllerBase
             })
             .ToListAsync();
         var recentAbsences = await Db.Attendances.AsNoTracking()
-            .Where(a => a.StudentId == id && a.Class.TeacherId == TeacherId && a.Status != "Present")
+            .Where(a => a.StudentId == id && a.Class.TeacherId == TeacherId && a.Class.DeletedAt == null && a.Status != "Present")
             .OrderByDescending(a => a.Date)
             .Select(a => new { a.ClassId, ClassName = a.Class.Name, a.Date, a.Status, a.Note })
             .Take(10)

@@ -1,6 +1,7 @@
 import SectionHeading from "../ui/SectionHeading";
 import Button from "../ui/Button";
 import "./HomeFaq.css";
+import { paths } from "../../data/publicPaths";
 
 const questions = [
   { title: "Chưa biết trình độ của mình thì chọn khóa nào?", text: "Bạn có thể bắt đầu bằng phần gợi ý khóa học trên trang chủ. Kết quả là định hướng tham khảo; hãy trao đổi thêm với trung tâm trước khi quyết định đăng ký." },
@@ -10,7 +11,7 @@ const questions = [
 
 export default function HomeFaq() {
   return <section className="home-faq container">
-    <div className="home-faq__intro"><SectionHeading kicker="Trước khi bắt đầu" title="Bạn hỏi, chúng tôi giải đáp"/><p>Một vài thông tin giúp bạn chọn chương trình dễ dàng hơn.</p><Button to="/lien-he" variant="outline">Tôi cần tư vấn thêm →</Button></div>
+    <div className="home-faq__intro"><SectionHeading kicker="Trước khi bắt đầu" title="Bạn hỏi, chúng tôi giải đáp"/><p>Một vài thông tin giúp bạn chọn chương trình dễ dàng hơn.</p><Button to={paths.contact} variant="outline">Tôi cần tư vấn thêm →</Button></div>
     <div className="home-faq__questions">{questions.map(question => <details key={question.title}><summary>{question.title}</summary><p>{question.text}</p></details>)}</div>
   </section>;
 }

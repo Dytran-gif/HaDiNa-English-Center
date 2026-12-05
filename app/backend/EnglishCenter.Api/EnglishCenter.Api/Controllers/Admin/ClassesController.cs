@@ -6,6 +6,7 @@ using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 
 namespace EnglishCenter.Api.Controllers.Admin;
 
@@ -17,12 +18,14 @@ public class ClassesController : ControllerBase
     private readonly AppDbContext _db;
     private readonly ScheduleService _schedules;
     private readonly EnrollmentService _enrollments;
+    private readonly IWebHostEnvironment _env;
 
-    public ClassesController(AppDbContext db, ScheduleService schedules, EnrollmentService enrollments)
+    public ClassesController(AppDbContext db, ScheduleService schedules, EnrollmentService enrollments, IWebHostEnvironment env)
     {
         _db = db;
         _schedules = schedules;
         _enrollments = enrollments;
+        _env = env;
     }
 
     private static DateOnly Today() => AppTime.Today;
@@ -140,8 +143,11 @@ public class ClassesController : ControllerBase
                 case "finished":
                     query = query.Where(c => today > c.EndDate);
                     break;
+                case "active":   // tab "Đang hoạt động": sắp mở + đang học (lớp đã kết thúc nằm ở tab Lịch sử)
+                    query = query.Where(c => today <= c.EndDate);
+                    break;
                 default:
-                    return BadRequest(new { message = "status phải là Upcoming, Ongoing hoặc Finished" });
+                    return BadRequest(new { message = "status phải là Upcoming, Ongoing, Active hoặc Finished" });
             }
         }
 
@@ -205,8 +211,10 @@ public class ClassesController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(ClassRequest req)
     {
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        await CoursesController.LockCourseAsync(_db, req.CourseId);   // không chen vào lúc khóa đang bị lưu trữ
         var course = await _db.Courses.FindAsync(req.CourseId);
-        if (course == null)
+        if (course == null || course.DeletedAt != null)   // khóa đã lưu trữ không xếp lớp được
             return BadRequest(new { message = "Khóa học không tồn tại" });
 
         var teacherError = await TeacherAvailabilityError(req.TeacherId, null);
@@ -235,6 +243,7 @@ public class ClassesController : ControllerBase
         };
         _db.Classes.Add(cls);
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
 
         var result = await BuildDetail(cls.Id);
         return CreatedAtAction(nameof(GetById), new { id = cls.Id }, result);
@@ -252,8 +261,9 @@ public class ClassesController : ControllerBase
         if (cls.DeletedAt != null)
             return Conflict(new { message = "Lớp đã được lưu trữ, không sửa được" });
 
+        await CoursesController.LockCourseAsync(_db, req.CourseId);
         var course = await _db.Courses.FindAsync(req.CourseId);
-        if (course == null)
+        if (course == null || course.DeletedAt != null)   // khóa đã lưu trữ không xếp lớp được
             return BadRequest(new { message = "Khóa học không tồn tại" });
 
         var teacherError = await TeacherAvailabilityError(req.TeacherId, cls.TeacherId);
@@ -326,19 +336,34 @@ public class ClassesController : ControllerBase
         if (cls == null || cls.DeletedAt != null)
             return NotFound(new { message = "Không tìm thấy lớp học" });
 
-        // Chưa có học viên nào: xóa hẳn như trước
+        var finished = ClassCalendar.Status(cls.StartDate, cls.EndDate, Today()) == ClassCalendar.Finished;
+
+        // Chưa có học viên: xóa hẳn. Bài tập GV giao cho lớp (FK Assignments -> Classes là Restrict) xóa cùng transaction,
+        // file của bài tập chỉ xóa sau khi commit (rollback thì file vẫn còn).
         if (!await _db.Enrollments.AnyAsync(e => e.ClassId == id))
         {
-            _db.Classes.Remove(cls);   // lịch học của lớp tự xóa theo (cascade)
-            await _db.SaveChangesAsync();
+            var assignments = await _db.AssignmentFiles.Where(a => a.ClassId == id).ToListAsync();
+            var assignmentIds = assignments.Select(a => a.Id).ToList();
+            assignments.AddRange(await _db.AssignmentFiles
+                .Where(a => a.AssignmentId != null && assignmentIds.Contains(a.AssignmentId.Value) && a.ClassId != id).ToListAsync());
+            _db.AssignmentFiles.RemoveRange(assignments);
+            _db.Classes.Remove(cls);   // lịch học, điểm danh của lớp tự xóa theo (cascade)
+            try { await _db.SaveChangesAsync(); }
+            catch (DbUpdateException error) when (error.InnerException is SqlException { Number: 547 })
+            {
+                return Conflict(new { message = "Lớp vẫn còn dữ liệu liên quan (đánh giá, nhận xét...), không thể xóa. Hãy tải lại danh sách." });
+            }
             await tx.CommitAsync();
+            foreach (var a in assignments) AssignmentFileStorage.Delete(_env, a.FilePath);
             return NoContent();
         }
 
-        // Có học viên: chỉ lớp ĐÃ KẾT THÚC mới "xóa" được, và là LƯU TRỮ (ẩn khỏi danh sách) chứ không xóa dữ liệu,
-        // vì ghi danh mang phiếu thu (doanh thu, biên lai), điểm danh, bài tập, đánh giá của học viên.
-        if (ClassCalendar.Status(cls.StartDate, cls.EndDate, Today()) != ClassCalendar.Finished)
+        // Có học viên + lớp chưa kết thúc: không xóa được
+        if (!finished)
             return Conflict(new { message = "Lớp đang học hoặc sắp khai giảng đã có học viên, không thể xóa. Hãy rút học viên hoặc chờ lớp kết thúc." });
+
+        // Có học viên + lớp ĐÃ KẾT THÚC (tab Lịch sử): XÓA MỀM (DeletedAt) - ẩn ở Admin, Giáo viên, Học viên,
+        // dữ liệu vẫn trong DB vì ghi danh mang phiếu thu (doanh thu, biên lai), điểm danh, bài tập, đánh giá.
 
         cls.DeletedAt = AppTime.Now;
         await _db.SaveChangesAsync();
@@ -369,6 +394,11 @@ public class ClassesController : ControllerBase
             .FirstOrDefaultAsync(e => e.Id == enrollmentId && e.ClassId == id);
         if (enrollment == null)
             return NotFound(new { message = "Không tìm thấy ghi danh trong lớp này" });
+
+        // Lớp đã kết thúc: học viên đã học xong, không rút được nữa (FE cũng ẩn nút "Rút khỏi lớp")
+        var cls = await _db.Classes.FindAsync(id);
+        if (cls != null && ClassCalendar.Status(cls.StartDate, cls.EndDate, Today()) == ClassCalendar.Finished)
+            return Conflict(new { message = "Lớp đã kết thúc, không thể rút học viên" });
 
         var result = await _enrollments.WithdrawAsync(enrollment.StudentId, enrollmentId);
         if (!result.Success)

@@ -2,20 +2,28 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { request } from "../../services/apiClient";
+import { NOTIFICATIONS_CHANGED } from "../../services/notificationEvents";
 
 // Chấm đỏ thông báo cho 3 vai trò. Máy chủ trả số đếm; FE:
-// - hỏi lại mỗi 30 giây và khi quay lại tab,
+// - hỏi khi mở layout, rồi mỗi 60 giây khi tab đang hiện; quay lại tab (ẩn -> hiện) thì hỏi nếu lần trước đã ≥ 30 giây.
+//   KHÔNG hỏi lại khi cửa sổ chỉ lấy lại focus (bấm DevTools rồi quay lại) và KHÔNG hỏi khi chuyển trang;
+// - người dùng vừa thao tác làm đổi số (sự kiện NOTIFICATIONS_CHANGED, vd Admin xóa yêu cầu tư vấn / xác nhận phiếu thu)
+//   hoặc có yêu cầu tư vấn mới từ tab khác (storage) -> hỏi lại đúng một lần;
+// - mỗi lúc chỉ một request; lượt hỏi định kỳ bỏ qua nếu đang có request,
 // - với mục "mới kể từ lần xem" (seenParam): lưu mốc đã xem = giờ MÁY CHỦ khi người dùng mở trang đó,
 // - so với lần hỏi trước để bật pop-up đỏ khi số tăng.
 export type NotificationRole = "admin" | "teacher" | "student";
 
 interface Source { key: string; path: string; seenParam?: string }
 
-const SOURCES: Record<NotificationRole, { endpoint: string; items: Source[] }> = {
+// changeEvents / storageKeys: sự kiện cùng tab / key localStorage (tab khác) báo số đếm có thể đã đổi -> hỏi lại 1 lần
+const SOURCES: Record<NotificationRole, { endpoint: string; items: Source[]; changeEvents?: string[]; storageKeys?: string[] }> = {
   admin: {
     endpoint: "/api/admin/notifications",
+    // Trang public gửi yêu cầu tư vấn (services/consultations.ts)
+    changeEvents: ["consultations-changed"],
+    storageKeys: ["ecw_consultations_revision"],
     items: [
-      { key: "course-registrations", path: "/admin/course-registrations" },
       { key: "payments", path: "/admin/payments" },
       { key: "reviews", path: "/admin/reviews" },
       { key: "consultations", path: "/admin/consultations", seenParam: "consultationsSince" },
@@ -37,11 +45,16 @@ const SOURCES: Record<NotificationRole, { endpoint: string; items: Source[] }> =
   },
 };
 
-export const POLL_MS = 30_000;
+export const POLL_MS = 60_000;
+// Quay lại tab / lượt hỏi định kỳ: bỏ qua nếu lần hỏi trước chưa được chừng này
+const MIN_GAP_MS = 30_000;
+// Nhiều sự kiện "đã đổi" liền nhau (vd ghi danh: POST + tải lại danh sách) chỉ gây một lượt hỏi
+const CHANGE_DEBOUNCE_MS = 300;
 const TOAST_MS = 8_000;
 
 export interface NotificationCount { key: string; path: string; count: number }
-export interface NotificationToast { id: number; key: string; path: string; added: number }
+// detail: nội dung cụ thể khi chỉ có 1 thông báo mới (vd "HV0012 … đã thanh toán … cho lớp …")
+export interface NotificationToast { id: number; key: string; path: string; added: number; detail?: string | null }
 
 // Một thông báo trong lịch sử (bảng Notifications ở DB - đồng bộ mọi máy)
 export interface NotificationEvent {
@@ -53,7 +66,8 @@ export interface NotificationEvent {
   read: boolean;
 }
 
-interface HistoryItem { id: number; type: string; detail?: string | null; at: string; read: boolean }
+// link: đường dẫn riêng của thông báo (vd biên lai QR); không có thì mở trang của mục
+interface HistoryItem { id: number; type: string; detail?: string | null; at: string; read: boolean; link?: string | null }
 interface Response { now: string; items: { key: string; count: number }[]; history?: HistoryItem[] }
 
 const storageKey = (role: string, userId: number, key: string) => `notif.seen.${role}.${userId}.${key}`;
@@ -76,9 +90,17 @@ export default function useNotifications(role: NotificationRole) {
   const eventsRef = useRef<NotificationEvent[]>([]);
   eventsRef.current = events;
   const userId = user?.user_id;
+  const inFlight = useRef(false);   // đang có request: lượt hỏi khác bỏ qua (StrictMode gắn effect 2 lần cũng chỉ 1 request)
+  const again = useRef(false);      // có thay đổi trong lúc đang hỏi -> hỏi thêm đúng 1 lần sau khi xong
+  const lastFetch = useRef(0);
+  // Tài khoản hiện tại (đọc qua ref): đổi tài khoản khi đang có request thì kết quả cũ bị bỏ và hỏi lại cho tài khoản mới
+  const session = useRef({ token, userId });
+  session.current = { token, userId };
+  const flightUser = useRef<number | undefined>(undefined);   // tài khoản của request đang chạy
+  const countsUser = useRef<number | undefined>(undefined);   // tài khoản của số đếm "lần trước" (so để bật pop-up)
 
-  const refresh = useCallback(async () => {
-    if (!token || userId === undefined) return;
+  // Một lượt hỏi số đếm + lịch sử (chỉ đọc ref / state setter nên không đổi theo mỗi lần render)
+  const load = useCallback(async (token: string, userId: number) => {
     const pathname = pathRef.current;
     const onPage = (s: Source) => pathname === s.path || pathname.startsWith(s.path + "/");
     const params = new URLSearchParams();
@@ -91,6 +113,8 @@ export default function useNotifications(role: NotificationRole) {
       const qs = params.toString();
       data = await request<Response>(`${source.endpoint}${qs ? `?${qs}` : ""}`, token);
     } catch { return; } // mất mạng / 401: giữ số cũ, lần sau hỏi lại
+    if (session.current.userId !== userId) return;   // đã đổi tài khoản trong lúc chờ: bỏ kết quả của tài khoản cũ
+    if (countsUser.current !== userId) { previous.current = null; countsUser.current = userId; }
 
     lastNow.current = data.now;
     const next = source.items.map(s => {
@@ -104,7 +128,12 @@ export default function useNotifications(role: NotificationRole) {
     const before = previous.current;
     if (before) {
       const fresh = next.filter(n => n.count > (before[n.key] ?? 0) && !onPage(source.items.find(s => s.key === n.key)!))
-        .map(n => ({ id: ++toastId.current, key: n.key, path: n.path, added: n.count - (before[n.key] ?? 0) }));
+        .map(n => {
+          const added = n.count - (before[n.key] ?? 0);
+          // Đúng 1 thông báo mới: hiện nội dung cụ thể (ai, lớp nào) và mở thẳng nơi liên quan
+          const latest = added === 1 ? (data.history ?? []).find(h => h.type === n.key && !h.read) : undefined;
+          return { id: ++toastId.current, key: n.key, path: latest?.link ?? n.path, added, detail: latest?.detail };
+        });
       if (fresh.length) setToasts(t => [...t, ...fresh].slice(-4));
     }
     previous.current = Object.fromEntries(next.map(n => [n.key, n.count]));
@@ -122,12 +151,30 @@ export default function useNotifications(role: NotificationRole) {
     setEvents(history.map(h => ({
       id: String(h.id),
       key: h.type,
-      path: source.items.find(i => i.key === h.type)?.path ?? "/",
+      path: h.link ?? source.items.find(i => i.key === h.type)?.path ?? "/",
       detail: h.detail,
       at: h.at,
       read: h.read || readKeys.has(h.type),
     })));
-  }, [token, userId, role, source]);
+  }, [role, source]);
+
+  // force = true: do thao tác làm đổi số -> nếu đang có request thì hỏi thêm một lần sau đó (kết quả đang chờ có thể là số cũ).
+  // Request đang chạy là của tài khoản khác (vừa đổi tài khoản) cũng hỏi lại một lần.
+  const refresh = useCallback(async (force = false) => {
+    if (!token || userId === undefined) return;
+    if (inFlight.current) { if (force || flightUser.current !== userId) again.current = true; return; }
+    inFlight.current = true;
+    try {
+      do {
+        again.current = false;
+        const current = session.current;
+        if (!current.token || current.userId === undefined) break;
+        flightUser.current = current.userId;
+        lastFetch.current = Date.now();
+        await load(current.token, current.userId);
+      } while (again.current);
+    } finally { inFlight.current = false; }
+  }, [token, userId, load]);
 
   // Vừa chuyển sang một trang có chấm đỏ: xóa chấm + lưu mốc "đã xem" ngay tại máy, và đánh dấu đã đọc lịch sử
   // của mục đó (1 lệnh POST, chỉ khi thật sự còn thông báo chưa đọc). Không gọi lại API đếm thông báo.
@@ -157,11 +204,28 @@ export default function useNotifications(role: NotificationRole) {
 
   useEffect(() => {
     void refresh();
-    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, POLL_MS);
-    const onFocus = () => void refresh();
-    window.addEventListener("focus", onFocus);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", onFocus); };
-  }, [refresh]);
+    const due = () => Date.now() - lastFetch.current >= MIN_GAP_MS;
+    // Hỏi định kỳ: bỏ qua khi tab đang ẩn, đang có request (refresh tự bỏ qua) hoặc vừa hỏi chưa lâu
+    const timer = window.setInterval(() => { if (!document.hidden && due()) void refresh(); }, POLL_MS);
+    const onVisible = () => { if (document.visibilityState === "visible" && due()) void refresh(); };
+    let changeTimer: number | undefined;
+    const onChanged = () => {
+      window.clearTimeout(changeTimer);
+      changeTimer = window.setTimeout(() => void refresh(true), CHANGE_DEBOUNCE_MS);
+    };
+    const onStorage = (event: StorageEvent) => { if (event.key && source.storageKeys?.includes(event.key)) onChanged(); };
+    const changeEvents = [NOTIFICATIONS_CHANGED, ...(source.changeEvents ?? [])];
+    document.addEventListener("visibilitychange", onVisible);
+    changeEvents.forEach(name => window.addEventListener(name, onChanged));
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(changeTimer);
+      document.removeEventListener("visibilitychange", onVisible);
+      changeEvents.forEach(name => window.removeEventListener(name, onChanged));
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [refresh, source]);
 
   // Pop-up tự tắt sau vài giây
   useEffect(() => {

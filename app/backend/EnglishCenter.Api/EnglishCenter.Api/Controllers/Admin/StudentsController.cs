@@ -61,8 +61,9 @@ public class StudentsController : ControllerBase
         var student = await Project(Students.Where(s => s.Id == id && s.DeletedAt == null), today).FirstOrDefaultAsync();
         if (student == null) return null;
 
+        // Bỏ lớp Admin đã xóa (Classes.DeletedAt); phiếu thu của lớp đó vẫn ở tab Lịch sử học phí
         var items = await _db.Enrollments
-            .Where(e => e.StudentId == id)
+            .Where(e => e.StudentId == id && e.Class.DeletedAt == null)
             .OrderByDescending(e => e.CreatedAt)
             .Select(e => new StudentEnrollmentItem
             {
@@ -102,9 +103,6 @@ public class StudentsController : ControllerBase
         student.Enrollments = items;
         return student;
     }
-
-    // Sinh mã học viên tiếp theo: HV0001, HV0002, ...
-    private Task<string> NextCode() => StudentCodeGenerator.NextAsync(_db);
 
     private Task<User?> GetStudent(int id) =>
         Students.FirstOrDefaultAsync(s => s.Id == id && s.DeletedAt == null);
@@ -171,37 +169,11 @@ public class StudentsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(StudentCreateRequest req)
     {
-        var email = req.Email.Trim();
-
-        if (await _db.Users.AnyAsync(u => u.Email == email))
-            return Conflict(new { message = "Email đã được sử dụng" });
-
-        // Một dòng Users duy nhất cho tài khoản + hồ sơ học viên
-        var student = new User
-        {
-            Email = email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.TempPassword),
-            Role = "student",
-            Code = await NextCode(),
-            FullName = req.FullName.Trim(),
-            DateOfBirth = req.DateOfBirth,
-            Phone = req.Phone.Trim(),
-            Address = req.Address?.Trim(),
-            ParentName = req.ParentName?.Trim(),
-            ParentPhone = req.ParentPhone?.Trim(),
-            Status = req.Status,
-            CreatedAt = AppTime.Now
-        };
-        _db.Users.Add(student);
-
-        try
-        {
-            await _db.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return Conflict(new { message = "Không thể tạo học viên (trùng email hoặc mã), vui lòng thử lại" });
-        }
+        // Dùng chung với "Ghi danh" từ yêu cầu tư vấn (AdminStudentAccounts.cs)
+        var (student, status, error) = await AdminStudentAccounts.CreateAsync(_db, new StudentAccountInput(
+            req.FullName, req.Email, req.Phone, req.TempPassword, req.DateOfBirth, req.Address, req.ParentName, req.ParentPhone, req.Status));
+        if (student == null)
+            return StatusCode(status, new { message = error });
 
         var result = await Project(Students.Where(s => s.Id == student.Id), Today()).FirstAsync();
         return CreatedAtAction(nameof(GetById), new { id = student.Id }, result);
@@ -329,6 +301,12 @@ public class StudentsController : ControllerBase
     [HttpDelete("{id}/enrollments/{enrollmentId}")]
     public async Task<IActionResult> Withdraw(int id, int enrollmentId)
     {
+        // Cùng luật với ClassesController.RemoveStudent: lớp đã kết thúc thì không rút được
+        var cls = await _db.Enrollments.Where(e => e.Id == enrollmentId && e.StudentId == id)
+            .Select(e => new { e.Class.StartDate, e.Class.EndDate }).FirstOrDefaultAsync();
+        if (cls != null && ClassCalendar.Status(cls.StartDate, cls.EndDate, Today()) == ClassCalendar.Finished)
+            return Conflict(new { message = "Lớp đã kết thúc, không thể rút học viên" });
+
         var result = await _enrollments.WithdrawAsync(id, enrollmentId);
         if (!result.Success)
             return StatusCode(result.StatusCode, new { message = result.Message });

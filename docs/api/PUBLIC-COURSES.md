@@ -2,16 +2,17 @@
 
 ## Nguồn dữ liệu
 
-- Public chỉ dùng `GET /api/public/courses`: cùng bảng Courses do Admin quản lý, lọc `IsPublished`. Không sao chép, ghi đè hay tạo lại khóa học. Không migration.
+- Public chỉ dùng `GET /api/public/courses`: cùng bảng Courses do Admin quản lý, lọc `IsPublished` và bỏ khóa Admin đã lưu trữ (`DeletedAt`, từ 05/12/2026: slug của khóa lưu trữ trả 404; tạo lại khóa cùng tên thì slug trỏ sang khóa mới). Không sao chép, ghi đè hay tạo lại khóa học. Không migration.
 - Tên, mô tả, slug, band, số buổi, buổi/tuần, ảnh, học phí, giảm giá và giá sau giảm đều lấy từ BE. Giá hiển thị theo `final_price` do BE tính; FE không ghi/cập nhật giá.
-- Public detail `/khoa-hoc/{slug}` tra slug thật của DB; không còn bắt buộc slug nằm trong danh sách tĩnh. Các slug hiện có trong DB giữ nguyên. Slug không tồn tại/khóa ẩn không dùng nội dung mẫu thay thế.
+- Public detail `/courses/{slug}` tra slug thật của DB; không còn bắt buộc slug nằm trong danh sách tĩnh. Các slug hiện có trong DB giữ nguyên. Slug không tồn tại/khóa ẩn không dùng nội dung mẫu thay thế.
+- `open_classes` (05/12/2026): chỉ lớp `EndDate >= hôm nay` và chưa lưu trữ (`Classes.DeletedAt` null); sắp xếp lớp `Upcoming` trước theo ngày khai giảng, rồi `Ongoing`. Mỗi lớp: `{ id, name, start_date, end_date ("yyyy-MM-dd"), status: "Upcoming"|"Ongoing", teacher_name, teacher_slug, max_students, seats_left, schedule }`. `max_students` = sĩ số tối đa (mới), `seats_left` = `max(0, max_students − số ghi danh Active)`. Không trả tên học viên hay dữ liệu riêng tư.
 - Endpoint list/detail trả `Cache-Control: no-store,no-cache`. Link giáo viên trong lớp chỉ trỏ đến hồ sơ public của giáo viên đang dạy, tài khoản không khóa.
 
 ## Các nơi dùng chung catalog
 
 - Homepage: 6 khóa đầu theo thứ tự API (tên), kèm liên kết xem tất cả và tổng số khóa.
-- `/khoa-hoc`: toàn bộ khóa được công bố, không còn bộ lọc danh mục tĩnh vì Courses hiện không có quan hệ danh mục tương ứng.
-- Chi tiết: tên/mô tả/band/số buổi/tần suất/học phí và các lớp đang mở theo ID thật. Không hiển thị syllabus/trình độ/thời lượng tuần tự gán từ dữ liệu cũ.
+- `/courses`: toàn bộ khóa được công bố, không còn bộ lọc danh mục tĩnh vì Courses hiện không có quan hệ danh mục tương ứng.
+- Chi tiết `/courses/{slug}` (từ 05/12/2026): **chỉ** danh sách lớp đang mở của khóa (h1 "Lớp đang mở"): tên lớp, trạng thái, lịch tuần, ngày bắt đầu – kết thúc, giáo viên (link `/teachers/{teacher_slug}` khi có), sĩ số "Còn X/Y chỗ" / "Đã đủ" (API cũ thiếu `max_students` thì "Còn X chỗ"), nút "Đăng ký" mở form đăng ký **khóa** (chưa có đăng ký theo lớp). Không còn hiện tên khóa, mô tả, giá, ô tóm tắt và mục "Giáo viên giảng dạy"; giá vẫn ở thẻ khóa tại `/courses`.
 - Header submenu, footer, form tư vấn và khảo sát đều lấy khóa/slug từ catalog. Khảo sát chỉ gợi ý trong các khóa hiện có, hoặc dẫn về danh sách nếu không tìm được khóa phù hợp.
 - `data/courses.ts` giữ nguyên như nội dung cũ chưa sử dụng để tránh xóa mất nguồn; không còn import vào giao diện đang chạy.
 

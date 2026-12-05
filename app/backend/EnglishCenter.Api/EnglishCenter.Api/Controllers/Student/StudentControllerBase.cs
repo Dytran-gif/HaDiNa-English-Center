@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Entities;
 using EnglishCenter.Api.Services;
@@ -50,7 +50,10 @@ public abstract class StudentControllerBase : ControllerBase, IAsyncActionFilter
 
     protected ObjectResult Error(int statusCode, string message) => StatusCode(statusCode, new { message });
 
-    protected IQueryable<Enrollment> MyEnrollments => Db.Enrollments.Where(e => e.StudentId == StudentId);
+    // Ghi danh của mình, BỎ lớp Admin đã xóa (Classes.DeletedAt) - dùng cho khóa học, lịch, lịch sử, đánh giá
+    protected IQueryable<Enrollment> MyEnrollments => Db.Enrollments.Where(e => e.StudentId == StudentId && e.Class.DeletedAt == null);
+    // Kể cả lớp đã xóa - chỉ cho Học phí (biên lai đã đóng / khoản còn nợ vẫn phải thấy)
+    protected IQueryable<Enrollment> MyEnrollmentsWithDeleted => Db.Enrollments.Where(e => e.StudentId == StudentId);
 
     public record ClassRef(int ClassId, int CourseId, int TeacherId);
 
@@ -103,9 +106,10 @@ public abstract class StudentControllerBase : ControllerBase, IAsyncActionFilter
                 + $" {g.Key.StartTime:HH\\:mm}–{g.Key.EndTime:HH\\:mm}"));
     }
 
-    protected async Task<List<MyEnrollment>> LoadMyEnrollmentsAsync(System.Linq.Expressions.Expression<Func<Enrollment, bool>>? filter = null)
+    protected async Task<List<MyEnrollment>> LoadMyEnrollmentsAsync(System.Linq.Expressions.Expression<Func<Enrollment, bool>>? filter = null,
+        bool includeDeletedClasses = false)
     {
-        var q = MyEnrollments.AsNoTracking();
+        var q = (includeDeletedClasses ? MyEnrollmentsWithDeleted : MyEnrollments).AsNoTracking();
         if (filter != null) q = q.Where(filter);
         var rows = await q.OrderBy(e => e.Class.StartDate).ThenBy(e => e.Id)
             .Select(e => new

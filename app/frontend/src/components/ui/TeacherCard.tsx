@@ -2,6 +2,7 @@ import type { Teacher } from "../../types";
 import InitialsBlock from "./InitialsBlock";
 import Button from "./Button";
 import "./TeacherCard.css";
+import { paths } from "../../data/publicPaths";
 
 interface TeacherCardProps {
   teacher: Teacher;
@@ -26,7 +27,7 @@ export default function TeacherCard({ teacher }: TeacherCardProps) {
         {teacher.rating != null && (
           <p className="teacher-card__rating">★ {teacher.rating.toFixed(1)} · {teacher.review_count} đánh giá</p>
         )}
-        <Button to={`/giao-vien/${teacher.slug}`} variant="ghost">
+        <Button to={paths.teacher(teacher.slug)} variant="ghost">
           Xem hồ sơ →
         </Button>
       </div>

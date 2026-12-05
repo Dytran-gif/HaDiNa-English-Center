@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EnglishCenter.Api.Controllers.StudentPortal;
 
 // Danh sách khóa học của trung tâm cho trang Courses của học viên.
-// Đăng ký học: chọn khóa -> GET {courseId}/classes chọn lớp -> POST api/student/enrollments { classId }.
+// Đăng ký học: chọn khóa -> GET {courseId}/classes chọn lớp -> thanh toán QR (api/student/enrollment-checkouts).
 [Route("api/student/courses")]
 public class CoursesController : StudentControllerBase
 {
@@ -32,7 +32,7 @@ public class CoursesController : StudentControllerBase
     {
         var today = AppTime.Today;
         var rows = await _db.Courses.AsNoTracking()
-            .Where(c => c.IsPublished && c.Classes.Any(x => x.EndDate >= today))
+            .Where(c => c.IsPublished && c.DeletedAt == null && c.Classes.Any(x => x.EndDate >= today))
             .OrderBy(c => c.Name)
             .Select(c => new
             {
@@ -52,7 +52,7 @@ public class CoursesController : StudentControllerBase
         // Giáo viên của từng khóa (lấy từ các lớp của khóa, bỏ trùng)
         var courseIds = rows.Select(r => r.Id).ToList();
         var teachers = await _db.Classes.AsNoTracking()
-            .Where(c => courseIds.Contains(c.CourseId))
+            .Where(c => courseIds.Contains(c.CourseId) && c.DeletedAt == null)
             .Select(c => new { c.CourseId, TeacherName = c.Teacher.FullName })
             .Distinct()
             .ToListAsync();
@@ -111,7 +111,7 @@ public class CoursesController : StudentControllerBase
                 .Select(e => (int?)e.ClassId).FirstOrDefaultAsync();
 
         // Giáo viên của lớp mình (hoặc của khóa khi chưa xếp lớp)
-        var teachersQuery = _db.Classes.AsNoTracking().Where(c => c.CourseId == courseId);
+        var teachersQuery = _db.Classes.AsNoTracking().Where(c => c.CourseId == courseId && c.DeletedAt == null);
         if (myClassId != null) teachersQuery = teachersQuery.Where(c => c.Id == myClassId);
         var teachers = await teachersQuery
             .Select(c => new { c.Teacher.FullName, c.Teacher.Specialty, c.Teacher.Degree })
@@ -119,7 +119,7 @@ public class CoursesController : StudentControllerBase
             .ToListAsync();
 
         // Các lớp: lớp của mình luôn hiện (kể cả đã kết thúc); chưa xếp lớp thì các lớp còn mở
-        var classesQuery = _db.Classes.AsNoTracking().Where(c => c.CourseId == courseId);
+        var classesQuery = _db.Classes.AsNoTracking().Where(c => c.CourseId == courseId && c.DeletedAt == null);
         classesQuery = myClassId != null
             ? classesQuery.Where(c => c.Id == myClassId)
             : classesQuery.Where(c => c.EndDate >= AppTime.Today);
@@ -193,13 +193,13 @@ public class CoursesController : StudentControllerBase
     [HttpGet("{courseId:int}/classes")]
     public async Task<IActionResult> GetClasses(int courseId)
     {
-        var course = await _db.Courses.AsNoTracking().Where(c => c.Id == courseId && c.IsPublished)
+        var course = await _db.Courses.AsNoTracking().Where(c => c.Id == courseId && c.IsPublished && c.DeletedAt == null)
             .Select(c => new { c.Tuition, c.DiscountPercent, c.TotalSessions }).FirstOrDefaultAsync();
         if (course == null) return Error(404, "Không tìm thấy khóa học");
 
         var today = AppTime.Today;
         var rows = await _db.Classes.AsNoTracking()
-            .Where(c => c.CourseId == courseId && c.EndDate >= today)
+            .Where(c => c.CourseId == courseId && c.DeletedAt == null && c.EndDate >= today)
             .OrderBy(c => c.StartDate).ThenBy(c => c.Id)
             .Select(c => new
             {

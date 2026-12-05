@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EnglishCenter.Api.Controllers.TeacherPortal;
 
 // Hồ sơ giới thiệu trên website (bảng PublicTeacherProfiles, gắn TeacherId) + đánh giá học viên về mình.
-// Trang /giao-vien của website đọc đúng hồ sơ này: tên, ảnh lấy từ tài khoản giáo viên, khóa phụ trách lấy từ lớp thật.
+// Trang /teachers của website đọc đúng hồ sơ này: tên, ảnh lấy từ tài khoản giáo viên, khóa phụ trách lấy từ lớp thật.
 [Route("api/teacher")]
 public class TeacherPublicProfileController : TeacherControllerBase
 {

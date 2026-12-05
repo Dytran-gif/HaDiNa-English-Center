@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
 import { primaryNav } from "../../data/siteConfig";
+import { paths } from "../../data/publicPaths";
 import useBrandName from "../../services/useBrandName";
 import "../../styles/public-theme.css";
 
@@ -11,7 +12,7 @@ interface PageShellProps {
   title?: string; // tiêu đề trang cho tab trình duyệt; bỏ trống thì lấy theo menu
 }
 
-const extraTitles: Record<string, string> = { "/dang-nhap": "Đăng nhập", "/dang-ky": "Đăng ký học" };
+const extraTitles: Record<string, string> = { [paths.login]: "Đăng nhập", [paths.register]: "Đăng ký học" };
 
 export default function PageShell({ children, title }: PageShellProps) {
   const { pathname } = useLocation();

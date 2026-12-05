@@ -29,9 +29,12 @@ Dữ liệu dùng chung với Teacher (bảng nào bên nào ghi): xem mục cu�
 | GET | `/api/student/classes?status=Ongoing\|Upcoming\|Finished` | Lớp đã/đang học: khóa, GV, lịch tuần, `progressPercent`, `attendanceRate` |
 | GET | `/api/student/classes/{id}` | Chi tiết: syllabus (bài nào đã dạy), danh sách buổi, tài liệu từng buổi. 404 nếu không học lớp này |
 | GET | `/api/student/courses` ✅ | Danh sách khóa học của trung tâm (trang Courses): mảng khóa học theo type `Course` trong FE `GeneralTypes.ts`; `imageUrl` luôn `null` vì bảng Courses chưa có cột ảnh (FE tự dùng ảnh mặc định) |
-| POST | `/api/student/courses/{id}/register` ✅ | Đăng ký giả lập: tạo `Enrollment` (status `Active`, snapshot học phí từ khóa) vào **lớp đầu tiên** của khóa. `409` nếu đã có enrollment bất kỳ cho khóa này (chặn đăng ký trùng) hoặc khóa chưa có lớp. Trả `201 { id, message }` |
 | GET | `/api/student/enrollments` ✅ | Các ghi danh của học viên (khối Registered Courses trang Courses): `[{ enrollmentId, status, course }]`, mới nhất trước |
 | DELETE | `/api/student/enrollments/{id}` ✅ | Hủy ghi danh của chính mình. `409` nếu ghi danh **đã thanh toán** (có phiếu thu) — không cho tự hủy |
+| POST | `/api/student/enrollments` | **Không dùng**: trả `403` — học viên đăng ký lớp bằng cách thanh toán QR (dưới) |
+| GET | `/api/student/courses/{id}/classes` ✅ | Lớp của khóa: lịch, sĩ số, `isFull`, `canEnroll`, `reason` (trùng lịch / đang học khóa này) — dùng cho hộp chọn lớp |
+| GET | `/api/student/enrollment-checkouts/eligibility?courseId=` ✅ | (2026-12-05) Giới hạn đăng ký (`message`) + học phí máy chủ sẽ thu cho từng lớp (`quotes`). Chi tiết: [QR-PAYMENT-SIM.md](./QR-PAYMENT-SIM.md) |
+| POST | `/api/student/enrollment-checkouts` ✅ | (2026-12-05) `{ classId }` → mã QR 30 giây. **Chỉ ghi danh khi thanh toán thành công** (ghi danh + phiếu thu một transaction). Thay luồng cũ `course-registrations` (đã gỡ, xem [COURSE-REGISTRATIONS.md](./COURSE-REGISTRATIONS.md)) |
 
 ## 3. Lịch học & yêu cầu 🔵 (plan 11) — phần Lịch học ✅
 

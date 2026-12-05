@@ -75,7 +75,7 @@ public class DashboardController : StudentControllerBase
         }
 
         // Tổng học phí còn phải đóng (mọi ghi danh chưa nghỉ) - cùng cách tính với trang Học phí, để dashboard không phải gọi thêm API đó
-        var unpaidTotal = (await LoadMyEnrollmentsAsync(e => e.Status != "Dropped")).Sum(r => r.Balance.Remaining);
+        var unpaidTotal = (await LoadMyEnrollmentsAsync(e => e.Status != "Dropped", includeDeletedClasses: true)).Sum(r => r.Balance.Remaining);
 
         return Ok(new StudentDashboardDto
         {

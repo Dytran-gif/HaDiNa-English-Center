@@ -19,7 +19,7 @@ import TableSkeleton from "../Ui/TableSkeleton";
 import { InputField, SelectField, TextareaField } from "../Ui/FormField";
 import useToast from "../Ui/useToast";
 import { Pager } from "./AdminUi";
-import { display, money } from "./adminFormat";
+import { deleteMessage, display, money } from "./adminFormat";
 import SearchField from "./SearchField";
 import "../../admin-shared.css";
 import "./AdminApi.css";
@@ -68,9 +68,9 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
   function closeEditor() { if(busy)return; setOpen(false); setEditorLoading(false); setParams(previous => { const next = new URLSearchParams(previous); next.delete("edit"); next.delete("action"); return next; },{replace:true}); }
   function edit(row?:AdminRecord) { setEditorLoading(false); setParams(previous => { const next = new URLSearchParams(previous); next.delete("edit"); next.delete("action"); return next; },{replace:true}); setEditing(row?.id ?? null); setForm(makeForm(row)); setFieldErrors({}); setActionError(""); setOpen(true); }
   function updateField(key:string,value:string) { setForm(previous => ({...previous,[key]:value})); setFieldErrors(previous => {const next={...previous};delete next[key.toLowerCase()];if(key==="bandFrom"||key==="bandTo"){delete next.bandfrom;delete next.bandto;}return next;}); }
-  async function mutate(action:()=>Promise<unknown>,success:string,deleted=false,rethrow=false) {
+  async function mutate(action:()=>Promise<unknown>,success:string|((result:unknown)=>string),deleted=false,rethrow=false) {
     if(busy)return false;setBusy(true);setActionError("");setFieldErrors({});
-    try {await action();list.reload();if(config.path==="teachers")notifyTeachersChanged();notify({title:success});if(deleted&&rows.length===1&&page>1)changeParam("page",String(page-1));return true;}
+    try {const result=await action();list.reload();if(config.path==="teachers")notifyTeachersChanged();notify({title:typeof success==="string"?success:success(result)});if(deleted&&rows.length===1&&page>1)changeParam("page",String(page-1));return true;}
     catch(reason){setActionError(errorText(reason));if(reason instanceof ApiError)setFieldErrors(Object.fromEntries(Object.entries(reason.fieldErrors).map(([key,errors])=>[key.split(".").at(-1)!.toLowerCase(),errors.join(" ")])));if(rethrow)throw reason;return false;}
     finally{setBusy(false);}
   }
@@ -97,7 +97,7 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
       {config.search&&<SearchField label={`Tìm ${config.singular}`} placeholder={`Nhập ${accounts?"tên hoặc thông tin cần tìm":"tên "+config.singular}…`} value={params.get("search")??""} onSearch={value=>changeParam("search",value)}/>}
       {config.status&&<SelectField label="Trạng thái" value={params.get("status")??""} onChange={event=>changeParam("status",event.target.value)} options={[{value:"",label:"Tất cả trạng thái"},...config.status.map(value=>({value,label:display(value)}))]}/>}
       {config.path==="teachers"&&<TeacherSpecialtyFilter value={params.get("specialty")??""} onChange={value=>changeParam("specialty",value)}/>}
-      {filtered&&<Button variant="ghost" onClick={()=>setParams({})}>Xóa bộ lọc</Button>}<Button icon="refresh" loading={list.loading} onClick={list.reload}>Tải lại</Button>
+      {filtered&&<Button variant="ghost" onClick={()=>setParams({})}>Xóa bộ lọc</Button>}<Button icon="refresh" loading={list.loading||list.refreshing} onClick={list.reload}>Tải lại</Button>
     </div>
     {list.error&&<Notice tone="error" title="Không tải được danh sách" action={<Button onClick={list.reload}>Thử lại</Button>}>{list.error}</Notice>}
     {actionError&&!open&&!resetRow&&!confirmation&&<Notice tone="error">{actionError}</Notice>}
@@ -132,7 +132,7 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
     </Modal>
     <ConfirmDialog open={Boolean(confirmation)} title={confirmation?.action==="delete"?`Xóa ${config.singular}`:confirmation?.row.isLocked?"Mở khóa tài khoản":"Khóa tài khoản"} confirmLabel={confirmation?.action==="delete"?"Xác nhận xóa":confirmation?.row.isLocked?"Mở khóa":"Khóa tài khoản"} danger={confirmation?.action==="delete"||!confirmation?.row.isLocked} onClose={()=>setConfirmation(null)} onConfirm={async()=>{
       if(!confirmation)return;const {row,action}=confirmation;
-      await mutate(()=>api.send(action==="delete"?"DELETE":"POST",`${config.path}/${row.id}${action==="delete"?"":`/${row.isLocked?"unlock":"lock"}`}`),action==="delete"?`Đã xóa ${nameOf(row)}.`:"Đã cập nhật trạng thái tài khoản.",action==="delete",true);
+      await mutate(()=>api.send(action==="delete"?"DELETE":"POST",`${config.path}/${row.id}${action==="delete"?"":`/${row.isLocked?"unlock":"lock"}`}`),action==="delete"?(result:unknown)=>deleteMessage(result,`Đã xóa ${nameOf(row)}.`):"Đã cập nhật trạng thái tài khoản.",action==="delete",true);
     }}><p>{confirmation?.action==="delete"?"Bạn muốn xóa":"Thay đổi quyền đăng nhập của"} <strong>{confirmation?nameOf(confirmation.row):""}</strong>?</p>{confirmation?.action==="delete"&&<p>{config.path==="students"?"Học viên sẽ được gỡ khỏi danh sách và sĩ số các lớp. Lịch sử học và phiếu thu được giữ lại.":"Dữ liệu đang được sử dụng sẽ được máy chủ kiểm tra trước khi xóa."}</p>}</ConfirmDialog>
   </div>;
 }

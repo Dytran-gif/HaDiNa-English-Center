@@ -31,3 +31,13 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {"name":"Khoa test local","bandFrom":0,"bandTo":0.5,"totalSessions":10,"sessionsPerWeek":2,"tuition":0,"discountPercent":0}
+### Plan 16: ghi danh thủ công luôn kiểm giới hạn đăng ký (đang học 3 khóa / nợ > 8 triệu) => 409 { message }
+POST {{baseUrl}}/api/admin/students/5/enrollments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"classId":3}
+
+### Plan 16: API đăng ký khóa cũ đã gỡ => 404
+GET {{baseUrl}}/api/admin/course-registrations
+Authorization: Bearer {{token}}

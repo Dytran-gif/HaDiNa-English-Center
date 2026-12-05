@@ -5,6 +5,7 @@ Gốc: app/frontend. Quy ước: docs/conventions/FRONTEND.md. Design Admin: doc
 ## Cấu trúc và vùng
 
 - src/routes.tsx giữ route/ProtectedRoute theo role, là file dùng chung.
+- Đường dẫn trang public (tiếng Anh từ 05/12/2026: /about, /courses, /teachers, /contact, /login, /register, /account, /qr-payment/:token) lấy từ src/data/publicPaths.ts (`paths.*`, `loginPath`, `registerPath`); không viết tay chuỗi. Đường dẫn tiếng Việt cũ chỉ còn trong bảng LEGACY_PATHS để chuyển hướng.
 - src/context/AuthContext.tsx giữ user/token/loginApi/login demo/logout/replaceToken; không tạo context auth thứ hai.
 - src/components/ui là nền dùng chung Public/Teacher/Student/Admin.
 - src/pages/admin/Components/Ui là adapter Admin: Button, FormField, Notice, EmptyState, TableSkeleton, Badge, Pagination, Dialog/ConfirmDialog và ToastProvider/useToast. Icon SVG tự viết thống nhất.

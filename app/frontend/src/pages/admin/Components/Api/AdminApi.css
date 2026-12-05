@@ -86,3 +86,6 @@
 .admin-layout .admin-table .admin-teacher-photo { margin: 0; }
 .admin-layout .admin-teacher-avatar { display: grid; place-items: center; width: 80px; height: 80px; border-radius: var(--admin-radius-control); background: var(--admin-primary-soft); color: var(--admin-primary-ink); font-size: 24px; font-weight: 700; }
 .admin-layout .admin-table .admin-teacher-avatar { width: 48px; height: 48px; font-size: 18px; }
+
+/* Cột Lịch học (danh sách lớp): mỗi buổi trong tuần một dòng "Thứ 3 · 18:00–20:00 · P101" */
+.admin-layout .admin-class-schedule { display: grid; gap: 4px; white-space: nowrap; }

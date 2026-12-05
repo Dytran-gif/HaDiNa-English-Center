@@ -13,7 +13,7 @@ Doc này được **tổng hợp từ code hiện tại** (`Controllers/Admin/`)
 | GET | `/api/admin/courses/{id}` | Chi tiết |
 | POST | `/api/admin/courses` | Tạo. 409 "Tên khóa học đã tồn tại" |
 | PUT | `/api/admin/courses/{id}` | Sửa. 409 trùng tên |
-| DELETE | `/api/admin/courses/{id}` | Xóa. 409 kèm số lớp đang dùng khóa; lỗi FK đồng thời cũng trả 409 |
+| DELETE | `/api/admin/courses/{id}` | Không tồn tại / đã lưu trữ: `404`. Còn lớp **đang hiện** (`DeletedAt` null): `409` "Khóa học đang được {n} lớp sử dụng, không thể xóa" (n chỉ đếm lớp chưa lưu trữ). Không lớp nào, không yêu cầu đăng ký, không bài tập: **xóa hẳn** `204` (lỗi FK đồng thời → `409`). Ngược lại (chỉ còn lớp đã lưu trữ / lịch sử đăng ký): **lưu trữ** — `Courses.DeletedAt`, `IsPublished = false`, yêu cầu đăng ký `Pending` → `Cancelled`; trả `200 { archived: true, message: "Đã xóa khóa học {name}" }` (migration `ArchiveCourses` 05/12/2026). Khóa đã lưu trữ: ẩn khỏi `GET /api/admin/courses` (cả dropdown chọn khóa), chi tiết `404`, sửa `404`, tạo/sửa lớp với khóa này `400`, ẩn khỏi `api/public/courses` (slug → `404`) và đăng ký khóa của học viên; tên/mã/slug được **nhả** (index unique lọc `[DeletedAt] IS NULL`) nên tạo lại khóa cùng tên được. Lịch sử (ghi danh, phiếu thu, lớp đã lưu trữ, Học phí học viên) vẫn hiện tên khóa |
 
 ```json
 { "name": "IELTS 6.5", "description": "...", "bandFrom": 5.0, "bandTo": 6.5,
@@ -25,13 +25,13 @@ Luật: band 0–9 bước 0.5, `bandFrom ≤ bandTo`, `sessionsPerWeek` 1–7 v
 
 | Method | URL | Mô tả |
 |---|---|---|
-| GET | `/api/admin/classes?courseId=&teacherId=&status=Upcoming\|Ongoing\|Finished&date=yyyy-MM-dd&page=1&pageSize=10` | Danh sách (phân trang), có `enrolledCount`. `date` (tùy chọn, 01/12/2026): chỉ lớp đang chạy vào ngày đó và có buổi học đúng thứ của ngày đó (dashboard "Lớp học hôm nay"); ngày sai định dạng trả 400 |
+| GET | `/api/admin/classes?courseId=&teacherId=&status=Upcoming\|Ongoing\|Active\|Finished&date=yyyy-MM-dd&page=1&pageSize=10` | Danh sách (phân trang), có `enrolledCount`, không gồm lớp đã xóa. `Active` = sắp mở + đang học (tab "Đang hoạt động"), `Finished` = tab "Lịch sử lớp học". `date` (tùy chọn, 01/12/2026): chỉ lớp đang chạy vào ngày đó và có buổi học đúng thứ của ngày đó (dashboard "Lớp học hôm nay"); ngày sai định dạng trả 400 |
 | GET | `/api/admin/classes/{id}` | Chi tiết + lịch tuần + học viên |
 | POST | `/api/admin/classes` | Tạo lớp + lịch tuần. Bỏ trống `endDate` thì tự tính theo `totalSessions`. 409 nếu trùng phòng / trùng lịch GV |
 | PUT | `/api/admin/classes/{id}` | Sửa. 409 "Lớp đã có học viên ghi danh, không thể đổi khóa học", 409 nếu `maxStudents` < số đang học |
-| DELETE | `/api/admin/classes/{id}` | Chưa có ghi danh: xóa hẳn, `204`. Có ghi danh + lớp **đã kết thúc**: **lưu trữ** (`Classes.DeletedAt`, migration `ArchiveClasses` 04/12/2026) — ẩn khỏi `GET /api/admin/classes`, danh sách lớp của giáo viên (Admin) và trang giáo viên công khai; giữ ghi danh, phiếu thu/doanh thu, điểm danh, đánh giá; cổng Học viên/Giáo viên vẫn thấy trong lịch sử. Trả `200 { archived: true, message }`. Có ghi danh + lớp đang học/sắp học: `409`. Lớp đã lưu trữ: sửa `409`, xóa lại `404` |
-| POST | `/api/admin/classes/{id}/students` | Thêm học viên: `{ "studentId" }` (dùng `EnrollmentService`) |
-| DELETE | `/api/admin/classes/{id}/students/{enrollmentId}` | Rút học viên |
+| DELETE | `/api/admin/classes/{id}` | **Chưa có ghi danh**: xóa hẳn `204`, xóa cùng transaction các bài tập GV giao cho lớp (bảng `Assignments`, FK Restrict) và file của chúng (sau khi commit); còn dữ liệu khác chặn FK (SqlException 547) → `409 { message }` thay vì 500. **Có ghi danh + lớp chưa kết thúc**: `409`. **Có ghi danh + lớp đã kết thúc** (tab Lịch sử): **xóa mềm** (`Classes.DeletedAt`, migration `ArchiveClasses` 04/12/2026) — ẩn khỏi `GET /api/admin/classes`, danh sách lớp của giáo viên (Admin) và trang giáo viên công khai; giữ ghi danh, phiếu thu/doanh thu, điểm danh, đánh giá. Trả `200 { archived: true, message }`. Lớp đã lưu trữ: sửa `409`, xóa lại `404`. Lớp đã xóa cũng **ẩn khỏi cổng Giáo viên** (lớp của tôi, lịch dạy, dashboard, học viên + chuyên cần, điểm danh, bài tập) **và cổng Học viên** (khóa của tôi, lịch, lịch sử, đánh giá, nhận xét, giáo viên/lớp trong chi tiết khóa) và tab "Ghi danh & lớp học" của chi tiết học viên (Admin); chỉ trang Học phí của học viên và Học phí/Doanh thu của Admin còn giữ phiếu thu. FE: tab "Lịch sử lớp học" (`?status=finished`) trên trang Lớp học có nút Xóa |
+| POST | `/api/admin/classes/{id}/students` | Thêm học viên: `{ "studentId" }` (dùng `EnrollmentService`). Từ 2026-12-05 **luôn** kiểm giới hạn đăng ký (tối đa 3 khóa đang học, nợ ≤ 8 triệu): vượt → `409 { message }`, FE hiện nguyên câu |
+| DELETE | `/api/admin/classes/{id}/students/{enrollmentId}` | Rút học viên. `404` nếu ghi danh không thuộc lớp; `409 { "message": "Lớp đã kết thúc, không thể rút học viên" }` nếu lớp đã kết thúc (`Finished`). FE: lớp `Finished` hiện ghi danh `Active` là "Đã ghi danh" và ẩn nút rút (dữ liệu `Enrollment.Status` không đổi) |
 
 ```json
 { "name": "IELTS 6.5 - Tối 3-5", "courseId": 1, "teacherId": 1, "startDate": "2026-11-03",
@@ -61,8 +61,8 @@ Luật: ít nhất 1 lịch/tuần, giờ bắt đầu < giờ kết thúc, các
 | DELETE | `/api/admin/students/{id}` | 409 nếu đã có ghi danh / phiếu thu (chuyển trạng thái `Dropped` thay vì xóa) |
 | POST | `/api/admin/students/{id}/reset-password` | `{ "newPassword" }` (≥ 6 ký tự) |
 | POST | `/api/admin/students/{id}/lock` · `/unlock` | Khóa / mở tài khoản (khóa thì token cũ bị thu hồi) |
-| POST | `/api/admin/students/{id}/enrollments` | Ghi danh `{ "classId" }` |
-| DELETE | `/api/admin/students/{id}/enrollments/{enrollmentId}` | Rút khỏi lớp |
+| POST | `/api/admin/students/{id}/enrollments` | Ghi danh `{ "classId" }`. Luôn kiểm giới hạn đăng ký như trên (`409 { message }`) |
+| DELETE | `/api/admin/students/{id}/enrollments/{enrollmentId}` | Rút khỏi lớp. `409 { "message": "Lớp đã kết thúc, không thể rút học viên" }` nếu lớp đã kết thúc |
 
 ```json
 { "fullName": "Phạm Văn D", "phone": "0900000004", "email": "hv@demo.com", "dateOfBirth": "2008-05-20",

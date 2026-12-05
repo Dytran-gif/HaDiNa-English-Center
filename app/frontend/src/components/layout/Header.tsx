@@ -7,6 +7,7 @@ import usePublicTeachers from "../../services/usePublicTeachers";
 import usePublicPosts from "../../services/usePublicPosts";
 import "./Header.css";
 import useCenterSettings from "../../services/useCenterSettings";
+import { paths } from "../../data/publicPaths";
 
 type SubLink = { label: string; to: string };
 
@@ -19,7 +20,7 @@ function isCurrent(to: string, pathname: string, search: string) {
 }
 
 // Các mục menu có menu con (nội dung lấy từ API)
-const DROPDOWN_PATHS = new Set(["/khoa-hoc", "/giao-vien", "/blog"]);
+const DROPDOWN_PATHS = new Set<string>([paths.courses, paths.teachers, paths.blog]);
 
 export default function Header() {
   const { center } = useCenterSettings();
@@ -36,9 +37,9 @@ export default function Header() {
   const listsLoading = menuRequested && (postsLoading || teachersLoading || coursesLoading);
   useEffect(() => { if (mobileOpen) setMenuRequested(true); }, [mobileOpen]);
   const submenus: Record<string, SubLink[]> = {
-    "/khoa-hoc": courses.map(course => ({ label: course.course_name, to: `/khoa-hoc/${course.slug}` })),
-    "/giao-vien": teachers.map(teacher => ({ label: teacher.full_name, to: `/giao-vien/${teacher.slug}` })),
-    "/blog": Array.from(new Set(posts.map(post => post.category))).map(category => ({ label: category, to: `/blog?category=${encodeURIComponent(category)}` })),
+    [paths.courses]: courses.map(course => ({ label: course.course_name, to: paths.course(course.slug) })),
+    [paths.teachers]: teachers.map(teacher => ({ label: teacher.full_name, to: paths.teacher(teacher.slug) })),
+    [paths.blog]: Array.from(new Set(posts.map(post => post.category))).map(category => ({ label: category, to: `/blog?category=${encodeURIComponent(category)}` })),
   };
 
   // Đổi trang thì đóng mọi menu (tránh menu con còn mở sau khi bấm)
@@ -124,10 +125,10 @@ export default function Header() {
         </nav>
 
         <div className="site-header__actions">
-          <Button to="/dang-nhap" variant="outline">
+          <Button to={paths.login} variant="outline">
             Đăng nhập
           </Button>
-          <Button to="/dang-ky" variant="primary">
+          <Button to={paths.register} variant="primary">
             Đăng ký
           </Button>
         </div>
@@ -185,10 +186,10 @@ export default function Header() {
             })}
           </ul>
           <div className="site-header__mobile-actions">
-            <Button to="/dang-nhap" variant="outline">
+            <Button to={paths.login} variant="outline">
               Đăng nhập
             </Button>
-            <Button to="/dang-ky" variant="primary">
+            <Button to={paths.register} variant="primary">
               Đăng ký
             </Button>
           </div>

@@ -1,0 +1,5 @@
+/* Ghi danh + Xóa luôn nằm cùng một hàng; bảng đã cuộn ngang khi màn hẹp */
+.admin-layout .consultation-actions { flex-wrap: nowrap; }
+.admin-layout .consultation-actions .admin-button { white-space: nowrap; }
+/* Bảng không bóp cột khi màn hẹp: giữ bề rộng tối thiểu, khung .admin-api-table cuộn ngang */
+.admin-layout .consultation-table { min-width: 980px; }

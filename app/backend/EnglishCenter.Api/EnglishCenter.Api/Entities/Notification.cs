@@ -5,7 +5,7 @@ namespace EnglishCenter.Api.Entities;
 // từ dữ liệu sẵn có mỗi khi API thông báo được gọi (xem Services/NotificationService.cs).
 // - student: courses (được xếp lớp), tuition (học phí đã xác nhận / từ chối), feedback (nhận xét mới)
 // - teacher: assignments (học viên nộp bài)
-// - admin:   course-registrations, payments, reviews, consultations (mục đang chờ xử lý)
+// - admin:   payments, reviews, consultations (mục đang chờ xử lý), qr-payments (ai trả cho lớp nào)
 public class Notification
 {
     public int Id { get; set; }

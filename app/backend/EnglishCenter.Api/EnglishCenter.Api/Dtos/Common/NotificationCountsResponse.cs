@@ -5,7 +5,8 @@ namespace EnglishCenter.Api.Dtos.Common;
 public record NotificationCountItem(string Key, int Count);
 
 // Một thông báo trong lịch sử (bảng Notifications).
-public record NotificationHistoryItem(int Id, string Type, string? Detail, DateTime At, bool Read);
+// Link: đường dẫn riêng khi bấm (vd Admin qr-payments -> đúng biên lai); null = trang của mục (FE tự chọn).
+public record NotificationHistoryItem(int Id, string Type, string? Detail, DateTime At, bool Read, string? Link = null);
 
 public record NotificationCountsResponse(DateTime Now, List<NotificationCountItem> Items,
     List<NotificationHistoryItem> History);

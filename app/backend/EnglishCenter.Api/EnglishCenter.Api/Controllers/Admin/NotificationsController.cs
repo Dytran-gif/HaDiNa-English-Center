@@ -25,8 +25,6 @@ public class NotificationsController(AppDbContext db) : ControllerBase
         var consultationsFrom = NotificationWindow.SinceOrDefault(consultationsSince, now);
         var qrPaymentsFrom = NotificationWindow.SinceOrDefault(qrPaymentsSince, now);
 
-        var courseRegistrations = await db.CourseRegistrations.AsNoTracking()
-            .CountAsync(r => r.Status == "Pending" && r.Student.DeletedAt == null);
         var transfers = await db.Payments.AsNoTracking()
             .CountAsync(p => p.Status == PaymentService.Pending && p.Kind == PaymentService.KindPayment);
         var reviews = await db.TeacherReviews.AsNoTracking().CountAsync(r => !r.IsPublished);
@@ -42,13 +40,17 @@ public class NotificationsController(AppDbContext db) : ControllerBase
         if (userId > 0)
         {
             await NotificationService.SyncAsync(db, "admin", userId);
-            var history = await NotificationService.HistoryAsync(db, "admin", userId);
-            historyItems = history.Select(n => new NotificationHistoryItem(n.Id, n.Type, n.Detail, n.OccurredAt, n.ReadAt != null)).ToList();
+            // Bỏ thông báo "Đăng ký khóa học chờ xếp lớp" cũ: trang đó đã gỡ (05/12/2026)
+            var history = (await NotificationService.HistoryAsync(db, "admin", userId))
+                .Where(n => n.Type != "course-registrations").ToList();
+            var receipts = await QrReceiptsAsync(history);
+            historyItems = history.Select(n => new NotificationHistoryItem(n.Id, n.Type, n.Detail, n.OccurredAt, n.ReadAt != null,
+                receipts.TryGetValue(n.Id, out var receiptNo) ? $"/admin/payments?tab=receipts&search={Uri.EscapeDataString(receiptNo)}" : null))
+                .ToList();
         }
 
         return new NotificationCountsResponse(now, new List<NotificationCountItem>
         {
-            new("course-registrations", courseRegistrations),
             new("payments", transfers),
             new("reviews", reviews),
             new("consultations", consultations),
@@ -64,6 +66,24 @@ public class NotificationsController(AppDbContext db) : ControllerBase
         if (userId <= 0) return Unauthorized(new { message = "Token không hợp lệ" });
         var updated = await NotificationService.MarkReadAsync(db, "admin", userId, request.Ids, request.Types);
         return Ok(new { updated });
+    }
+
+    // Thông báo qr-payments -> số biên lai (tách paymentId từ DedupeKey "...:qr-payments:qrpay:{id}"), để bấm vào mở đúng phiếu
+    private async Task<Dictionary<int, string>> QrReceiptsAsync(List<Entities.Notification> history)
+    {
+        var byPayment = new Dictionary<int, int>();   // paymentId -> notificationId
+        foreach (var n in history.Where(n => n.Type == "qr-payments"))
+        {
+            var at = n.DedupeKey.LastIndexOf(NotificationService.QrPaySource, StringComparison.Ordinal);
+            if (at >= 0 && int.TryParse(n.DedupeKey[(at + NotificationService.QrPaySource.Length)..], out var paymentId))
+                byPayment[paymentId] = n.Id;
+        }
+        if (byPayment.Count == 0) return [];
+        var ids = byPayment.Keys.ToList();
+        var receipts = await db.Payments.AsNoTracking()
+            .Where(p => ids.Contains(p.Id) && p.ReceiptNo != null)
+            .Select(p => new { p.Id, p.ReceiptNo }).ToListAsync();
+        return receipts.ToDictionary(p => byPayment[p.Id], p => p.ReceiptNo!);
     }
 
     private int CurrentUserId() =>

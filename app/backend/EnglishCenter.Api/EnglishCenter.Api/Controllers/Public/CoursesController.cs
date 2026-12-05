@@ -16,12 +16,12 @@ public class CoursesController(AppDbContext db) : ControllerBase
     private async Task<List<object>> BuildAsync(IQueryable<EnglishCenter.Api.Entities.Course> query, CancellationToken ct)
     {
         var today = AppTime.Today;
-        var courses = await query.AsNoTracking().Where(c => c.IsPublished).OrderBy(c => c.Name)
+        var courses = await query.AsNoTracking().Where(c => c.IsPublished && c.DeletedAt == null).OrderBy(c => c.Name)
             .Select(c => new
             {
                 c.Id, c.Code, c.Slug, c.Name, c.Description, c.BandFrom, c.BandTo, c.TotalSessions, c.SessionsPerWeek,
                 c.Tuition, c.DiscountPercent, c.ImageUrl,
-                Classes = c.Classes.Where(x => x.EndDate >= today).OrderBy(x => x.StartDate)
+                Classes = c.Classes.Where(x => x.EndDate >= today && x.DeletedAt == null).OrderBy(x => x.StartDate)   // bỏ lớp đã kết thúc / đã lưu trữ
                     .Select(x => new
                     {
                         x.Id, x.Name, x.StartDate, x.EndDate, x.MaxStudents, TeacherName = x.Teacher.FullName,
@@ -42,11 +42,13 @@ public class CoursesController(AppDbContext db) : ControllerBase
             price = c.Tuition, discount_percent = c.DiscountPercent,
             final_price = EnrollmentService.Quote(c.Tuition, c.DiscountPercent, 0, 1, 1, false, null).FinalTuitionFee,
             image = c.ImageUrl,
-            open_classes = c.Classes.Select(x => new
+            // Sắp khai giảng trước (theo ngày khai giảng), rồi đến lớp đang học
+            open_classes = c.Classes.OrderBy(x => ClassCalendar.Status(x.StartDate, x.EndDate, today) == ClassCalendar.Upcoming ? 0 : 1).ThenBy(x => x.StartDate).ThenBy(x => x.Id).Select(x => new
             {
                 id = x.Id, name = x.Name, start_date = x.StartDate, end_date = x.EndDate,
                 status = ClassCalendar.Status(x.StartDate, x.EndDate, today),
                 teacher_name = x.TeacherName, teacher_slug = x.TeacherSlug,
+                max_students = x.MaxStudents,
                 seats_left = Math.Max(0, x.MaxStudents - x.Enrolled),
                 schedule = string.Join(" · ", x.Slots.GroupBy(s => (s.StartTime, s.EndTime)).Select(g =>
                     string.Join(", ", g.Select(s => s.DayOfWeek == 7 ? "CN" : $"T{s.DayOfWeek + 1}"))

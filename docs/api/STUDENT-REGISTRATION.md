@@ -13,7 +13,7 @@ Response201: `{message,code}`. Response400: validation ProblemDetails. Response4
 - Existing Users/Students schema is reused: no migration or seed required.
 - Registration does not create enrollments, assign classes, create payments or charge tuition. Remaining personal fields can be updated later through existing management flows.
 
-Frontend /dang-ky now submits to the API through services/registerStudent.ts; required fields, password confirmation, busy/disabled states, field/server errors and real success confirmation with student code. Password fields cleared after successful registration. Failed submissions retain input. Existing AuthContext/login/role protection retained.
+Frontend /register now submits to the API through services/registerStudent.ts; required fields, password confirmation, busy/disabled states, field/server errors and real success confirmation with student code. Password fields cleared after successful registration. Failed submissions retain input. Existing AuthContext/login/role protection retained.
 
 ## Verification on local EnglishCenterDB, 2026-11-25
 
