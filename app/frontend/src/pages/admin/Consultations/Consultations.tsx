@@ -89,7 +89,7 @@ export default function Consultations() {
     setParams(previous => { const next = new URLSearchParams(previous); if (value) next.set(key, value); else next.delete(key); if (key === "search") next.delete("page"); return next; });
   }
   return <div className="admin-api-stack">
-    <div className="admin-api-toolbar"><p role="status">{list.loading ? "Đang tải yêu cầu…" : list.error ? "Chưa tải được dữ liệu" : `${list.data?.total ?? 0} yêu cầu tư vấn`}</p><Button icon="refresh" loading={list.loading} onClick={list.reload}>Tải lại</Button></div>
+    <div className="admin-api-toolbar"><p role="status">{list.loading ? "Đang tải yêu cầu…" : list.error ? "Chưa tải được dữ liệu" : `${list.data?.total ?? 0} yêu cầu tư vấn`}</p><Button icon="refresh" loading={list.loading || list.refreshing} onClick={list.reload}>Tải lại</Button></div>
     <SearchField label="Tìm yêu cầu tư vấn" placeholder="Họ tên, điện thoại, email hoặc khóa học…" value={search} onSearch={value => update("search", value)}/>
     {list.error ? <Notice tone="error" action={<Button onClick={list.reload}>Thử lại</Button>}>{list.error}</Notice> : <Card><div className="admin-api-table" role="region" aria-label="Danh sách yêu cầu tư vấn" tabIndex={0}><table className="admin-table consultation-table" aria-busy={list.loading}>
       <thead><tr><th scope="col">Họ tên</th><th scope="col">Điện thoại</th><th scope="col">Email</th><th scope="col">Khóa học / Lớp</th><th scope="col">Thời gian gửi</th><th scope="col">Thao tác</th></tr></thead>

@@ -1,7 +1,7 @@
 # Thông báo chấm đỏ (Admin / Giáo viên / Học viên) — 2026-12-01
 
 Số đếm tính trực tiếp từ dữ liệu sẵn có. Lịch sử chuông lưu ở bảng `Notifications` (`NotificationService.SyncAsync`, chống trùng bằng `DedupeKey`).
-FE hỏi lại mỗi **30 giây** và khi quay lại tab; số tăng so với lần trước thì hiện **pop-up đỏ** góc phải.
+FE hỏi khi mở layout, rồi mỗi **60 giây** khi tab đang hiện (bỏ qua khi tab ẩn hoặc đang có request); quay lại tab (ẩn → hiện) thì hỏi nếu lần trước đã ≥ 30 giây. Không hỏi lại khi cửa sổ chỉ lấy lại focus (vd bấm DevTools) và không hỏi khi chuyển trang. Admin thao tác làm đổi số (xóa / ghi danh yêu cầu tư vấn, phiếu thu, đánh giá) hoặc có yêu cầu tư vấn mới từ tab khác thì hỏi lại đúng một lần (2026-12-05). Số tăng so với lần trước thì hiện **pop-up đỏ** góc phải.
 Huy hiệu đỏ hiện trên mục menu tương ứng và tổng trên **chuông** ở header (bấm chuông xem danh sách).
 
 ## API

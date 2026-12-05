@@ -97,7 +97,7 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
       {config.search&&<SearchField label={`Tìm ${config.singular}`} placeholder={`Nhập ${accounts?"tên hoặc thông tin cần tìm":"tên "+config.singular}…`} value={params.get("search")??""} onSearch={value=>changeParam("search",value)}/>}
       {config.status&&<SelectField label="Trạng thái" value={params.get("status")??""} onChange={event=>changeParam("status",event.target.value)} options={[{value:"",label:"Tất cả trạng thái"},...config.status.map(value=>({value,label:display(value)}))]}/>}
       {config.path==="teachers"&&<TeacherSpecialtyFilter value={params.get("specialty")??""} onChange={value=>changeParam("specialty",value)}/>}
-      {filtered&&<Button variant="ghost" onClick={()=>setParams({})}>Xóa bộ lọc</Button>}<Button icon="refresh" loading={list.loading} onClick={list.reload}>Tải lại</Button>
+      {filtered&&<Button variant="ghost" onClick={()=>setParams({})}>Xóa bộ lọc</Button>}<Button icon="refresh" loading={list.loading||list.refreshing} onClick={list.reload}>Tải lại</Button>
     </div>
     {list.error&&<Notice tone="error" title="Không tải được danh sách" action={<Button onClick={list.reload}>Thử lại</Button>}>{list.error}</Notice>}
     {actionError&&!open&&!resetRow&&!confirmation&&<Notice tone="error">{actionError}</Notice>}

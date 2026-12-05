@@ -33,17 +33,19 @@ export function publishCenterSettings(center: CenterResponse) {
 // Chuyển trang / quay lại tab: chỉ tải lại khi dữ liệu đã cũ. Admin lưu cài đặt thì publishCenterSettings cập nhật ngay.
 const refresh = () => { if (!loadedAt || Date.now() - loadedAt >= STALE_MS) void reloadCenterSettings(); };
 const forceRefresh = () => { void reloadCenterSettings(); };
+// Quay lại tab (ẩn -> hiện), không dùng "focus": bấm DevTools / cửa sổ khác rồi quay lại không gọi API
+const refreshWhenVisible = () => { if (document.visibilityState === "visible") refresh(); };
 const onStorage = (event: StorageEvent) => { if (event.key === "ecw_center_revision") forceRefresh(); };
 function subscribe(listener: () => void) {
   listeners.add(listener);
   if (listeners.size === 1) {
-    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
     window.addEventListener("storage", onStorage);
     refresh();
   }
   return () => {
     listeners.delete(listener);
-    if (!listeners.size) { window.removeEventListener("focus", refresh); window.removeEventListener("storage", onStorage); }
+    if (!listeners.size) { document.removeEventListener("visibilitychange", refreshWhenVisible); window.removeEventListener("storage", onStorage); }
   };
 }
 export default function useCenterSettings() {

@@ -280,7 +280,7 @@ export default function PaymentsManagement() {
           <InputField label="Từ ngày" type="date" max={to || undefined} value={from} error={invalidRange ? "Ngày bắt đầu phải trước ngày kết thúc." : undefined} onChange={e => set("from", e.target.value)} />
           <InputField label="Đến ngày" type="date" min={from || undefined} value={to} onChange={e => set("to", e.target.value)} />
         </>}
-        <Button icon="refresh" loading={list.loading} onClick={reloadAll}>Tải lại</Button>
+        <Button icon="refresh" loading={list.loading || list.refreshing} onClick={reloadAll}>Tải lại</Button>
       </div>
 
       {list.error ? <Notice tone="error" action={<Button onClick={list.reload}>Thử lại</Button>}>{list.error}</Notice> : !invalidRange && (

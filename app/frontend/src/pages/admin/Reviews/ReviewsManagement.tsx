@@ -45,7 +45,7 @@ export default function ReviewsManagement() {
         <SelectField label="Trạng thái" value={status} onChange={e => set("status", e.target.value)}
           options={[{ value: "pending", label: "Chờ duyệt" }, { value: "published", label: "Đang hiển thị" }, { value: "all", label: "Tất cả" }]} />
         <SearchField label="Tìm" placeholder="Học viên, giáo viên, mã lớp, nội dung…" value={search} onSearch={v => set("search", v)} />
-        <Button icon="refresh" loading={list.loading} onClick={list.reload}>Tải lại</Button>
+        <Button icon="refresh" loading={list.loading || list.refreshing} onClick={list.reload}>Tải lại</Button>
       </div>
       {list.error ? <Notice tone="error" action={<Button onClick={list.reload}>Thử lại</Button>}>{list.error}</Notice> : (
         <Card>
