@@ -24,6 +24,11 @@ public class CoursesController : ControllerBase
 
     private static DateOnly Today() => EnglishCenter.Api.Services.AppTime.Today;
 
+    // Caller giữ transaction: khóa dòng khóa học để "lưu trữ khóa" và "tạo/sửa lớp thuộc khóa" chạy nối tiếp
+    // (không thì lớp mới có thể chen vào đúng lúc khóa đang bị lưu trữ). Cùng kiểu ClassLifecycle.LockAsync.
+    internal static Task LockCourseAsync(AppDbContext db, int courseId) => db.Database.ExecuteSqlInterpolatedAsync(
+        $"SELECT [Id] FROM [Courses] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {courseId}");
+
     // Chuyển Course -> CourseResponse, kèm số lớp và số học viên (tính ngay trong SQL)
     private static IQueryable<CourseResponse> Project(IQueryable<Course> query, DateOnly today)
     {
@@ -59,7 +64,7 @@ public class CoursesController : ControllerBase
         {
             code = Codes.NormalizeCourseCode(req.Code);
             if (code.Length < 2) return ("", "", new { message = "Mã khóa tối thiểu 2 ký tự chữ/số", errors = new { code = new[] { "Mã khóa tối thiểu 2 ký tự chữ/số" } } });
-            if (await _db.Courses.AnyAsync(c => c.Code == code && c.Id != (id ?? 0)))
+            if (await _db.Courses.AnyAsync(c => c.Code == code && c.Id != (id ?? 0) && c.DeletedAt == null))
                 return ("", "", new { message = $"Mã khóa {code} đã được dùng", errors = new { code = new[] { "Mã khóa đã được dùng" } } });
         }
         else
@@ -70,7 +75,7 @@ public class CoursesController : ControllerBase
                 + new string(name.Where(char.IsAsciiDigit).Take(4).ToArray()));
             if (baseCode.Length < 2) baseCode = "KH";
             code = baseCode;
-            for (var i = 2; await _db.Courses.AnyAsync(c => c.Code == code && c.Id != (id ?? 0)); i++)
+            for (var i = 2; await _db.Courses.AnyAsync(c => c.Code == code && c.Id != (id ?? 0) && c.DeletedAt == null); i++)
                 code = Codes.NormalizeCourseCode(baseCode[..Math.Min(baseCode.Length, 8)] + i);
         }
 
@@ -78,13 +83,13 @@ public class CoursesController : ControllerBase
         if (slug.Length == 0) slug = "khoa-hoc";
         if (!string.IsNullOrWhiteSpace(req.Slug))
         {
-            if (await _db.Courses.AnyAsync(c => c.Slug == slug && c.Id != (id ?? 0)))
+            if (await _db.Courses.AnyAsync(c => c.Slug == slug && c.Id != (id ?? 0) && c.DeletedAt == null))
                 return ("", "", new { message = "Đường dẫn đã được khóa khác dùng", errors = new { slug = new[] { "Đường dẫn đã được dùng" } } });
         }
         else
         {
             var baseSlug = slug;
-            for (var i = 2; await _db.Courses.AnyAsync(c => c.Slug == slug && c.Id != (id ?? 0)); i++)
+            for (var i = 2; await _db.Courses.AnyAsync(c => c.Slug == slug && c.Id != (id ?? 0) && c.DeletedAt == null); i++)
                 slug = $"{baseSlug}-{i}";
         }
         return (code, slug, null);
@@ -98,7 +103,7 @@ public class CoursesController : ControllerBase
         if (pageSize < 1) pageSize = 16;
         if (pageSize > 100) pageSize = 100;
 
-        var query = _db.Courses.AsNoTracking().WhereContains(search, c => c.Name, c => c.Code);
+        var query = _db.Courses.AsNoTracking().Where(c => c.DeletedAt == null).WhereContains(search, c => c.Name, c => c.Code);
 
         var total = await query.CountAsync();
 
@@ -119,7 +124,7 @@ public class CoursesController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
-        var course = await Project(_db.Courses.Where(c => c.Id == id), Today()).FirstOrDefaultAsync();
+        var course = await Project(_db.Courses.Where(c => c.Id == id && c.DeletedAt == null), Today()).FirstOrDefaultAsync();
         if (course == null)
             return NotFound(new { message = "Không tìm thấy khóa học" });
 
@@ -132,7 +137,7 @@ public class CoursesController : ControllerBase
     {
         var name = req.Name.Trim();
 
-        if (await _db.Courses.AnyAsync(c => c.Name == name))
+        if (await _db.Courses.AnyAsync(c => c.Name == name && c.DeletedAt == null))   // khóa đã lưu trữ nhả tên
             return Conflict(new { message = "Tên khóa học đã tồn tại", errors = new { name = new[] { "Tên khóa học đã tồn tại" } } });
 
         var (code, slug, codeError) = await ResolveCodesAsync(req, null);
@@ -169,12 +174,12 @@ public class CoursesController : ControllerBase
     public async Task<IActionResult> Update(int id, CourseRequest req)
     {
         var course = await _db.Courses.FindAsync(id);
-        if (course == null)
+        if (course == null || course.DeletedAt != null)
             return NotFound(new { message = "Không tìm thấy khóa học" });
 
         var name = req.Name.Trim();
 
-        if (await _db.Courses.AnyAsync(c => c.Name == name && c.Id != id))
+        if (await _db.Courses.AnyAsync(c => c.Name == name && c.Id != id && c.DeletedAt == null))
             return Conflict(new { message = "Tên khóa học đã tồn tại", errors = new { name = new[] { "Tên khóa học đã tồn tại" } } });
 
         req.Code ??= course.Code;
@@ -210,27 +215,45 @@ public class CoursesController : ControllerBase
     }
 
     // DELETE api/admin/courses/5
+    // - Còn lớp đang hiện (chưa lưu trữ): 409.
+    // - Không có lớp nào, không yêu cầu đăng ký, không bài tập: xóa hẳn (204).
+    // - Chỉ còn lịch sử (lớp đã lưu trữ / yêu cầu đăng ký / bài tập): LƯU TRỮ (DeletedAt), ẩn khỏi website và mọi danh sách,
+    //   hủy yêu cầu đăng ký còn chờ; ghi danh, phiếu thu, lớp đã lưu trữ vẫn giữ tên khóa (200 { archived: true }).
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        await LockCourseAsync(_db, id);
         var course = await _db.Courses.FindAsync(id);
-        if (course == null)
+        if (course == null || course.DeletedAt != null)
             return NotFound(new { message = "Không tìm thấy khóa học" });
 
-        // Luật: khóa đã có lớp (kể cả lớp đã kết thúc) thì không được xóa
-        var classCount = await _db.Classes.CountAsync(c => c.CourseId == id);
+        var classCount = await _db.Classes.CountAsync(c => c.CourseId == id && c.DeletedAt == null);
         if (classCount > 0)
             return Conflict(new { message = $"Khóa học đang được {classCount} lớp sử dụng, không thể xóa" });
 
-        if (await _db.CourseRegistrations.AnyAsync(r => r.CourseId == id))
-            return Conflict(new { message = "Khóa học đã có yêu cầu đăng ký, cần giữ lại lịch sử. Có thể ẩn khóa khỏi website." });
-        _db.Courses.Remove(course);
-        try { await _db.SaveChangesAsync(); }
-        catch (DbUpdateException error) when (error.InnerException is SqlException { Number: 547 })
+        var hasHistory = await _db.Classes.AnyAsync(c => c.CourseId == id)
+            || await _db.CourseRegistrations.AnyAsync(r => r.CourseId == id)
+            || await _db.AssignmentFiles.AnyAsync(a => a.CourseId == id);
+        if (!hasHistory)
         {
-            return Conflict(new { message = "Khóa học vừa được sử dụng, không thể xóa. Hãy tải lại danh sách." });
+            _db.Courses.Remove(course);
+            try { await _db.SaveChangesAsync(); }
+            catch (DbUpdateException error) when (error.InnerException is SqlException { Number: 547 })
+            {
+                return Conflict(new { message = "Khóa học vừa được sử dụng, không thể xóa. Hãy tải lại danh sách." });
+            }
+            await tx.CommitAsync();
+            return NoContent();
         }
 
-        return NoContent();
+        course.DeletedAt = AppTime.Now;
+        course.IsPublished = false;
+        await _db.CourseRegistrations
+            .Where(r => r.CourseId == id && r.Status == "Pending")
+            .ExecuteUpdateAsync(u => u.SetProperty(r => r.Status, "Cancelled"));
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return Ok(new { archived = true, message = $"Đã xóa khóa học {course.Name}" });
     }
 }

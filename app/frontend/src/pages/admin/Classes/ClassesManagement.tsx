@@ -8,7 +8,7 @@ import { InputField, SelectField } from "../Components/Ui/FormField";
 import { useAdminApi, useAdminQuery } from "../../../services/admin/useAdminApi";
 import type { AdminRecord, ClassResponse, PagedResponse, Schedule } from "../../../types/adminApi";
 import { Feedback, Pager } from "../Components/Api/AdminUi";
-import { display } from "../Components/Api/adminFormat";
+import { deleteMessage, display } from "../Components/Api/adminFormat";
 import SearchField from "../Components/Api/SearchField";
 import Badge from "../Components/Ui/Badge";
 import ConfirmDialog from "../Components/Ui/ConfirmDialog";
@@ -91,6 +91,6 @@ export default function ClassesManagement(){
   {editor!==undefined&&<ClassEditor key={editor?.id??"new"} item={editor} close={closeEditor} saved={()=>{list.reload();notify({title:"Đã lưu lớp học"});}}/>}
   {/* Với Admin đây là "xóa lớp". Phía máy chủ: lớp chưa có học viên thì xóa hẳn; lớp đã kết thúc có học viên thì chỉ ẩn
       (Classes.DeletedAt) để giữ học phí, biên lai và lịch sử học tập — Admin không cần biết chi tiết này. */}
-  <ConfirmDialog open={Boolean(deletion)} title="Xóa lớp học" confirmLabel="Xóa lớp" onClose={()=>setDeletion(null)} onConfirm={async()=>{if(!deletion)return;await api.send("DELETE",`classes/${deletion.id}`);list.reload();notify({title:`Đã xóa lớp ${deletion.name}`});if(list.data?.items.length===1&&page>1)filter("page",String(page-1));}}><p>Bạn có chắc muốn xóa lớp <strong>{deletion?.name}</strong>?</p></ConfirmDialog>
+  <ConfirmDialog open={Boolean(deletion)} title="Xóa lớp học" confirmLabel="Xóa lớp" onClose={()=>setDeletion(null)} onConfirm={async()=>{if(!deletion)return;const result=await api.send<unknown>("DELETE",`classes/${deletion.id}`);list.reload();notify({title:deleteMessage(result,`Đã xóa lớp ${deletion.name}`)});if(list.data?.items.length===1&&page>1)filter("page",String(page-1));}}><p>Bạn có chắc muốn xóa lớp <strong>{deletion?.name}</strong>?</p></ConfirmDialog>
  </div>;
 }

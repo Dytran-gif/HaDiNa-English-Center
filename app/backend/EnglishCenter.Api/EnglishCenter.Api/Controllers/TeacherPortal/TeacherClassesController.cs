@@ -153,7 +153,7 @@ public class TeacherClassesController : TeacherControllerBase
     private async Task<List<ScheduleEvent>> EventsAsync(DateOnly from, DateOnly to)
     {
         var slots = await Db.ClassSchedules.AsNoTracking()
-            .Where(s => s.Class.TeacherId == TeacherId && s.Class.StartDate <= to && s.Class.EndDate >= from)
+            .Where(s => s.Class.TeacherId == TeacherId && s.Class.DeletedAt == null && s.Class.StartDate <= to && s.Class.EndDate >= from)
             .Select(s => new
             {
                 s.ClassId, ClassName = s.Class.Name, CourseName = s.Class.Course.Name,
@@ -164,7 +164,7 @@ public class TeacherClassesController : TeacherControllerBase
 
         // Ngày nào lớp đã được điểm danh (ít nhất 1 học viên)
         var marked = (await Db.Attendances.AsNoTracking()
-                .Where(a => a.Class.TeacherId == TeacherId && a.Date >= from && a.Date <= to)
+                .Where(a => a.Class.TeacherId == TeacherId && a.Class.DeletedAt == null && a.Date >= from && a.Date <= to)
                 .Select(a => new { a.ClassId, a.Date }).Distinct().ToListAsync())
             .Select(x => (x.ClassId, x.Date)).ToHashSet();
 

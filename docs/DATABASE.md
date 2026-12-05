@@ -44,7 +44,8 @@ Migration `TeacherFeatures` và `StudentFeedbackAndSubmissionFile` **đã bỏ**
 | Tài khoản | `Users` (email, mật khẩu BCrypt, `Role` admin/teacher/student, `TokenVersion`) · `Teachers` · `Students` (1 user ↔ 1 hồ sơ) |
 | Khóa & lớp | `Courses` · `Classes` (khóa, giáo viên, ngày, sĩ số) · `ClassSchedules` (thứ, giờ, phòng) · `Rooms` |
 | Ghi danh & học phí | `Enrollments` (+ `ExtraDiscountAmount`, `DiscountNote`) · `Payments` — **nhiều phiếu / ghi danh**, `Kind` Payment/Refund, `Status` Pending/Confirmed/Rejected/Cancelled, `ReceiptNo` unique, `ConfirmedByUserId/ConfirmedAt` |
-| Mã | `Courses.Code/Slug` unique, `Classes.Code` unique (`IE65-2612-A`) |
+| Mã | `Courses.Name/Code/Slug` unique **trong các khóa chưa lưu trữ** (index lọc `[DeletedAt] IS NULL`) |
+| Lưu trữ (xóa mềm) | `Courses.DeletedAt` (migration `ArchiveCourses` 05/12/2026), `Classes.DeletedAt` (`ArchiveClasses` 04/12/2026), `Users.DeletedAt`: ẩn khỏi danh sách, giữ cho lịch sử học / phiếu thu |
 | Đánh giá | `TeacherReviews` (HV · lớp · GV, 1–5 sao, `IsPublished` do Admin duyệt) · `PublicTeacherProfiles.TeacherId` liên kết hồ sơ web ↔ GV |
 | Học tập | `Assignments`: `FileType='Teacher'` = file bài GV giao (`StudentId` NULL), `FileType='Student'` = bài HV nộp (`AssignmentId` = bài gốc), `CourseId` = khóa, `ClassId` = lớp nhận bài (NULL = mọi lớp của GV trong khóa) · `StudentFeedbacks` (GV nhận xét HV theo lớp) |
 | Điểm danh | `Attendances`: 1 dòng = 1 học viên · 1 lớp · 1 ngày học (unique `ClassId, StudentId, Date`), `Status` Present/Late/Absent/Excused, `Note`. Ngày học tính từ `ClassSchedules`, không có bảng buổi học. Xóa lớp/học viên thì xóa theo |

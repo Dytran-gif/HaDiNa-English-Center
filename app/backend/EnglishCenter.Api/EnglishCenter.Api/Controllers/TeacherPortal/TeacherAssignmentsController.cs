@@ -204,7 +204,7 @@ public class TeacherAssignmentsController : TeacherControllerBase
         if (a == null) return Error(404, "Không tìm thấy bài tập");
 
         // Học viên phải nộp: đúng lớp nhận bài, hoặc mọi lớp của GV giao bài thuộc khóa (bài chung)
-        var enrollments = Db.Enrollments.Where(e => e.Status == "Active");
+        var enrollments = Db.Enrollments.Where(e => e.Status == "Active" && e.Class.DeletedAt == null);
         enrollments = a.ClassId != null
             ? enrollments.Where(e => e.ClassId == a.ClassId)
             : enrollments.Where(e => e.Class.CourseId == a.CourseId && e.Class.TeacherId == a.TeacherId);

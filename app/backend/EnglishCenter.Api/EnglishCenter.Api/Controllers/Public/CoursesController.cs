@@ -16,7 +16,7 @@ public class CoursesController(AppDbContext db) : ControllerBase
     private async Task<List<object>> BuildAsync(IQueryable<EnglishCenter.Api.Entities.Course> query, CancellationToken ct)
     {
         var today = AppTime.Today;
-        var courses = await query.AsNoTracking().Where(c => c.IsPublished).OrderBy(c => c.Name)
+        var courses = await query.AsNoTracking().Where(c => c.IsPublished && c.DeletedAt == null).OrderBy(c => c.Name)
             .Select(c => new
             {
                 c.Id, c.Code, c.Slug, c.Name, c.Description, c.BandFrom, c.BandTo, c.TotalSessions, c.SessionsPerWeek,

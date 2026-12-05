@@ -86,7 +86,7 @@ public class TeacherStudentsController : TeacherControllerBase
 
         // Chuyên cần theo từng lớp mình dạy
         var attendance = await Db.Attendances.AsNoTracking()
-            .Where(a => a.StudentId == id && a.Class.TeacherId == TeacherId)
+            .Where(a => a.StudentId == id && a.Class.TeacherId == TeacherId && a.Class.DeletedAt == null)
             .GroupBy(a => a.ClassId)
             .Select(g => new
             {
@@ -98,7 +98,7 @@ public class TeacherStudentsController : TeacherControllerBase
             })
             .ToListAsync();
         var recentAbsences = await Db.Attendances.AsNoTracking()
-            .Where(a => a.StudentId == id && a.Class.TeacherId == TeacherId && a.Status != "Present")
+            .Where(a => a.StudentId == id && a.Class.TeacherId == TeacherId && a.Class.DeletedAt == null && a.Status != "Present")
             .OrderByDescending(a => a.Date)
             .Select(a => new { a.ClassId, ClassName = a.Class.Name, a.Date, a.Status, a.Note })
             .Take(10)

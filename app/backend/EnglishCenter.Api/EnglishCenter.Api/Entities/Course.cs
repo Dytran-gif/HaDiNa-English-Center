@@ -16,6 +16,8 @@ public class Course
     public string? ImageUrl { get; set; }
     public bool IsPublished { get; set; } = true;       // hiện trên website public
     public DateTime CreatedAt { get; set; }
+    // Admin xóa khóa còn lịch sử (lớp đã lưu trữ / yêu cầu đăng ký) -> lưu trữ: ẩn khỏi mọi danh sách, giữ tên cho lịch sử
+    public DateTime? DeletedAt { get; set; }
 
     public List<CourseClass> Classes { get; set; } = new();
 }

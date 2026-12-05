@@ -18,7 +18,7 @@ Một khóa có nhiều lớp và mỗi lớp có giáo viên riêng. Admin vẫ
 |---|---|---|
 | Student | GET `/api/student/course-registrations` | Chỉ danh sách của chính mình, gồm Pending/Assigned/Cancelled |
 | Student | GET `/api/student/courses/{courseId}/classes` | Danh sách lớp chưa kết thúc, có `isFull` và `conflict` dựa trên ghi danh Active của học viên hiện tại |
-| Student | POST `/api/student/course-registrations` `{ courseId }` | Tạo Pending trả201, yêu cầu Pending đã có trả200 cùng ID. Trả409 kèm chi tiết nếu tất cả các lớp còn chỗ đều trùng lịch, hoặc nếu vượt **giới hạn đăng ký** (xem dưới). |
+| Student | POST `/api/student/course-registrations` `{ courseId }` | Khóa chưa công bố hoặc đã lưu trữ (`Courses.DeletedAt`) trả404. Tạo Pending trả201, yêu cầu Pending đã có trả200 cùng ID. Trả409 kèm chi tiết nếu tất cả các lớp còn chỗ đều trùng lịch, hoặc nếu vượt **giới hạn đăng ký** (xem dưới). |
 | Student | DELETE `/api/student/course-registrations/{id}` | Hủy Pending của mình, trả204; yêu cầu người khác404, đã xử lý409 |
 | Admin | GET `/api/admin/course-registrations?status=Pending&page=1&pageSize=10` | Phân trang theo Pending/Assigned/Cancelled; ẩn hồ sơ học viên đã xóa |
 | Admin | POST `/api/admin/course-registrations/{id}/assign` `{ classId }` | Xếp lớp, trả200 với enrollmentId; sai khóa400, lớp không tồn tại404, hết chỗ/trùng lịch/đã xử lý409 |

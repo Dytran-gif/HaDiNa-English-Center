@@ -61,8 +61,9 @@ public class StudentsController : ControllerBase
         var student = await Project(Students.Where(s => s.Id == id && s.DeletedAt == null), today).FirstOrDefaultAsync();
         if (student == null) return null;
 
+        // Bỏ lớp Admin đã xóa (Classes.DeletedAt); phiếu thu của lớp đó vẫn ở tab Lịch sử học phí
         var items = await _db.Enrollments
-            .Where(e => e.StudentId == id)
+            .Where(e => e.StudentId == id && e.Class.DeletedAt == null)
             .OrderByDescending(e => e.CreatedAt)
             .Select(e => new StudentEnrollmentItem
             {

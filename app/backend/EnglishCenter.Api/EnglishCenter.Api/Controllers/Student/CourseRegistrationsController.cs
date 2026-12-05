@@ -22,7 +22,7 @@ public class CourseRegistrationsController(AppDbContext db, EnrollmentService en
         await StudentLifecycle.LockAsync(Db, StudentId);
         if (!await Db.Users.AnyAsync(u => u.Id == StudentId && u.Role == "student" && u.DeletedAt == null && u.Status != "Dropped"))
             return Error(409, "Học viên đã nghỉ hoặc đã được xóa, không thể đăng ký khóa học");
-        if (!await Db.Courses.AnyAsync(c => c.Id == request.CourseId && c.IsPublished))
+        if (!await Db.Courses.AnyAsync(c => c.Id == request.CourseId && c.IsPublished && c.DeletedAt == null))
             return Error(404, "Không tìm thấy khóa học đang được công bố");
         var pending = await Db.CourseRegistrations.FirstOrDefaultAsync(r => r.StudentId == StudentId && r.CourseId == request.CourseId && r.Status == "Pending");
         if (pending != null)

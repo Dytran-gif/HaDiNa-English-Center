@@ -2,7 +2,7 @@
 
 ## Nguồn dữ liệu
 
-- Public chỉ dùng `GET /api/public/courses`: cùng bảng Courses do Admin quản lý, lọc `IsPublished`. Không sao chép, ghi đè hay tạo lại khóa học. Không migration.
+- Public chỉ dùng `GET /api/public/courses`: cùng bảng Courses do Admin quản lý, lọc `IsPublished` và bỏ khóa Admin đã lưu trữ (`DeletedAt`, từ 05/12/2026: slug của khóa lưu trữ trả 404; tạo lại khóa cùng tên thì slug trỏ sang khóa mới). Không sao chép, ghi đè hay tạo lại khóa học. Không migration.
 - Tên, mô tả, slug, band, số buổi, buổi/tuần, ảnh, học phí, giảm giá và giá sau giảm đều lấy từ BE. Giá hiển thị theo `final_price` do BE tính; FE không ghi/cập nhật giá.
 - Public detail `/khoa-hoc/{slug}` tra slug thật của DB; không còn bắt buộc slug nằm trong danh sách tĩnh. Các slug hiện có trong DB giữ nguyên. Slug không tồn tại/khóa ẩn không dùng nội dung mẫu thay thế.
 - Endpoint list/detail trả `Cache-Control: no-store,no-cache`. Link giáo viên trong lớp chỉ trỏ đến hồ sơ public của giáo viên đang dạy, tài khoản không khóa.
