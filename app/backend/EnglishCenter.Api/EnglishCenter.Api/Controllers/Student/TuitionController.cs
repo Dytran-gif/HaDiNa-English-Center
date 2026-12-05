@@ -27,7 +27,7 @@ public class TuitionController : StudentControllerBase
     [HttpGet]
     public async Task<IActionResult> GetMine()
     {
-        var rows = await LoadMyEnrollmentsAsync();
+        var rows = await LoadMyEnrollmentsAsync(includeDeletedClasses: true);   // học phí giữ cả lớp đã xóa
         var items = rows.OrderByDescending(r => r.StartDate).Select(e =>
         {
             var b = e.Balance;

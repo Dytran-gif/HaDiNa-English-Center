@@ -1,4 +1,4 @@
-﻿using EnglishCenter.Api.Data;
+using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Entities;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -25,7 +25,9 @@ public class TeacherAssignmentsController : TeacherControllerBase
     // Bài mình giao + bài của lớp mình đang phụ trách (GV nhận lớp giữa khóa vẫn thấy bài/bài nộp cũ của lớp)
     private IQueryable<AssignmentFile> MyAssignments =>
         Db.AssignmentFiles.Where(a => a.FileType == "Teacher"
-            && (a.TeacherId == TeacherId || (a.ClassId != null && MyClasses.Any(c => c.Id == a.ClassId))));
+            && (a.TeacherId == TeacherId || (a.ClassId != null && MyClasses.Any(c => c.Id == a.ClassId)))
+            // bài của lớp Admin đã xóa không còn hiện
+            && (a.ClassId == null || Db.Classes.Any(c => c.Id == a.ClassId && c.DeletedAt == null)));
 
     // GET api/teacher/assignments/classes - lớp mình dạy (chọn lớp khi giao bài), lớp chưa kết thúc trước
     [HttpGet("assignments/classes")]

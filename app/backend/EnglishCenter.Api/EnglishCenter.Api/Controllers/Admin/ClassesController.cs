@@ -140,8 +140,11 @@ public class ClassesController : ControllerBase
                 case "finished":
                     query = query.Where(c => today > c.EndDate);
                     break;
+                case "active":   // tab "Đang hoạt động": sắp mở + đang học (lớp đã kết thúc nằm ở tab Lịch sử)
+                    query = query.Where(c => today <= c.EndDate);
+                    break;
                 default:
-                    return BadRequest(new { message = "status phải là Upcoming, Ongoing hoặc Finished" });
+                    return BadRequest(new { message = "status phải là Upcoming, Ongoing, Active hoặc Finished" });
             }
         }
 
@@ -369,6 +372,11 @@ public class ClassesController : ControllerBase
             .FirstOrDefaultAsync(e => e.Id == enrollmentId && e.ClassId == id);
         if (enrollment == null)
             return NotFound(new { message = "Không tìm thấy ghi danh trong lớp này" });
+
+        // Lớp đã kết thúc: học viên đã học xong, không rút được nữa (FE cũng ẩn nút "Rút khỏi lớp")
+        var cls = await _db.Classes.FindAsync(id);
+        if (cls != null && ClassCalendar.Status(cls.StartDate, cls.EndDate, Today()) == ClassCalendar.Finished)
+            return Conflict(new { message = "Lớp đã kết thúc, không thể rút học viên" });
 
         var result = await _enrollments.WithdrawAsync(enrollment.StudentId, enrollmentId);
         if (!result.Success)

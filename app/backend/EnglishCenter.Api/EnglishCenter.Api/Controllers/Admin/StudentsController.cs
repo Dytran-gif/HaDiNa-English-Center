@@ -329,6 +329,12 @@ public class StudentsController : ControllerBase
     [HttpDelete("{id}/enrollments/{enrollmentId}")]
     public async Task<IActionResult> Withdraw(int id, int enrollmentId)
     {
+        // Cùng luật với ClassesController.RemoveStudent: lớp đã kết thúc thì không rút được
+        var cls = await _db.Enrollments.Where(e => e.Id == enrollmentId && e.StudentId == id)
+            .Select(e => new { e.Class.StartDate, e.Class.EndDate }).FirstOrDefaultAsync();
+        if (cls != null && ClassCalendar.Status(cls.StartDate, cls.EndDate, Today()) == ClassCalendar.Finished)
+            return Conflict(new { message = "Lớp đã kết thúc, không thể rút học viên" });
+
         var result = await _enrollments.WithdrawAsync(id, enrollmentId);
         if (!result.Success)
             return StatusCode(result.StatusCode, new { message = result.Message });

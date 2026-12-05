@@ -247,7 +247,7 @@ Content-Type: application/json
 
 { "studentId": 3 }
 
-### Rút học viên khỏi lớp (số cuối là id ghi danh)
+### Rút học viên khỏi lớp (số cuối là id ghi danh). Lớp đã kết thúc → 409 "Lớp đã kết thúc, không thể rút học viên"
 DELETE {{EnglishCenter.Api_HostAddress}}/api/admin/classes/2/students/3
 Authorization: Bearer {{token}}
 ### Xóa lớp

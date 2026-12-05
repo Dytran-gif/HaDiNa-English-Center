@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.StudentPortal;
 using Microsoft.AspNetCore.Authorization;
@@ -40,7 +40,7 @@ public class FeedbackController : ControllerBase
             return StatusCode(403, new { message = "Tài khoản chưa có hồ sơ học viên" });
 
         var rows = await _db.Enrollments.AsNoTracking()
-            .Where(e => e.StudentId == studentId && e.Status == "Active")
+            .Where(e => e.StudentId == studentId && e.Status == "Active" && e.Class.DeletedAt == null)
             .OrderBy(e => e.Class.StartDate)
             .Select(e => new
             {
@@ -95,7 +95,7 @@ public class FeedbackController : ControllerBase
             return StatusCode(403, new { message = "Tài khoản chưa có hồ sơ học viên" });
 
         var enrolled = await _db.Enrollments.AsNoTracking()
-            .AnyAsync(e => e.StudentId == studentId && e.ClassId == classId);
+            .AnyAsync(e => e.StudentId == studentId && e.ClassId == classId && e.Class.DeletedAt == null);
         if (!enrolled)
             return StatusCode(403, new { message = "Bạn không thuộc lớp này" });
 

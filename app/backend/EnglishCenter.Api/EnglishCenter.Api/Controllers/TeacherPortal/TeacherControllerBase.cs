@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -47,14 +47,15 @@ public abstract class TeacherControllerBase : ControllerBase, IAsyncActionFilter
         await next();
     }
 
-    protected IQueryable<CourseClass> MyClasses => Db.Classes.Where(c => c.TeacherId == TeacherId);
+    // Lớp mình dạy, BỎ lớp Admin đã xóa (Classes.DeletedAt)
+    protected IQueryable<CourseClass> MyClasses => Db.Classes.Where(c => c.TeacherId == TeacherId && c.DeletedAt == null);
 
     // Khóa học có ít nhất một lớp mình dạy (bài tập gắn theo khóa)
     protected IQueryable<int> MyCourseIds => MyClasses.Select(c => c.CourseId).Distinct();
 
     // Học viên đang học (Active) ở các lớp mình dạy
     protected IQueryable<Enrollment> MyEnrollments =>
-        Db.Enrollments.Where(e => e.Class.TeacherId == TeacherId && e.Status == "Active");
+        Db.Enrollments.Where(e => e.Class.TeacherId == TeacherId && e.Status == "Active" && e.Class.DeletedAt == null);
 
     protected ObjectResult Error(int statusCode, string message) => StatusCode(statusCode, new { message });
 

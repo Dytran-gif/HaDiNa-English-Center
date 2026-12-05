@@ -1,4 +1,4 @@
-﻿using EnglishCenter.Api.Data;
+using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.TeacherPortal;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -28,7 +28,7 @@ public class ProfileController : TeacherControllerBase
             {
                 x.Id, x.FullName, x.Email, x.Phone, x.Specialty, x.Degree, x.HireDate, x.Status,
                 x.AvatarUrl,
-                ClassCount = Db.Classes.Count(c => c.TeacherId == x.Id)
+                ClassCount = Db.Classes.Count(c => c.TeacherId == x.Id && c.DeletedAt == null)
             })
             .FirstAsync();
         return Ok(t);
