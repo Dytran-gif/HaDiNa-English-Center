@@ -273,6 +273,10 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Assignments_Courses");
             e.HasOne<CourseClass>().WithMany().HasForeignKey(x => x.ClassId)
                 .OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Assignments_Classes");
+            // Bài nộp trỏ về bài tập gốc trong cùng bảng: có khóa ngoại để không còn bài nộp "mồ côi"
+            e.HasIndex(x => x.AssignmentId);
+            e.HasOne<AssignmentFile>().WithMany().HasForeignKey(x => x.AssignmentId)
+                .OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Assignments_Assignments");
         });
     }
 }

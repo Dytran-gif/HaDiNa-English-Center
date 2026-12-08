@@ -540,3 +540,10 @@
     .cdm-att-table th, .cdm-att-table td { padding: 7px 6px; }
     .cdm-att-pager { justify-content: center; }
 }
+
+/* Hạn nộp + trạng thái trễ */
+.cdm-due-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 4px 0 8px; font-size: 13px; }
+.cdm-due { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px; border-radius: 999px; background: #ecfdf3; color: #046c4e; font-weight: 600; }
+.cdm-due.is-over { background: #fdecec; color: #b42318; }
+.cdm-late { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #fdecec; color: #b42318; font-size: 12px; font-weight: 700; }
+.cdm-resubmit { cursor: pointer; }

@@ -17,6 +17,10 @@ export interface TeacherClassDetail extends TeacherClass { totalSessions: number
 export interface ScheduleEvent {
   date: string; classId: number; className: string; courseName: string;
   startTime: string; endTime: string; roomName: string; attendanceMarked: boolean;
+  /** Buổi thứ mấy / tổng số buổi của lớp (cùng cách tính với lịch học của học viên) */
+  sessionNo?: number; totalSessions?: number;
+  /** Sĩ số đang học và số học viên theo từng trạng thái điểm danh */
+  studentCount?: number; present?: number; late?: number; absent?: number; excused?: number;
 }
 
 export interface RecentSubmission {
@@ -77,12 +81,21 @@ export interface TeacherAssignment {
   courseId?: number | null; courseName?: string | null; createdAt: string; submittedCount: number; studentCount: number;
   /** Lớp nhận bài; null = giao chung cho mọi lớp của mình trong khóa (hoặc bài cũ) */
   classId?: number | null; className?: string | null;
+  /** Hạn nộp (giờ VN, không "Z"); null = không đặt hạn */
+  dueAt?: string | null;
+  updatedAt?: string | null;
+  /** Số học viên nộp lần đầu sau hạn */
+  lateCount?: number;
+  /** Chỉ GV giao bài mới sửa/xóa được (GV nhận lớp giữa khóa chỉ xem) */
+  canEdit?: boolean;
 }
 
 export interface AssignmentSubmissions {
   assignment: Omit<TeacherAssignment, "submittedCount" | "studentCount">;
   items: {
     studentId: number; code: string; fullName: string; className: string; attemptCount: number;
+    /** Lần nộp đầu tiên sau hạn */
+    isLate?: boolean;
     submission: { id: number; fileName: string; hasFile: boolean; submittedAt: string } | null;
   }[];
 }

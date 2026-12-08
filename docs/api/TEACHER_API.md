@@ -25,7 +25,8 @@ Code: `app/backend/.../Controllers/TeacherPortal/`. FE: `app/frontend/src/pages/
 | GET | `/api/teacher/dashboard` | `{ classCount, ongoingClassCount, studentCount, assignmentCount, newSubmissionCount (7 ngày), today: ScheduleEvent[], unmarkedSessions: ScheduleEvent[] (7 ngày chưa điểm danh), recentSubmissions: [...8] }` |
 | GET | `/api/teacher/classes?status=Ongoing\|Upcoming\|Finished` | Lớp phụ trách: `{ id, name, courseId, courseName, startDate, endDate, maxStudents, enrolledCount, status, schedules: [{ dayOfWeek, startTime, endTime, roomName }] }` |
 | GET | `/api/teacher/classes/{id}` | Như trên + `totalSessions`, `students: [{ id, code, fullName, phone, email, enrollmentStatus, enrolledAt }]` |
-| GET | `/api/teacher/schedule?from=yyyy-MM-dd&to=yyyy-MM-dd` | Buổi dạy trong khoảng (mặc định tuần này, tối đa 62 ngày), sinh từ `ClassSchedules` trong thời gian lớp: `ScheduleEvent = { date, classId, className, courseName, startTime, endTime, roomName, attendanceMarked }` |
+| GET | `/api/teacher/schedule?from=yyyy-MM-dd&to=yyyy-MM-dd` | Buổi dạy trong khoảng (mặc định tuần này, tối đa 62 ngày), sinh bằng `ClassCalendar.Sessions` (cắt theo số buổi của khóa, giống lịch học viên): `ScheduleEvent = { date, classId, className, courseName, startTime, endTime, roomName, attendanceMarked, sessionNo, totalSessions, studentCount, present, late, absent, excused }` |
+| GET | `/api/teacher/schedule/history?classId=&from=&to=` | Lịch sử dạy: các buổi ĐÃ dạy (tới giờ hiện tại), mới nhất trước, cùng dạng `ScheduleEvent`. Mặc định 90 ngày, tối đa 1 năm |
 
 `dayOfWeek`: 1 = Thứ Hai … 7 = Chủ nhật. Không lưu buổi học riêng (không có buổi bù / hủy buổi).
 
@@ -63,11 +64,12 @@ HV nộp → `FileType = 'Student'`, `AssignmentId` = bài gốc. File ở `wwwr
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
 | GET | `/api/teacher/assignments/courses` | Khóa có lớp mình dạy `{ id, name }` |
-| GET | `/api/teacher/assignments?courseId=` | Bài mình giao: `{ id, title, description, fileName, hasFile, courseId, courseName, createdAt, submittedCount, studentCount }` |
-| POST | `/api/teacher/assignments` | multipart: `courseId`, `title` (≤ 250), `description?` (≤ 2000), `file?`. Cần có file hoặc mô tả |
+| GET | `/api/teacher/assignments?courseId=&classId=` | Bài mình giao: `{ id, title, description, fileName, hasFile, courseId, courseName, classId, className, createdAt, dueAt, updatedAt, submittedCount, lateCount, studentCount, canEdit }` |
+| POST | `/api/teacher/assignments` | multipart: `classId` (hoặc `courseId` + `allClasses=true`), `title` (≤ 250), `description?` (≤ 2000), `dueAt?` (giờ VN, phải ở tương lai), `file?`. Cần có file hoặc mô tả |
+| PUT | `/api/teacher/assignments/{id}` | multipart: `title`, `description?`, `dueAt?`, `file?` (thay file đề), `removeFile=true?`. Sửa từng phần, không cần xóa rồi giao lại. Lớp nhận bài không đổi được. Chỉ GV giao bài |
 | DELETE | `/api/teacher/assignments/{id}` | Chỉ khi chưa có học viên nộp (409 nếu đã có) |
 | GET | `/api/teacher/assignments/{id}/download` | Tải file đề |
-| GET | `/api/teacher/assignments/{id}/submissions` | `{ assignment, items: [{ studentId, code, fullName, className, attemptCount, submission: { id, fileName, hasFile, submittedAt } \| null }] }` (bài nộp mới nhất của mỗi học viên) |
+| GET | `/api/teacher/assignments/{id}/submissions` | `{ assignment, items: [{ studentId, code, fullName, className, attemptCount, isLate, submission: { id, fileName, hasFile, submittedAt } \| null }] }` (bài nộp mới nhất của mỗi học viên; `isLate` = lần nộp đầu sau hạn) |
 | GET | `/api/teacher/submissions/{id}/download` | Tải file bài nộp |
 
 ## Đã bỏ so với bản cũ
@@ -78,3 +80,13 @@ nhận xét định kỳ nhiều tiêu chí, yêu cầu học viên, lịch rả
 
 ## Cập nhật 2026-11-25
 Xem [CAP-NHAT-2026-11-25.md](CAP-NHAT-2026-11-25.md) — mã lớp, học phí nhiều phiếu/xác nhận, đăng ký theo lớp, đánh giá GV. Các mục cũ mâu thuẫn với file đó coi như đã thay.
+
+
+## Cập nhật 08/12/2026 (sửa theo file lỗi 04/12)
+
+- **Hạn nộp & sửa bài:** cột `Assignments.DueAt`, `Assignments.UpdatedAt`; `PUT /api/teacher/assignments/{id}`. Học viên vẫn nộp được sau hạn, bị đánh dấu "nộp trễ".
+- **Giữ file:** file đề và bài nộp giữ tới 30 ngày sau khi lớp kết thúc (trước đây xóa sau 7 ngày kể từ lúc tải lên).
+- **Khóa ngoại** `FK_Assignments_Assignments` (bài nộp -> bài tập gốc).
+- **Thông báo** (`/api/teacher/notifications`): loại `assignments` (ai nộp bài nào, lớp nào), `enrollments` (học viên mới vào lớp), `classes` (được phân công lớp sắp mở), `reviews` (học viên đánh giá). Số đếm = số CHƯA ĐỌC; `POST read { ids }` đánh dấu từng cái; mỗi thông báo có `link` mở đúng nơi (vd `/teacher/assignments?open=12`).
+- **Hồ sơ:** đổi ảnh xóa ảnh cũ trên đĩa; lưu "Hồ sơ trên website" đồng bộ danh sách bằng cấp vào `Users.Degree`.
+- Migration: `20261208160000_AssignmentDueDateNotificationLink`.

@@ -62,6 +62,7 @@ export default function StudentSchedule() {
             {selected && (
                 <SessionDetail
                     session={{
+                        classId: selected.classId,
                         courseName: selected.courseName,
                         className: selected.className,
                         dateStr: selected.dateStr,

@@ -35,7 +35,7 @@ builder.Services.AddScoped<ScheduleService>();
 // Lưu file upload (ảnh đại diện...)
 builder.Services.AddScoped<FileStorageService>();
 
-// Dọn file bài tập/bài nộp quá 7 ngày (module Student)
+// Dọn file bài tập/bài nộp của lớp đã kết thúc quá 30 ngày
 builder.Services.AddHostedService<AssignmentFileCleanupService>();
 
 builder.Services

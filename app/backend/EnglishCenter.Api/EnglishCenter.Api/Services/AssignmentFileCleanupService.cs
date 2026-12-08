@@ -3,12 +3,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EnglishCenter.Api.Services;
 
-// Định kỳ dọn file bài tập/bài nộp quá 7 ngày trong wwwroot/uploads/AssignmentUploads.
+// Định kỳ dọn file bài tập/bài nộp của lớp đã kết thúc quá RetentionDays ngày (wwwroot/uploads/AssignmentUploads).
 // - Xóa file vật lý (không ném lỗi khi file đã mất).
 // - Xóa trắng FilePath/FileName để DB không còn trỏ tới file đã xóa, nhưng GIỮ record bài tập.
 public class AssignmentFileCleanupService : BackgroundService
 {
-    public const int RetentionDays = 7;
+    public const int RetentionDays = 30;   // số ngày giữ file sau khi lớp kết thúc
     private static readonly TimeSpan Interval = TimeSpan.FromHours(6);
 
     private readonly IServiceProvider _sp;
@@ -51,9 +51,17 @@ public class AssignmentFileCleanupService : BackgroundService
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var env = scope.ServiceProvider.GetRequiredService<IWebHostEnvironment>();
 
-        var cutoff = AppTime.Now.AddDays(-RetentionDays);
+        // Giữ file trong suốt thời gian lớp học + RetentionDays ngày sau khi lớp kết thúc
+        // (học viên vào muộn vẫn tải được đề, GV chấm chậm không mất bài nộp).
+        // - Có ClassId: lớp đã kết thúc trước mốc.
+        // - ClassId NULL (bài giao chung): GV không còn lớp nào của khóa đó kết thúc sau mốc.
+        var cutoffDate = AppTime.Today.AddDays(-RetentionDays);
         var expired = await db.AssignmentFiles
-            .Where(f => f.FilePath != "" && f.CreatedAt < cutoff)
+            .Where(f => f.FilePath != ""
+                && ((f.ClassId != null && db.Classes.Any(c => c.Id == f.ClassId && c.EndDate < cutoffDate))
+                    || (f.ClassId == null && f.CourseId != null
+                        && !db.Classes.Any(c => c.CourseId == f.CourseId && c.TeacherId == f.TeacherId
+                            && c.DeletedAt == null && c.EndDate >= cutoffDate))))
             .ToListAsync(ct);
 
         foreach (var f in expired)

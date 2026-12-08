@@ -16,6 +16,7 @@ public partial class AppDbContext
             e.Property(x => x.Role).HasMaxLength(20).IsRequired();
             e.Property(x => x.Type).HasMaxLength(40).IsRequired();
             e.Property(x => x.Detail).HasMaxLength(300);
+            e.Property(x => x.Link).HasMaxLength(300);
             e.Property(x => x.DedupeKey).HasMaxLength(120).IsRequired();
             e.HasIndex(x => x.DedupeKey).IsUnique();
             e.HasIndex(x => new { x.UserId, x.Role });

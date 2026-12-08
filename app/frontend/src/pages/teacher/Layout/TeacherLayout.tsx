@@ -1,10 +1,11 @@
+import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import PortalLayout, { type PortalNavGroup } from "../../../components/layout/PortalLayout";
 import { viNotificationTexts } from "../../../components/layout/useNotifications";
 import { findTeacherPageTitle } from "../../../data/TeacherData/pageTitles";
 import { useAuth } from "../../../context/AuthContext";
-import { useTeacherQuery } from "../../../services/teacher/teacherApi";
+import { TEACHER_PROFILE_CHANGED, useTeacherQuery } from "../../../services/teacher/teacherApi";
 import type { TeacherProfile } from "../../../types/teacherApi";
 
 import "../teacher-shared.css";
@@ -21,20 +22,33 @@ const groups: PortalNavGroup[] = [
         { label: "Điểm danh", path: "/teacher/attendance", icon: "attendance" },
         { label: "Học viên", path: "/teacher/students", icon: "students" },
         { label: "Bài tập", path: "/teacher/assignments", icon: "edit" },
-        { label: "Nhận xét", path: "/teacher/feedback", icon: "message" },
+        { label: "Nhận xét & đánh giá", path: "/teacher/feedback", icon: "message" },
     ] },
     { label: "Tài khoản", items: [
         { label: "Hồ sơ", path: "/teacher/profile", icon: "user" },
     ] },
 ];
 
-// Chấm đỏ: bài nộp mới của học viên (mục Bài tập)
-const notificationTexts = viNotificationTexts({ assignments: "Bài nộp mới (Bài tập)" });
+// Thông báo giáo viên (lịch sử kiểu Moodle: bấm cái nào cái đó mờ)
+const notificationTexts = {
+    ...viNotificationTexts({
+        assignments: "Học viên nộp bài",
+        enrollments: "Học viên mới vào lớp",
+        classes: "Được phân công lớp mới",
+        reviews: "Học viên đánh giá bạn",
+    }),
+    toast: (label: string, n: number) => `${n} thông báo mới: ${label}`,
+};
 
 function TeacherLayout() {
     const { pathname } = useLocation();
     const { user, token } = useAuth();
-    const { data: profile } = useTeacherQuery<TeacherProfile>(token ? "profile" : null);
+    const { data: profile, reload: reloadProfile } = useTeacherQuery<TeacherProfile>(token ? "profile" : null);
+    // Đổi ảnh ở trang Hồ sơ -> ảnh ở header đổi theo ngay
+    useEffect(() => {
+        window.addEventListener(TEACHER_PROFILE_CHANGED, reloadProfile);
+        return () => window.removeEventListener(TEACHER_PROFILE_CHANGED, reloadProfile);
+    }, [reloadProfile]);
 
     const page = findTeacherPageTitle(pathname) ?? { title: "Giáo viên", subtitle: "Trang giáo viên." };
 

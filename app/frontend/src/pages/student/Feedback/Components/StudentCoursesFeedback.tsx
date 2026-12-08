@@ -2,10 +2,14 @@ import { useState } from 'react';
 import {
     useStudentFeedbackClasses,
     useStudentFeedbackList,
-    type StudentFeedbackClass
+    type StudentFeedbackClass,
+    type ClassStatus
 } from "../../../../services/student/useStudentApi";
 import { useLang } from "../../../../i18n/LanguageContext";
 import './StudentCoursesFeedback.css';
+import "../../StudentExtra.css";
+
+const ORDER: ClassStatus[] = ["Ongoing", "Upcoming", "Finished"];
 
 // Chữ cái đầu của tên giáo viên làm avatar
 function initials(name: string) {
@@ -18,6 +22,11 @@ const StudentCoursesFeedback = () => {
     // 1. Danh sách lớp đang học (từ BE) + lớp đang mở modal
     const { data: enrolledClasses } = useStudentFeedbackClasses();
     const [selectedItem, setSelectedItem] = useState<StudentFeedbackClass | null>(null);
+    // Chia theo trạng thái lớp: số "đang học" khớp với tab Khóa của tôi (trước đây gộp cả lớp sắp học / đã xong)
+    const counts = Object.fromEntries(ORDER.map(s => [s, enrolledClasses.filter(c => (c.classStatus ?? "Ongoing") === s).length])) as Record<ClassStatus, number>;
+    const [filter, setFilter] = useState<ClassStatus | null>(null);
+    const current = filter ?? ORDER.find(s => counts[s] > 0) ?? "Ongoing";
+    const shown = enrolledClasses.filter(c => (c.classStatus ?? "Ongoing") === current);
 
     // 2. Nhận xét giáo viên viết cho chính mình ở lớp đang chọn
     const { data: feedbacks } = useStudentFeedbackList(selectedItem?.classId ?? null);
@@ -36,15 +45,18 @@ const StudentCoursesFeedback = () => {
                 </div>
 
                 <div className="Feedback-section-row">
-                    <h3 className="Feedback-section-heading">{t("feedback.section")}</h3>
-                    {enrolledClasses.length > 0 && (
-                        <span className="Feedback-count-chip">{t("count.courses", { n: enrolledClasses.length })}</span>
-                    )}
+                    <div className="sx-seg" role="group" aria-label={t("sx.filterLabel")}>
+                        {ORDER.map(s => (
+                            <button key={s} type="button" className={`is-${s.toLowerCase()}`} aria-pressed={current === s} onClick={() => setFilter(s)}>
+                                {t(`sx.class.${s}`)} <span className="sx-count">{counts[s]}</span>
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
-                {enrolledClasses.length > 0 ? (
+                {shown.length > 0 ? (
                     <div className="Feedback-courses-grid">
-                        {enrolledClasses.map((item) => (
+                        {shown.map((item) => (
                             <article
                                 key={item.classId}
                                 className="Feedback-course-card"
@@ -75,7 +87,7 @@ const StudentCoursesFeedback = () => {
                                 </div>
 
                                 <div className="Feedback-card-footer">
-                                    <span className="Feedback-tuition-price">{money(item.tuition)}</span>
+                                    <span className="Feedback-tuition-price">{t("feedback.countN", { n: item.feedbackCount ?? 0 })}</span>
                                     <span className="Feedback-view-detail-link">{t("feedback.view")}</span>
                                 </div>
                             </article>
@@ -84,7 +96,7 @@ const StudentCoursesFeedback = () => {
                 ) : (
                     <div className="Feedback-empty">
                         <i className="fa-solid fa-book-open"></i>
-                        <p>{t("feedback.noCourses")}</p>
+                        <p>{enrolledClasses.length ? t(`sx.empty.${current}`) : t("feedback.noCourses")}</p>
                     </div>
                 )}
             </div>

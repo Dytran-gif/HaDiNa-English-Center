@@ -11,7 +11,8 @@ namespace EnglishCenter.Api.Controllers.TeacherPortal;
 //   (ClassId = NULL: giao cho MỌI lớp của chính GV đó trong khóa; bài cũ trước 25/11 cũng là NULL).
 // - Học viên nộp:   FileType = "Student", AssignmentId = Id bài gốc, TeacherId = GV giao bài.
 // File lưu ở wwwroot/uploads/AssignmentUploads (AssignmentFileStorage), chỉ nhận PDF/DOC/DOCX ≤ 15 MB.
-// Lưu ý: AssignmentFileCleanupService (module Student) xóa file quá 7 ngày, record vẫn giữ.
+// Hạn nộp (DueAt) không bắt buộc; nộp sau hạn vẫn nhận nhưng đánh dấu "Nộp trễ".
+// AssignmentFileCleanupService chỉ dọn file khi lớp đã kết thúc quá RetentionDays ngày (record vẫn giữ).
 [Route("api/teacher")]
 public class TeacherAssignmentsController : TeacherControllerBase
 {
@@ -76,11 +77,19 @@ public class TeacherAssignmentsController : TeacherControllerBase
                 a.Id, a.Title, a.Description, a.FileName, HasFile = a.FilePath != "", a.CourseId, a.ClassId,
                 CourseName = Db.Courses.Where(c => c.Id == a.CourseId).Select(c => c.Name).FirstOrDefault(),
                 ClassName = Db.Classes.Where(c => c.Id == a.ClassId).Select(c => c.Name).FirstOrDefault(),
-                a.CreatedAt,
+                a.CreatedAt, a.DueAt, a.UpdatedAt, a.TeacherId,
                 SubmittedCount = Db.AssignmentFiles
                     .Where(s => s.FileType == "Student" && s.AssignmentId == a.Id)
                     .Select(s => s.StudentId).Distinct().Count()
             })
+            .ToListAsync();
+
+        // Nộp trễ: lần nộp ĐẦU TIÊN của học viên sau hạn (tính riêng, GroupBy cấp ngoài cùng để EF dịch được)
+        var dueIds = rows.Where(r => r.DueAt != null).Select(r => r.Id).ToList();
+        var firstSubs = await Db.AssignmentFiles.AsNoTracking()
+            .Where(s => s.FileType == "Student" && s.AssignmentId != null && dueIds.Contains(s.AssignmentId.Value))
+            .GroupBy(s => new { s.AssignmentId, s.StudentId })
+            .Select(g => new { g.Key.AssignmentId, First = g.Min(x => x.CreatedAt) })
             .ToListAsync();
 
         // Sĩ số: bài của 1 lớp -> học viên đang học lớp đó; bài chung -> học viên các lớp mình dạy thuộc khóa
@@ -100,24 +109,26 @@ public class TeacherAssignmentsController : TeacherControllerBase
         return Ok(rows.Select(r => new
         {
             r.Id, r.Title, r.Description, r.FileName, r.HasFile, r.CourseId, r.CourseName, r.ClassId, r.ClassName,
-            r.CreatedAt, r.SubmittedCount,
+            r.CreatedAt, r.DueAt, r.UpdatedAt, r.SubmittedCount,
+            LateCount = r.DueAt == null ? 0 : firstSubs.Count(f => f.AssignmentId == r.Id && f.First > r.DueAt),
+            CanEdit = r.TeacherId == TeacherId,
             StudentCount = r.ClassId != null ? classSizes.GetValueOrDefault(r.ClassId.Value)
                 : r.CourseId != null ? sizes.GetValueOrDefault(r.CourseId.Value) : 0
         }));
     }
 
-    // POST api/teacher/assignments (multipart: title, description?, classId | courseId + allClasses=true, file? pdf/doc/docx)
+    // POST api/teacher/assignments (multipart: title, description?, dueAt?, classId | courseId + allClasses=true, file? pdf/doc/docx)
     // classId: giao cho 1 lớp. courseId + allClasses: giao cho mọi lớp của mình thuộc khóa (ClassId = NULL).
     [HttpPost("assignments")]
     [RequestSizeLimit(AssignmentFileStorage.MaxBytes)]
     public async Task<IActionResult> Create([FromForm] string title, [FromForm] string? description,
-        [FromForm] int? classId, [FromForm] int? courseId, [FromForm] bool allClasses, IFormFile? file)
+        [FromForm] int? classId, [FromForm] int? courseId, [FromForm] bool allClasses, [FromForm] DateTime? dueAt, IFormFile? file)
     {
         title = (title ?? "").Trim();
         description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
-        if (title.Length == 0) return Error(400, "Nhập tiêu đề bài tập");
-        if (title.Length > 250) return Error(400, "Tiêu đề tối đa 250 ký tự");
-        if (description?.Length > 2000) return Error(400, "Mô tả tối đa 2000 ký tự");
+        var invalid = ValidateText(title, description);
+        if (invalid != null) return Error(400, invalid);
+        if (dueAt != null && dueAt <= AppTime.Now) return Error(400, "Hạn nộp phải sau thời điểm hiện tại");
 
         int targetCourseId;
         int? targetClassId = null;
@@ -155,11 +166,65 @@ public class TeacherAssignmentsController : TeacherControllerBase
             FileName = fileName,
             FilePath = filePath,
             FileType = "Teacher",
-            CreatedAt = AppTime.Now
+            CreatedAt = AppTime.Now,
+            DueAt = dueAt
         };
         Db.AssignmentFiles.Add(a);
         await Db.SaveChangesAsync();
         return StatusCode(201, new { a.Id, message = "Đã giao bài tập" });
+    }
+
+    // PUT api/teacher/assignments/5 (multipart: title, description?, dueAt?, file?, removeFile?)
+    // Sửa từng phần: tiêu đề, mô tả, hạn nộp, thay/gỡ file đề. Không cần xóa rồi giao lại.
+    // Lớp nhận bài không đổi được (học viên đã thấy / đã nộp theo lớp đó).
+    [HttpPut("assignments/{id:int}")]
+    [RequestSizeLimit(AssignmentFileStorage.MaxBytes)]
+    public async Task<IActionResult> Update(int id, [FromForm] string title, [FromForm] string? description,
+        [FromForm] DateTime? dueAt, [FromForm] bool removeFile, IFormFile? file)
+    {
+        var a = await MyAssignments.FirstOrDefaultAsync(x => x.Id == id);
+        if (a == null) return Error(404, "Không tìm thấy bài tập");
+        if (a.TeacherId != TeacherId) return Error(403, "Chỉ giáo viên giao bài mới sửa được");
+
+        title = (title ?? "").Trim();
+        description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        var invalid = ValidateText(title, description);
+        if (invalid != null) return Error(400, invalid);
+        // Giữ nguyên hạn cũ (kể cả đã qua) thì cho lưu; đặt hạn MỚI thì phải ở tương lai
+        if (dueAt != null && dueAt != a.DueAt && dueAt <= AppTime.Now) return Error(400, "Hạn nộp mới phải sau thời điểm hiện tại");
+
+        if (file != null && file.Length > 0)
+        {
+            if (!AssignmentFileStorage.IsAllowed(file.FileName)) return Error(400, "Chỉ hỗ trợ file PDF, DOC, DOCX");
+            if (file.Length > AssignmentFileStorage.MaxBytes) return Error(400, "File tối đa 15 MB");
+            var (fileName, filePath) = await AssignmentFileStorage.SaveAsync(_env, file, "TeacherAssignments");
+            AssignmentFileStorage.Delete(_env, a.FilePath);
+            a.FileName = fileName;
+            a.FilePath = filePath;
+        }
+        else if (removeFile)
+        {
+            AssignmentFileStorage.Delete(_env, a.FilePath);
+            a.FileName = "";
+            a.FilePath = "";
+        }
+        if (a.FilePath == "" && description == null)
+            return Error(400, "Cần đính kèm file đề bài hoặc nhập mô tả");
+
+        a.Title = title;
+        a.Description = description;
+        a.DueAt = dueAt;
+        a.UpdatedAt = AppTime.Now;
+        await Db.SaveChangesAsync();
+        return Ok(new { message = "Đã lưu thay đổi bài tập" });
+    }
+
+    private static string? ValidateText(string title, string? description)
+    {
+        if (title.Length == 0) return "Nhập tiêu đề bài tập";
+        if (title.Length > 250) return "Tiêu đề tối đa 250 ký tự";
+        if (description?.Length > 2000) return "Mô tả tối đa 2000 ký tự";
+        return null;
     }
 
     // DELETE api/teacher/assignments/5 - chỉ xóa được khi chưa có học viên nộp
@@ -196,7 +261,7 @@ public class TeacherAssignmentsController : TeacherControllerBase
             .Select(x => new
             {
                 x.Id, x.Title, x.Description, x.FileName, HasFile = x.FilePath != "", x.CourseId, x.ClassId, x.TeacherId,
-                x.CreatedAt,
+                x.CreatedAt, x.DueAt,
                 CourseName = Db.Courses.Where(c => c.Id == x.CourseId).Select(c => c.Name).FirstOrDefault(),
                 ClassName = Db.Classes.Where(c => c.Id == x.ClassId).Select(c => c.Name).FirstOrDefault()
             })
@@ -236,6 +301,8 @@ public class TeacherAssignmentsController : TeacherControllerBase
                 {
                     s.StudentId, s.Code, s.FullName, s.ClassName,
                     AttemptCount = mine.Count,
+                    // Trễ hạn tính theo lần nộp ĐẦU TIÊN (nộp lại bản sửa sau hạn không bị tính trễ)
+                    IsLate = a.DueAt != null && mine.Count > 0 && mine.Min(x => x.CreatedAt) > a.DueAt,
                     Submission = last == null ? null : new { last.Id, last.FileName, last.HasFile, SubmittedAt = last.CreatedAt }
                 };
             })
@@ -257,7 +324,7 @@ public class TeacherAssignmentsController : TeacherControllerBase
 
     private IActionResult SendFile(string filePath, string fileName)
     {
-        if (string.IsNullOrEmpty(filePath)) return Error(404, "Không có file đính kèm (file quá 7 ngày đã được dọn)");
+        if (string.IsNullOrEmpty(filePath)) return Error(404, "Không có file đính kèm (lớp đã kết thúc lâu, file đã được dọn)");
         var full = AssignmentFileStorage.Resolve(_env, filePath);
         if (full == null || !System.IO.File.Exists(full)) return Error(404, "File không còn tồn tại");
         return PhysicalFile(full, AssignmentFileStorage.ContentType(fileName), fileName);

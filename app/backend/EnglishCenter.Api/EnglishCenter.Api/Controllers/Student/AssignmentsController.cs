@@ -46,6 +46,8 @@ public class AssignmentsController : StudentControllerBase
             FileName = a.FileName,
             HasFile = !string.IsNullOrEmpty(a.FilePath),
             CreatedAt = a.CreatedAt,
+            DueAt = a.DueAt,
+            UpdatedAt = a.UpdatedAt,
             MySubmission = mySubs
                 .Where(s => s.AssignmentId == a.Id)
                 .OrderByDescending(s => s.CreatedAt)
@@ -53,7 +55,8 @@ public class AssignmentsController : StudentControllerBase
                 {
                     Id = s.Id,
                     FileName = s.FileName,
-                    SubmittedAt = s.CreatedAt
+                    SubmittedAt = s.CreatedAt,
+                    IsLate = a.DueAt != null && mySubs.Where(x => x.AssignmentId == a.Id).Min(x => x.CreatedAt) > a.DueAt
                 })
                 .FirstOrDefault()
         }).ToList();
@@ -106,7 +109,8 @@ public class AssignmentsController : StudentControllerBase
         await Db.Database.ExecuteSqlInterpolatedAsync(
             $"INSERT INTO Assignments (TeacherId, StudentId, CourseId, ClassId, AssignmentId, Title, Description, FileName, FilePath, FileType, CreatedAt) VALUES ({a.TeacherId}, {StudentId}, {a.CourseId}, {my.ClassId}, {a.Id}, {a.Title}, {null}, {fileName}, {filePath}, {"Student"}, {AppTime.Now})");
 
-        return StatusCode(201, new { message = "Nộp bài thành công" });
+        var late = a.DueAt != null && AppTime.Now > a.DueAt;
+        return StatusCode(201, new { message = late ? "Đã nộp bài (sau hạn nộp)" : "Nộp bài thành công" });
     }
 
     // GET api/student/assignments/{id}/my-submission/download - tải bài nộp mới nhất của mình

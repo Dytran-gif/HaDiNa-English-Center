@@ -48,6 +48,9 @@ namespace EnglishCenter.Api.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<DateTime?>("DueAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(260)
@@ -74,7 +77,12 @@ namespace EnglishCenter.Api.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("AssignmentId");
 
                     b.HasIndex("ClassId");
 
@@ -546,6 +554,10 @@ namespace EnglishCenter.Api.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("Link")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<DateTime>("OccurredAt")
                         .HasColumnType("datetime2");
 
@@ -999,6 +1011,12 @@ namespace EnglishCenter.Api.Migrations
 
             modelBuilder.Entity("EnglishCenter.Api.Entities.AssignmentFile", b =>
                 {
+                    b.HasOne("EnglishCenter.Api.Entities.AssignmentFile", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Assignments_Assignments");
+
                     b.HasOne("EnglishCenter.Api.Entities.CourseClass", null)
                         .WithMany()
                         .HasForeignKey("ClassId")

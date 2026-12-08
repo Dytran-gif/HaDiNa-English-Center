@@ -49,6 +49,8 @@ public class ProfileController : TeacherControllerBase
 
         var saved = await _files.SaveAsync(file, "avatars");
         var user = await Db.Users.FirstAsync(u => u.Id == UserId);
+        // Ảnh cũ không còn dùng -> xóa khỏi đĩa (trước đây để lại, thư mục avatars phình rác)
+        _files.DeleteAvatar(user.AvatarUrl);
         user.AvatarUrl = saved.Url;
         await Db.SaveChangesAsync();
         return Ok(new { avatarUrl = user.AvatarUrl });

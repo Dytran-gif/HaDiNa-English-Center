@@ -14,11 +14,19 @@ Mọi response: `{ now: DateTime (giờ máy chủ), items: [{ key, count }] }`.
 | | | `reviews` → Đánh giá giáo viên | Đánh giá `IsPublished = false` (chờ duyệt) |
 | | | `consultations` → Yêu cầu tư vấn | `CreatedAt > consultationsSince` |
 | | | `qr-payments` → Học phí | Phiếu trả qua mã QR mô phỏng (`Confirmed`, `ConfirmedByUserId = null`, `TransferRef` bắt đầu `QR-`), `ConfirmedAt > qrPaymentsSince`. Nội dung: "{mã HV} {tên} đã thanh toán {số tiền} cho lớp {lớp} ({khóa})"; mục lịch sử có `link` tới biên lai. Xem [QR-PAYMENT-SIM.md](./QR-PAYMENT-SIM.md) |
-| Teacher | GET `/api/teacher/notifications?submissionsSince=` | `assignments` → Bài tập | Bài nộp (`FileType=Student`) của chính GV, `CreatedAt > since` |
-| Student | GET `/api/student/notifications?coursesSince=&tuitionSince=&feedbackSince=` | `courses` → Khóa học | Yêu cầu đăng ký cũ đã `Assigned`, `AssignedAt > since` (luồng cũ, chỉ còn dữ liệu lịch sử; đăng ký qua QR do chính học viên làm nên không báo) |
-| | | `tuition` → Học phí | Phiếu của mình `Confirmed`/`Rejected`, `ConfirmedAt > since` |
-| | | `feedback` → Nhận xét | Nhận xét GV gửi mình, `CreatedAt > since` |
+| Teacher | GET `/api/teacher/notifications` | `assignments` → Bài tập | Số thông báo CHƯA ĐỌC: học viên nộp bài ("{HV} nộp \"{bài}\" · {lớp} · nộp trễ"), `link` = `/teacher/assignments?open={id bài}` |
+| | | `enrollments` → Lớp phụ trách | Học viên mới vào lớp mình dạy, `link` = trang lớp |
+| | | `classes` → Lớp phụ trách | Được phân công lớp sắp khai giảng (ghi nhận lúc phát hiện lần đầu) |
+| | | `reviews` → Nhận xét & đánh giá | Học viên đánh giá mình (cả đánh giá chờ duyệt), `link` = `/teacher/feedback?tab=reviews` |
+| Student | GET `/api/student/notifications` | `courses` → Khóa học | Số CHƯA ĐỌC: yêu cầu đăng ký đã được xếp lớp |
+| | | `tuition` → Học phí | Phiếu của mình đã xác nhận / bị từ chối |
+| | | `feedback` → Nhận xét | Nhận xét GV gửi mình |
+| | | `assignments` → Khóa học | GV giao bài tập mới cho lớp mình (kèm hạn nộp) |
 
+- **Giáo viên / Học viên (từ 08/12/2026) giống Moodle:** chấm đỏ = số thông báo chưa đọc trong bảng `Notifications`.
+  Bấm một thông báo chỉ thông báo đó mờ đi (`POST read { ids: [id] }`); có nút "Đánh dấu tất cả đã đọc" (`POST read { types }`).
+  Mở trang KHÔNG tự đánh dấu cả loại là đã đọc. Sự kiện cũ hơn 14 ngày khi thêm lần đầu ghi nhận sẵn là đã đọc.
+  Cột `Notifications.Link`: đường dẫn riêng của thông báo. Tham số `...Since` cũ vẫn nhận nhưng không dùng.
 - Mục Admin (trừ tư vấn) là **việc đang chờ xử lý**: tự giảm khi Admin xử lý xong.
 - Mục "mới kể từ lần xem": khi người dùng mở trang tương ứng, FE lưu `now` của máy chủ vào
   `localStorage` (`notif.seen.<role>.<userId>.<key>`) và gửi lại ở lần hỏi sau. Mốc lưu theo trình duyệt

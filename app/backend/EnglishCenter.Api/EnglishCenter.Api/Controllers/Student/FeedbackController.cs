@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.StudentPortal;
+using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -55,9 +56,12 @@ public class FeedbackController : ControllerBase
                 SessionsPerWeek = e.Class.Course.SessionsPerWeek,
                 Tuition = e.Class.Course.Tuition,
                 TeacherId = e.Class.TeacherId,
-                TeacherName = e.Class.Teacher.FullName
+                TeacherName = e.Class.Teacher.FullName,
+                e.Class.StartDate, e.Class.EndDate,
+                FeedbackCount = _db.StudentFeedbacks.Count(f => f.StudentId == e.StudentId && f.ClassId == e.ClassId)
             })
             .ToListAsync();
+        var today = AppTime.Today;
 
         var items = rows.Select(e => new StudentFeedbackClassDto
         {
@@ -72,8 +76,13 @@ public class FeedbackController : ControllerBase
             SessionsPerWeek = e.SessionsPerWeek,
             Tuition = e.Tuition,
             TeacherId = e.TeacherId,
-            TeacherName = e.TeacherName
-        }).ToList();
+            TeacherName = e.TeacherName,
+            ClassStatus = ClassCalendar.Status(e.StartDate, e.EndDate, today),
+            FeedbackCount = e.FeedbackCount
+        })
+        // Đang học trước, rồi sắp học, đã học xong sau cùng
+        .OrderBy(x => x.ClassStatus == ClassCalendar.Ongoing ? 0 : x.ClassStatus == ClassCalendar.Upcoming ? 1 : 2)
+        .ToList();
 
         return Ok(items);
     }

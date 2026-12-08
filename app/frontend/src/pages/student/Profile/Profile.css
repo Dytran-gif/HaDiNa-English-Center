@@ -585,3 +585,11 @@
     min-width: 96px;
     justify-content: center;
 }
+
+/* Ảnh đại diện: xem trước + Lưu / Hủy */
+.sp-avatar-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.sp-avatar-btn.is-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.sp-avatar-btn.is-primary:hover:not(:disabled) { background: #1d4ed8; }
+.sp-avatar-hint { display: block; max-width: 200px; margin-top: 6px; font-size: 12px; color: #64748b; text-align: center; }
+.sp-avatar-hint.ok { color: #047857; }
+.sp-avatar-hint.err { color: #b42318; }

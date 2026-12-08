@@ -47,14 +47,19 @@
   top: calc(100% + 8px);
   right: 0;
   z-index: 60;
-  width: min(300px, calc(100vw - 32px));
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
   padding: var(--admin-space-3);
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius-panel);
   background: var(--admin-surface);
   box-shadow: var(--admin-shadow-2);
 }
-.admin-layout .notif-bell__title { display: block; margin-bottom: var(--admin-space-2); font-size: var(--admin-font-sm); }
+.admin-layout .notif-bell__title { display: block; font-size: var(--admin-font-sm); }
+.admin-layout .notif-bell__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: var(--admin-space-2); }
+.admin-layout .notif-bell__mark-all { border: 0; background: transparent; color: var(--admin-primary, #2563eb); font: inherit; font-size: var(--admin-font-xs); font-weight: 600; cursor: pointer; padding: 0; }
+.admin-layout .notif-bell__mark-all:hover { text-decoration: underline; }
 .admin-layout .notif-bell__empty { margin: 0; color: var(--admin-muted); font-size: var(--admin-font-sm); }
 .admin-layout .notif-bell__panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .admin-layout .notif-bell__panel a {

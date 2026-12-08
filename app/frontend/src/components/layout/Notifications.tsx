@@ -21,12 +21,13 @@ const defaultTime = (iso: string) => {
 };
 
 /** Chuông ở header: tổng số đỏ + danh sách mục có yêu cầu mới (kèm lịch sử nếu có) */
-export function NotificationBell({ counts, total, texts, events, onRead }: {
+export function NotificationBell({ counts, total, texts, events, onRead, onReadAll }: {
   counts: NotificationCount[];
   total: number;
   texts: NotificationTexts;
   events?: NotificationEvent[];
-  onRead?: (key: string) => void;
+  onRead?: (event: NotificationEvent) => void;
+  onReadAll?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -55,12 +56,17 @@ export function NotificationBell({ counts, total, texts, events, onRead }: {
       </button>
       {open && (
         <div className="notif-bell__panel" role="menu" aria-label={texts.bell}>
-          <strong className="notif-bell__title">{texts.bell}</strong>
+          <div className="notif-bell__head">
+            <strong className="notif-bell__title">{texts.bell}</strong>
+            {onReadAll && events?.some(e => !e.read) && (
+              <button type="button" className="notif-bell__mark-all" onClick={onReadAll}>{texts.markAll ?? "Đánh dấu tất cả đã đọc"}</button>
+            )}
+          </div>
           {!showHistory ? <p className="notif-bell__empty">{texts.empty}</p> : (
             <ul className="notif-bell__list">
               {hasHistory ? events!.map(e => (
                 <li key={e.id} className={e.read ? "is-read" : ""}>
-                  <Link role="menuitem" to={e.path} onClick={() => { onRead?.(e.key); setOpen(false); }}>
+                  <Link role="menuitem" to={e.path} onClick={() => { onRead?.(e); setOpen(false); }}>
                     <span className="notif-bell__main">
                       <span className="notif-bell__label">{texts.labels[e.key] ?? e.key}</span>
                       {e.detail && <span className="notif-bell__detail">{e.detail}</span>}

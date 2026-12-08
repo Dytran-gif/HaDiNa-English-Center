@@ -125,7 +125,7 @@ public class ProfileController : ControllerBase
             return BadRequest(new { message = "Ảnh đại diện tối đa 5 MB" });
 
         var saved = await _files.SaveAsync(file, "avatars");
-        DeleteOldAvatar(user.AvatarUrl);
+        _files.DeleteAvatar(user.AvatarUrl);
         user.AvatarUrl = saved.Url;
         await _db.SaveChangesAsync();
 
@@ -155,22 +155,5 @@ public class ProfileController : ControllerBase
 
         // Trả token mới để học viên không bị đá ra khỏi phiên hiện tại
         return Ok(new { message = "Đổi mật khẩu thành công", token = _tokens.CreateToken(user) });
-    }
-
-    // Xóa file avatar cũ trên đĩa. Chỉ nhận đường dẫn do chính endpoint này tạo ra
-    // ("/uploads/avatars/...") nên link ngoài hay ảnh người khác không bị đụng tới.
-    private void DeleteOldAvatar(string? oldUrl)
-    {
-        if (string.IsNullOrWhiteSpace(oldUrl)
-            || !oldUrl.StartsWith("/uploads/avatars/", StringComparison.OrdinalIgnoreCase)) return;
-
-        var root = Path.GetFullPath(_env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot"));
-        var rootPrefix = root.EndsWith(Path.DirectorySeparatorChar) ? root : root + Path.DirectorySeparatorChar;
-        var relative = oldUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-        var fullPath = Path.GetFullPath(Path.Combine(root, relative));
-
-        if (!fullPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase)) return;
-        // System.IO.File (không dùng File trần vì ControllerBase.File đã chiếm tên này)
-        if (System.IO.File.Exists(fullPath)) System.IO.File.Delete(fullPath);
     }
 }

@@ -46,7 +46,7 @@ function AdminLayout() {
             </Dialog>
             <div className="admin-main">
                 <Header menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} notificationBell={<NotificationBell counts={notifications.counts} total={notifications.total} texts={notificationTexts}
-                    events={notifications.events} onRead={notifications.markRead} />}/>
+                    events={notifications.events} onRead={notifications.markRead} onReadAll={notifications.markAllRead} />}/>
                 <main className="admin-content" id="admin-main-content" tabIndex={-1}>
                     {/* Blog đã nối API (api/admin/posts): mọi trang Admin dùng dữ liệu thật, chỉ báo khi chưa đăng nhập */}
                     {!token && <div className="admin-content-notice"><Notice tone="info" action={<Button to={paths.login} variant="secondary">Đăng nhập tài khoản thật</Button>}>

@@ -147,7 +147,35 @@
 .t-input--sm { padding: 5px 8px; font-size: 13px; }
 textarea.t-input { resize: vertical; min-height: 80px; }
 .t-check { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink); cursor: pointer; }
-.t-label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+/* Nhãn NẰM TRÊN ô nhập, ô kéo hết chiều ngang (trước đây chữ nằm bên trái ô, lệch hàng) */
+.t-label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.t-label > .t-input, .t-label > select, .t-label > textarea { width: 100%; box-sizing: border-box; font-weight: 400; }
+.t-label__hint { font-weight: 400; color: var(--muted); font-size: 12px; }
+.t-req { color: var(--red); margin-left: 2px; }
+.t-form-row { display: grid; gap: 14px 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 720px) { .t-form-row { grid-template-columns: 1fr; } }
+.t-form__footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 4px; }
+.t-form__footer > .t-actions { margin-left: auto; }
+.t-quick { display: flex; gap: 6px; flex-wrap: wrap; }
+.t-quick button { border: 1px solid var(--line); background: var(--paper); border-radius: var(--radius-pill); padding: 3px 10px; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; }
+.t-quick button:hover { border-color: var(--blue); color: var(--blue-dark); }
+
+/* Khu chọn file: kéo thả hoặc bấm chọn, hiện tên + dung lượng, gỡ được */
+.t-drop { border: 1.5px dashed var(--line); border-radius: var(--radius-md); padding: 18px; text-align: center; color: var(--muted); font-size: 13px; cursor: pointer; background: var(--paper-alt, #f8fafc); transition: border-color .15s, background .15s; }
+.t-drop:hover, .t-drop.is-over { border-color: var(--blue); background: var(--blue-light); color: var(--blue-dark); }
+.t-drop strong { color: var(--blue); }
+.t-file { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); padding: 10px 14px; background: var(--paper); }
+.t-file__icon { width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: #fdecec; color: var(--red-hover); font-size: 11px; font-weight: 800; flex: none; }
+.t-file__name { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; font-size: 14px; }
+.t-file__meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+/* Hạn nộp */
+.t-due { display: inline-flex; padding: 2px 8px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.t-due--open { background: #ecfdf3; color: #046c4e; }
+.t-due--soon { background: #fffbeb; color: #b45309; }
+.t-due--over { background: #f3f4f6; color: #4b5563; }
+.t-due--late { background: #fdecec; color: var(--red-hover); }
+.t-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 360px; }
 .t-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 
 /* bảng cuộn ngang */
@@ -237,6 +265,28 @@ textarea.t-input { resize: vertical; min-height: 80px; }
   border-radius: 999px;
   background: #eef3ff;
   color: #1e3a8a;
-  font: 700 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Font thường (không dùng font code kiểu "máy" cho tên lớp) */
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
   white-space: nowrap;
 }
+
+/* Ảnh đại diện ở trang Hồ sơ */
+.t-avatar { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; background: var(--blue-light); display: grid; place-items: center; font-size: 36px; font-weight: 800; color: var(--blue-dark); flex: none; }
+.t-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.t-btn-outline { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--ink); background: var(--paper); cursor: pointer; }
+.t-btn-outline:hover { border-color: var(--blue); color: var(--blue-dark); }
+
+/* Danh sách bằng cấp: mỗi mục một ô */
+.t-list-edit { display: flex; flex-direction: column; gap: 8px; }
+.t-list-edit__row { display: flex; gap: 8px; align-items: center; }
+.t-list-edit__row .t-input { flex: 1; }
+.t-icon-btn { border: 1px solid var(--line); background: var(--paper); border-radius: var(--radius-sm); width: 34px; height: 34px; cursor: pointer; color: var(--muted); font-size: 16px; }
+.t-icon-btn:hover { border-color: var(--red); color: var(--red); }
+.t-switch { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 14px; cursor: pointer; }
+
+/* Lịch dạy dùng lưới của Học viên: thẻ buổi bấm được */
+.teacher-layout .sx-clickable { cursor: pointer; }
+.teacher-layout .sx-clickable:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }

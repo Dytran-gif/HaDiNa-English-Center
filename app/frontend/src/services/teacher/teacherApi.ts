@@ -6,6 +6,9 @@ import { ApiError, request } from "../apiClient";
 // Page KHÔNG gọi fetch trực tiếp: dùng useTeacherApi / useTeacherQuery trong file này.
 
 const baseUrl = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+/** Sự kiện: hồ sơ GV vừa đổi (ảnh, tên...) -> header tải lại */
+export const TEACHER_PROFILE_CHANGED = "teacher-profile-changed";
+
 const NEED_LOGIN = "Đăng nhập bằng tài khoản giáo viên thật (teacher@demo.com) để tải dữ liệu.";
 
 async function readError(response: Response): Promise<ApiError> {
@@ -39,12 +42,13 @@ export function useTeacherApi() {
         throw error;
       }
     }
-    function postForm<T = unknown>(path: string, form: FormData) {
+    function sendForm<T = unknown>(method: "POST" | "PUT", path: string, form: FormData) {
       return guard(async t => {
-        const response = await rawFetch(`/api/teacher/${path}`, t, { method: "POST", body: form });
+        const response = await rawFetch(`/api/teacher/${path}`, t, { method, body: form });
         return (await response.json()) as T;
       });
     }
+    const postForm = <T = unknown>(path: string, form: FormData) => sendForm<T>("POST", path, form);
     return {
       get<T>(path: string, signal?: AbortSignal) {
         return guard(t => request<T>(`/api/teacher/${path}`, t, { signal }));
@@ -59,8 +63,10 @@ export function useTeacherApi() {
         form.append("file", file, fileName ?? (file instanceof File ? file.name : "file"));
         return postForm<T>(path, form);
       },
-      // Gửi multipart có nhiều trường (giao bài tập: title, description, courseId, file)
+      // Gửi multipart có nhiều trường (giao bài tập: title, description, classId, dueAt, file)
       postForm,
+      // Multipart với PUT (sửa bài tập)
+      putForm<T = unknown>(path: string, form: FormData) { return sendForm<T>("PUT", path, form); },
       // Tải file (đề bài, bài nộp) rồi cho trình duyệt lưu
       download(path: string, fallbackName: string) {
         return guard(async t => {

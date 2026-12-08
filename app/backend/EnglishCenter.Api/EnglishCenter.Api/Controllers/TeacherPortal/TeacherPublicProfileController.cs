@@ -74,8 +74,12 @@ public class TeacherPublicProfileController : TeacherControllerBase
         p.AvatarUrl = t.AvatarUrl ?? p.AvatarUrl;
         p.Title = req.Title.Trim();
         p.Bio = req.Bio.Trim();
-        p.CredentialsJson = JsonSerializer.Serialize(req.Credentials
-            .Select(c => c.Trim()).Where(c => c.Length > 0).Select(c => c.Length > 200 ? c[..200] : c).ToList());
+        var credentials = req.Credentials
+            .Select(c => c.Trim()).Where(c => c.Length > 0).Select(c => c.Length > 200 ? c[..200] : c).ToList();
+        p.CredentialsJson = JsonSerializer.Serialize(credentials);
+        // Một nguồn bằng cấp: cột Users.Degree (Admin xem / trang hồ sơ) lấy theo danh sách GV tự khai
+        var degree = string.Join(" · ", credentials);
+        t.Degree = degree.Length == 0 ? null : (degree.Length > 200 ? degree[..200] : degree);
         p.IsPublished = req.IsPublished;
         await Db.SaveChangesAsync();
         return Ok(new { message = req.IsPublished ? "Đã lưu và hiển thị trên website" : "Đã lưu (đang ẩn khỏi website)", p.Slug });

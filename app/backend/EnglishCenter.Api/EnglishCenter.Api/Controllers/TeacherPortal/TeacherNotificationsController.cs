@@ -2,33 +2,30 @@ using EnglishCenter.Api.Data;
 using EnglishCenter.Api.Dtos.Common;
 using EnglishCenter.Api.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace EnglishCenter.Api.Controllers.TeacherPortal;
 
-// Chấm đỏ cho Giáo viên: bài nộp mới của học viên kể từ lần giáo viên mở trang Bài tập.
-// History: danh sách thông báo cũ (bảng Notifications) của tài khoản giáo viên.
+// Thông báo của Giáo viên (bảng Notifications): học viên nộp bài, học viên mới vào lớp, được phân công lớp, học viên đánh giá.
+// Chấm đỏ = số chưa đọc; bấm một thông báo chỉ đánh dấu đã đọc thông báo đó (POST read { ids }).
 [Route("api/teacher/notifications")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class TeacherNotificationsController(AppDbContext db) : TeacherControllerBase(db)
 {
-    // GET api/teacher/notifications?submissionsSince=2026-12-01T10:00:00
+    // GET api/teacher/notifications - chấm đỏ = số thông báo CHƯA ĐỌC theo từng loại (giống Moodle: bấm cái nào mờ cái đó)
+    // (tham số submissionsSince của FE cũ vẫn nhận nhưng không còn dùng)
     [HttpGet]
     public async Task<NotificationCountsResponse> Get([FromQuery] DateTime? submissionsSince)
     {
-        var now = AppTime.Now;
-        var from = NotificationWindow.SinceOrDefault(submissionsSince, now);
-        var submissions = await Db.AssignmentFiles.AsNoTracking()
-            .CountAsync(s => s.FileType == "Student" && s.TeacherId == TeacherId && s.CreatedAt > from);
-
         await NotificationService.SyncAsync(Db, "teacher", UserId, teacherId: TeacherId);
+        var unread = await NotificationService.UnreadCountsAsync(Db, "teacher", UserId);
         var history = await NotificationService.HistoryAsync(Db, "teacher", UserId);
 
-        return new NotificationCountsResponse(now, new List<NotificationCountItem>
-        {
-            new("assignments", submissions),
-        }, history.Select(n => new NotificationHistoryItem(n.Id, n.Type, n.Detail, n.OccurredAt, n.ReadAt != null)).ToList());
+        return new NotificationCountsResponse(AppTime.Now,
+            Types.Select(t => new NotificationCountItem(t, unread.GetValueOrDefault(t))).ToList(),
+            history.Select(n => new NotificationHistoryItem(n.Id, n.Type, n.Detail, n.OccurredAt, n.ReadAt != null, n.Link)).ToList());
     }
+
+    private static readonly string[] Types = { "assignments", "enrollments", "classes", "reviews" };
 
     // POST api/teacher/notifications/read { ids?: number[], types?: string[] }
     [HttpPost("read")]

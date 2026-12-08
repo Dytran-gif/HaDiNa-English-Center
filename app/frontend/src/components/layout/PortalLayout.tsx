@@ -155,7 +155,7 @@ export default function PortalLayout(props: PortalLayoutProps) {
           <div className="admin-header-account">
             {headerExtra}
             <NotificationBell counts={notifications.counts} total={notifications.total} texts={notificationTexts}
-              events={notifications.events} onRead={notifications.markRead} />
+              events={notifications.events} onRead={notifications.markRead} onReadAll={notifications.markAllRead} />
             <Link className="admin-avatar-trigger" to={account.profilePath} aria-label={account.profileLabel} tabIndex={-1}>
               <AdminAvatar className="admin-user-avatar" url={account.avatarUrl} name={account.name || "?"} />
             </Link>

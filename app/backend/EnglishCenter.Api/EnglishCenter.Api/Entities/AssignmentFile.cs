@@ -23,4 +23,8 @@ public class AssignmentFile
     public string FilePath { get; set; } = "";
     public string FileType { get; set; } = "Teacher";
     public DateTime CreatedAt { get; set; }
+    // Hạn nộp của bài GV giao (NULL = không đặt hạn). Học viên vẫn nộp được sau hạn nhưng bị đánh dấu "Nộp trễ".
+    public DateTime? DueAt { get; set; }
+    // Lần GV sửa bài gần nhất (NULL = chưa sửa)
+    public DateTime? UpdatedAt { get; set; }
 }

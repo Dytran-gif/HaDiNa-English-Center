@@ -23,6 +23,9 @@ const DAY_KEYS: Record<string, string> = {
 // getDay(): 0 = Chủ nhật .. 6 = Thứ 7
 const DOW_KEYS = ["day.sun", "day.mon", "day.tue", "day.wed", "day.thu", "day.fri", "day.sat"];
 
+/** "2026-12-10T23:59:00" -> "23:59 10/12/2026" (giờ VN, không đổi múi giờ) */
+const fmtDue = (v: string) => `${v.slice(11, 16)} ${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`.trim();
+
 const ATT_ICON: Record<string, string> = {
     Present: "fa-circle-check", Late: "fa-clock", Absent: "fa-circle-xmark", Excused: "fa-circle-info"
 };
@@ -223,6 +226,15 @@ export default function CourseDetailModal({ course, onClose }: Props) {
                                             {new Date(a.createdAt).toLocaleDateString('vi-VN')}
                                         </span>
                                     </div>
+                                    <div className="cdm-due-row">
+                                        {a.dueAt ? (
+                                            <span className={`cdm-due ${!a.mySubmission && new Date(a.dueAt) < new Date() ? 'is-over' : ''}`}>
+                                                <i className="fa-regular fa-clock"></i> {t("assignment.due", { date: fmtDue(a.dueAt) })}
+                                                {!a.mySubmission && new Date(a.dueAt) < new Date() && <> · {t("assignment.overdue")}</>}
+                                            </span>
+                                        ) : <span className="cdm-muted">{t("assignment.noDue")}</span>}
+                                        {a.updatedAt && <span className="cdm-muted">{t("assignment.updated", { date: fmtDue(a.updatedAt) })}</span>}
+                                    </div>
                                     {a.description && <p className="cdm-assignment-desc">{a.description}</p>}
 
                                     <div className="cdm-file-row">
@@ -240,10 +252,21 @@ export default function CourseDetailModal({ course, onClose }: Props) {
                                             <div className="cdm-submitted">
                                                 <span className="cdm-ok">
                                                     <i className="fa-solid fa-circle-check"></i> {t("assignment.submitted")} {a.mySubmission.fileName}
+                                                    {a.mySubmission.isLate && <span className="cdm-late">{t("assignment.late")}</span>}
                                                 </span>
                                                 <button className="cdm-link" onClick={() => handleDownloadMy(a)}>
                                                     <i className="fa-solid fa-download"></i> {t("assignment.downloadMine")}
                                                 </button>
+                                                {/* Nộp lại bản sửa (máy chủ giữ mọi lần nộp, GV tải bản mới nhất) */}
+                                                <label className="cdm-link cdm-resubmit">
+                                                    <i className="fa-solid fa-rotate"></i> {busyId === a.id ? t("assignment.submitting") : t("assignment.resubmit")}
+                                                    <input type="file" accept=".pdf,.doc,.docx" hidden disabled={busyId === a.id}
+                                                        onChange={(e) => {
+                                                            const f = e.target.files?.[0];
+                                                            e.target.value = '';
+                                                            if (f) handleSubmit(a, f);
+                                                        }} />
+                                                </label>
                                             </div>
                                         ) : (
                                             <div className="cdm-upload-row">

@@ -8,13 +8,15 @@ interface MyCoursesProps {
     items: StudentEnrollmentItem[];     // ghi danh còn Active
     onCancel: (item: StudentEnrollmentItem) => void;
     onBrowse: () => void;
+    onHistory?: () => void;
 }
 
-const ORDER: ClassStatus[] = ["Ongoing", "Upcoming", "Finished"];
+// Lớp đã học xong xem ở tab "Lịch sử khóa học" (không lặp lại ở đây)
+const ORDER: ClassStatus[] = ["Ongoing", "Upcoming"];
 const ICON: Record<ClassStatus, string> = { Ongoing: "fa-circle-play", Upcoming: "fa-hourglass-half", Finished: "fa-circle-check" };
 
 // "Khóa của tôi": lọc Đang học / Sắp học / Đã học theo ngày của lớp (không theo trạng thái ghi danh)
-export default function MyCourses({ items, onCancel, onBrowse }: MyCoursesProps) {
+export default function MyCourses({ items, onCancel, onBrowse, onHistory }: MyCoursesProps) {
     const { t, money, date } = useLang();
     const navigate = useNavigate();
     const counts = Object.fromEntries(ORDER.map(s => [s, items.filter(i => i.classStatus === s).length])) as Record<ClassStatus, number>;
@@ -45,6 +47,11 @@ export default function MyCourses({ items, onCancel, onBrowse }: MyCoursesProps)
                             <i className={`fa-solid ${ICON[s]}`}></i> {t(`sx.class.${s}`)} <span className="sx-count">{counts[s]}</span>
                         </button>
                     ))}
+                    {onHistory && (
+                        <button type="button" className="is-finished" onClick={onHistory}>
+                            <i className="fa-solid fa-folder-tree"></i> {t("courses.tabHistory")} <i className="fa-solid fa-arrow-right" style={{ fontSize: 11 }}></i>
+                        </button>
+                    )}
                 </div>
                 {owing.length > 0 && (
                     <button type="button" className="sx-btn" onClick={() => navigate("/student/tuition")}>

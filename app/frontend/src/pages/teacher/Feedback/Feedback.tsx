@@ -1,12 +1,29 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import "../teacher-shared.css";
 import Card from "../../../components/ui/Card";
 import { query, useTeacherQuery } from "../../../services/teacher/teacherApi";
 import type { FeedbackItem, TeacherClass, TeacherClassDetail } from "../../../types/teacherApi";
 import { QueryState } from "../Components/Common/Feedback";
 import { FeedbackComposer, FeedbackList } from "../Components/Common/FeedbackParts";
+import { MyReviewsCard } from "../Profile/PublicProfileCard";
 
+// 2 tab: nhận xét mình gửi học viên | đánh giá học viên gửi về mình (đánh giá viết ở cổng Học viên hiện ở đây + Admin duyệt)
 export default function Feedback() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "reviews" ? "reviews" : "feedback";
+  return (
+    <div className="t-page">
+      <div className="t-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === "feedback"} className={`t-tab ${tab === "feedback" ? "active" : ""}`} onClick={() => setParams({})}>Nhận xét học viên</button>
+        <button type="button" role="tab" aria-selected={tab === "reviews"} className={`t-tab ${tab === "reviews" ? "active" : ""}`} onClick={() => setParams({ tab: "reviews" })}>Học viên đánh giá tôi</button>
+      </div>
+      {tab === "feedback" ? <FeedbackTab /> : <MyReviewsCard />}
+    </div>
+  );
+}
+
+function FeedbackTab() {
   const [classId, setClassId] = useState("");
   const [studentId, setStudentId] = useState("");
   const { data: classes } = useTeacherQuery<TeacherClass[]>("classes");
@@ -15,7 +32,7 @@ export default function Feedback() {
   const students = detail?.students.filter(s => s.enrollmentStatus === "Active") ?? [];
 
   return (
-    <div className="t-page">
+    <>
       <Card>
         <h3 className="t-card-title">Viết nhận xét</h3>
         <div className="t-row" style={{ marginBottom: 8 }}>
@@ -38,6 +55,6 @@ export default function Feedback() {
           {list.data && <FeedbackList items={list.data} onChanged={list.reload} />}
         </QueryState>
       </Card>
-    </div>
+    </>
   );
 }

@@ -429,6 +429,9 @@ export interface StudentFeedbackClass {
   tuition: number;
   teacherId: number;
   teacherName: string;
+  /** Ongoing | Upcoming | Finished (theo ngày của lớp, giống "Khóa của tôi") */
+  classStatus?: ClassStatus;
+  feedbackCount?: number;
 }
 
 // GET api/student/feedback/classes - các lớp đang học để gửi phản hồi
@@ -519,7 +522,10 @@ export interface StudentAssignmentItem {
   fileName: string;
   hasFile: boolean;
   createdAt: string;
-  mySubmission?: { id: number; fileName: string; submittedAt: string } | null;
+  /** Hạn nộp (giờ VN); null = không đặt hạn */
+  dueAt?: string | null;
+  updatedAt?: string | null;
+  mySubmission?: { id: number; fileName: string; submittedAt: string; isLate?: boolean } | null;
 }
 
 // GET api/student/assignments?courseId= - bài tập GV giao cho khóa + bài nộp của mình
@@ -706,8 +712,18 @@ export function useStudentProfile() {
     return () => controller.abort();
   }, [api, token, reloadKey]);
 
+  // Hồ sơ vừa đổi ở trang khác (vd lưu ảnh đại diện) -> mọi nơi dùng hook này (header, trang Hồ sơ) tải lại
+  useEffect(() => {
+    const onChanged = () => setReloadKey(k => k + 1);
+    window.addEventListener(STUDENT_PROFILE_CHANGED, onChanged);
+    return () => window.removeEventListener(STUDENT_PROFILE_CHANGED, onChanged);
+  }, []);
+
   return { data, error, loading, reload: () => setReloadKey(k => k + 1) };
 }
+
+/** Sự kiện: hồ sơ học viên vừa đổi -> useStudentProfile tải lại */
+export const STUDENT_PROFILE_CHANGED = "student-profile-changed";
 
 // ---------- Hook chung + API mới (đăng ký theo lớp, học phí chuyển khoản, đánh giá GV) ----------
 

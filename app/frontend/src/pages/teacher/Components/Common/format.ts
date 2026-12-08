@@ -22,6 +22,13 @@ export function fmtDateTime(value?: string | null) {
   return `${time ? time + " " : ""}${fmtDate(value)}`.trim();
 }
 
+/** 1536000 -> "1.5 MB" */
+export function fmtSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
 export function fmtNumber(value?: number | null, digits = 1) {
   if (value === null || value === undefined) return "—";
   return Number.isInteger(value) ? String(value) : value.toFixed(digits);

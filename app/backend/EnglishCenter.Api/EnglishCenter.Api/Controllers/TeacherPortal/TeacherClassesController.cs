@@ -110,7 +110,7 @@ public class TeacherClassesController : TeacherControllerBase
             .Select(x => new
             {
                 x.Id, x.Name, x.CourseId, CourseName = x.Course.Name, x.StartDate, x.EndDate,
-                x.MaxStudents,
+                x.MaxStudents, CourseTotal = x.Course.TotalSessions,
                 Schedules = x.Schedules.OrderBy(s => s.DayOfWeek).ThenBy(s => s.StartTime)
                     .Select(s => new { s.DayOfWeek, s.StartTime, s.EndTime, RoomName = s.Room.Name })
                     .ToList(),
@@ -130,8 +130,8 @@ public class TeacherClassesController : TeacherControllerBase
         return Ok(new
         {
             c.Id, c.Name, c.CourseId, c.CourseName, c.StartDate, c.EndDate, c.MaxStudents,
-            TotalSessions = ClassCalendar.TotalSessions(c.StartDate, c.EndDate, slots),
-            SessionsDone = ClassCalendar.DoneSessions(c.StartDate, c.EndDate, slots, AppTime.Today),
+            TotalSessions = ClassCalendar.TotalSessions(c.StartDate, c.EndDate, slots, c.CourseTotal),
+            SessionsDone = ClassCalendar.DoneSessions(c.StartDate, c.EndDate, slots, AppTime.Today, c.CourseTotal),
             c.Schedules, c.Students,
             EnrolledCount = c.Students.Count(s => s.EnrollmentStatus == "Active"),
             Status = ClassCalendar.Status(c.StartDate, c.EndDate, AppTime.Today)
@@ -150,37 +150,80 @@ public class TeacherClassesController : TeacherControllerBase
         return Ok(await EventsAsync(start, end));
     }
 
-    private async Task<List<ScheduleEvent>> EventsAsync(DateOnly from, DateOnly to)
+    // GET api/teacher/schedule/history?classId=&from=&to= - lịch sử dạy: các buổi ĐÃ dạy (đến hôm nay), mới nhất trước,
+    // kèm "Buổi n/tổng", sĩ số và số có mặt / muộn / vắng / có phép. Mặc định 90 ngày gần nhất, tối đa 366 ngày.
+    [HttpGet("schedule/history")]
+    public async Task<IActionResult> History(int? classId, DateOnly? from, DateOnly? to)
     {
-        var slots = await Db.ClassSchedules.AsNoTracking()
-            .Where(s => s.Class.TeacherId == TeacherId && s.Class.DeletedAt == null && s.Class.StartDate <= to && s.Class.EndDate >= from)
-            .Select(s => new
+        var today = AppTime.Today;
+        var end = to == null || to > today ? today : to.Value;
+        var start = from ?? end.AddDays(-89);
+        if (end < start) return Error(400, "Ngày kết thúc phải sau ngày bắt đầu");
+        if (end.DayNumber - start.DayNumber > 366) return Error(400, "Chỉ xem tối đa 1 năm");
+
+        var events = await EventsAsync(start, end, classId);
+        // Buổi hôm nay chỉ tính là "đã dạy" khi đã qua giờ kết thúc
+        var now = TimeOnly.FromDateTime(AppTime.Now);
+        return Ok(events.Where(e => e.Date < today || e.EndTime <= now)
+            .OrderByDescending(e => e.Date).ThenByDescending(e => e.StartTime).ToList());
+    }
+
+    // Các buổi dạy trong khoảng ngày. Dùng ClassCalendar.Sessions giống lịch học của học viên
+    // -> cùng số thứ tự "Buổi n/tổng" và cắt đúng theo số buổi của khóa.
+    private async Task<List<ScheduleEvent>> EventsAsync(DateOnly from, DateOnly to, int? classId = null)
+    {
+        var classes = await MyClasses.AsNoTracking()
+            .Where(c => c.StartDate <= to && c.EndDate >= from && (classId == null || c.Id == classId))
+            .Select(c => new
             {
-                s.ClassId, ClassName = s.Class.Name, CourseName = s.Class.Course.Name,
-                s.Class.StartDate, s.Class.EndDate,
-                s.DayOfWeek, s.StartTime, s.EndTime, RoomName = s.Room.Name
+                c.Id, c.Name, CourseName = c.Course.Name, CourseTotal = c.Course.TotalSessions, c.StartDate, c.EndDate,
+                Slots = c.Schedules.Select(s => new { s.DayOfWeek, s.StartTime, s.EndTime, RoomName = s.Room.Name }).ToList(),
+                StudentCount = c.Enrollments.Count(e => e.Status == "Active" && e.Student.DeletedAt == null)
             })
             .ToListAsync();
+        var ids = classes.Select(c => c.Id).ToList();
 
-        // Ngày nào lớp đã được điểm danh (ít nhất 1 học viên)
-        var marked = (await Db.Attendances.AsNoTracking()
-                .Where(a => a.Class.TeacherId == TeacherId && a.Class.DeletedAt == null && a.Date >= from && a.Date <= to)
-                .Select(a => new { a.ClassId, a.Date }).Distinct().ToListAsync())
-            .Select(x => (x.ClassId, x.Date)).ToHashSet();
+        // Điểm danh theo (lớp, ngày): đếm từng trạng thái
+        var att = (await Db.Attendances.AsNoTracking()
+                .Where(a => ids.Contains(a.ClassId) && a.Date >= from && a.Date <= to)
+                .GroupBy(a => new { a.ClassId, a.Date, a.Status })
+                .Select(g => new { g.Key.ClassId, g.Key.Date, g.Key.Status, Count = g.Count() })
+                .ToListAsync())
+            .GroupBy(x => (x.ClassId, x.Date))
+            .ToDictionary(g => g.Key, g => g.ToDictionary(x => x.Status, x => x.Count));
 
         var events = new List<ScheduleEvent>();
-        for (var d = from; d <= to; d = d.AddDays(1))
+        foreach (var c in classes)
         {
-            var dayNo = AppTime.DayNo(d);
-            events.AddRange(slots
-                .Where(s => s.DayOfWeek == dayNo && d >= s.StartDate && d <= s.EndDate)
-                .Select(s => new ScheduleEvent(d, s.ClassId, s.ClassName, s.CourseName,
-                    s.StartTime, s.EndTime, s.RoomName, marked.Contains((s.ClassId, d)))));
+            var slots = c.Slots.Select(s => new ClassCalendar.Slot(s.DayOfWeek, s.StartTime, s.EndTime)).ToList();
+            var all = ClassCalendar.Sessions(c.StartDate, c.EndDate, slots, c.CourseTotal).ToList();
+            foreach (var s in all.Where(x => x.Date >= from && x.Date <= to))
+            {
+                var room = c.Slots.First(x => x.DayOfWeek == s.Slot.DayOfWeek && x.StartTime == s.Slot.StartTime).RoomName;
+                att.TryGetValue((c.Id, s.Date), out var counts);
+                int Get(string k) => counts != null && counts.TryGetValue(k, out var n) ? n : 0;
+                events.Add(new ScheduleEvent(s.Date, c.Id, c.Name, c.CourseName, s.Slot.StartTime, s.Slot.EndTime, room, counts != null)
+                {
+                    SessionNo = s.Number,
+                    TotalSessions = all.Count,
+                    StudentCount = c.StudentCount,
+                    Present = Get("Present"), Late = Get("Late"), Absent = Get("Absent"), Excused = Get("Excused")
+                });
+            }
         }
         // Lớp có 2 ca trong 1 ngày: điểm danh chung 1 lần/ngày nên giữ cả 2 ca, cùng trạng thái
         return events.OrderBy(e => e.Date).ThenBy(e => e.StartTime).ToList();
     }
 
     public record ScheduleEvent(DateOnly Date, int ClassId, string ClassName, string CourseName,
-        TimeOnly StartTime, TimeOnly EndTime, string RoomName, bool AttendanceMarked);
+        TimeOnly StartTime, TimeOnly EndTime, string RoomName, bool AttendanceMarked)
+    {
+        public int SessionNo { get; init; }       // buổi thứ mấy của lớp
+        public int TotalSessions { get; init; }   // tổng số buổi của lớp
+        public int StudentCount { get; init; }    // sĩ số đang học
+        public int Present { get; init; }
+        public int Late { get; init; }
+        public int Absent { get; init; }
+        public int Excused { get; init; }
+    }
 }

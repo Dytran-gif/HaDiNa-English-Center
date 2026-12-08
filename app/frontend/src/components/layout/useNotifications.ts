@@ -17,12 +17,15 @@ export type NotificationRole = "admin" | "teacher" | "student";
 interface Source { key: string; path: string; seenParam?: string }
 
 // changeEvents / storageKeys: sự kiện cùng tab / key localStorage (tab khác) báo số đếm có thể đã đổi -> hỏi lại 1 lần
-const SOURCES: Record<NotificationRole, { endpoint: string; items: Source[]; changeEvents?: string[]; storageKeys?: string[] }> = {
+// readOnOpen: mở trang của mục thì coi cả mục đã đọc (Admin: mục "đang chờ xử lý").
+//   Giáo viên / Học viên KHÔNG dùng: chấm đỏ = số thông báo chưa đọc, bấm thông báo nào chỉ thông báo đó mờ (giống Moodle).
+const SOURCES: Record<NotificationRole, { endpoint: string; items: Source[]; changeEvents?: string[]; storageKeys?: string[]; readOnOpen?: boolean }> = {
   admin: {
     endpoint: "/api/admin/notifications",
     // Trang public gửi yêu cầu tư vấn (services/consultations.ts)
     changeEvents: ["consultations-changed"],
     storageKeys: ["ecw_consultations_revision"],
+    readOnOpen: true,
     items: [
       { key: "payments", path: "/admin/payments" },
       { key: "reviews", path: "/admin/reviews" },
@@ -33,14 +36,20 @@ const SOURCES: Record<NotificationRole, { endpoint: string; items: Source[]; cha
   },
   teacher: {
     endpoint: "/api/teacher/notifications",
-    items: [{ key: "assignments", path: "/teacher/assignments", seenParam: "submissionsSince" }],
+    items: [
+      { key: "assignments", path: "/teacher/assignments" },     // học viên nộp bài
+      { key: "enrollments", path: "/teacher/classes" },         // học viên mới vào lớp
+      { key: "classes", path: "/teacher/classes" },             // được phân công lớp mới
+      { key: "reviews", path: "/teacher/feedback" },            // học viên đánh giá mình
+    ],
   },
   student: {
     endpoint: "/api/student/notifications",
     items: [
-      { key: "courses", path: "/student/courses", seenParam: "coursesSince" },
-      { key: "tuition", path: "/student/tuition", seenParam: "tuitionSince" },
-      { key: "feedback", path: "/student/feedback", seenParam: "feedbackSince" },
+      { key: "courses", path: "/student/courses" },
+      { key: "tuition", path: "/student/tuition" },
+      { key: "feedback", path: "/student/feedback" },
+      { key: "assignments", path: "/student/courses" },   // GV giao bài tập mới
     ],
   },
 };
@@ -141,7 +150,7 @@ export default function useNotifications(role: NotificationRole) {
 
     // Lịch sử từ DB: đang mở đúng trang thì đánh dấu đã xem (làm mờ) ngay trên máy chủ
     const history = data.history ?? [];
-    const readKeys = new Set(
+    const readKeys = new Set(!source.readOnOpen ? [] :
       history.filter(h => !h.read && source.items.some(s => s.key === h.type && onPage(s))).map(h => h.type));
     if (readKeys.size > 0) {
       try {
@@ -179,7 +188,7 @@ export default function useNotifications(role: NotificationRole) {
   // Vừa chuyển sang một trang có chấm đỏ: xóa chấm + lưu mốc "đã xem" ngay tại máy, và đánh dấu đã đọc lịch sử
   // của mục đó (1 lệnh POST, chỉ khi thật sự còn thông báo chưa đọc). Không gọi lại API đếm thông báo.
   useEffect(() => {
-    if (!token || userId === undefined) return;
+    if (!token || userId === undefined || !source.readOnOpen) return;
     const opened = source.items.filter(s => pathname === s.path || pathname.startsWith(s.path + "/"));
     if (opened.length === 0) return;
     for (const s of opened) {
@@ -193,12 +202,31 @@ export default function useNotifications(role: NotificationRole) {
     request(`${source.endpoint}/read`, token, { method: "POST", body: JSON.stringify({ types: unread }) }).catch(() => { /* lượt hỏi sau đồng bộ lại */ });
   }, [pathname, token, userId, role, source]);
 
-  // Bấm vào một thông báo: đánh dấu đã xem (DB) để lần sau hiển thị mờ
-  const markRead = useCallback(async (key: string) => {
-    if (!token) return;
-    setEvents(prev => prev.map(e => e.key === key ? { ...e, read: true } : e));
+  // Bấm vào MỘT thông báo: chỉ thông báo đó được đánh dấu đã xem (DB) và hiển thị mờ; chấm đỏ giảm 1
+  const markRead = useCallback(async (event: NotificationEvent) => {
+    if (!token || event.read) return;
+    setEvents(prev => prev.map(e => e.id === event.id ? { ...e, read: true } : e));
+    if (!source.readOnOpen) {
+      setCounts(prev => prev.map(c => c.key === event.key ? { ...c, count: Math.max(0, c.count - 1) } : c));
+      if (previous.current) previous.current[event.key] = Math.max(0, (previous.current[event.key] ?? 0) - 1);
+    }
     try {
-      await request(`${source.endpoint}/read`, token, { method: "POST", body: JSON.stringify({ types: [key] }) });
+      await request(`${source.endpoint}/read`, token, { method: "POST", body: JSON.stringify({ ids: [Number(event.id)] }) });
+    } catch { /* lần hỏi sau sẽ đồng bộ lại từ DB */ }
+  }, [token, source]);
+
+  // "Đánh dấu tất cả đã đọc"
+  const markAllRead = useCallback(async () => {
+    if (!token) return;
+    const keys = [...new Set(eventsRef.current.filter(e => !e.read).map(e => e.key))];
+    if (keys.length === 0) return;
+    setEvents(prev => prev.map(e => ({ ...e, read: true })));
+    if (!source.readOnOpen) {
+      setCounts(prev => prev.map(c => ({ ...c, count: 0 })));
+      if (previous.current) for (const k of Object.keys(previous.current)) previous.current[k] = 0;
+    }
+    try {
+      await request(`${source.endpoint}/read`, token, { method: "POST", body: JSON.stringify({ types: keys }) });
     } catch { /* lần hỏi sau sẽ đồng bộ lại từ DB */ }
   }, [token, source]);
 
@@ -238,7 +266,7 @@ export default function useNotifications(role: NotificationRole) {
   const total = counts.reduce((s, c) => s + c.count, 0);
   // Một trang có thể có nhiều loại thông báo (vd Học phí: chờ xác nhận + đã nhận qua QR) -> cộng lại
   const countFor = useCallback((path: string) => counts.filter(c => c.path === path).reduce((s, c) => s + c.count, 0), [counts]);
-  return { counts, events, total, countFor, toasts, dismiss, markRead };
+  return { counts, events, total, countFor, toasts, dismiss, markRead, markAllRead };
 }
 
 // Chữ hiển thị do layout từng vai trò truyền vào (Học viên có song ngữ VI/EN)
@@ -254,6 +282,8 @@ export interface NotificationTexts {
   time?: (iso: string) => string;
   /** nhãn phụ của lịch sử, vd "Lịch sử thông báo" */
   history?: string;
+  /** "Đánh dấu tất cả đã đọc" */
+  markAll?: string;
 }
 
 export const viNotificationTexts = (labels: Record<string, string>): NotificationTexts => ({
@@ -269,4 +299,5 @@ export const viNotificationTexts = (labels: Record<string, string>): Notificatio
     return isNaN(d.getTime()) ? "" : d.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   },
   history: "Lịch sử thông báo",
+  markAll: "Đánh dấu tất cả đã đọc",
 });

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import "../General.css";
 import "./Profile.css";
 import { useAuth } from "../../../context/AuthContext";
-import { useStudentApi, useStudentProfile } from "../../../services/student/useStudentApi";
+import { STUDENT_PROFILE_CHANGED, useStudentApi, useStudentProfile } from "../../../services/student/useStudentApi";
 import { assetUrl } from "../../../services/apiClient";
 import { useLang } from "../../../i18n/LanguageContext";
 
@@ -116,24 +116,40 @@ function ProfilePage() {
         }
     };
 
-    // --- Ảnh đại diện ---
-    const uploadAvatar = async (e: ChangeEvent<HTMLInputElement>) => {
+    // --- Ảnh đại diện: chọn -> xem trước -> bấm "Lưu ảnh" mới tải lên (có nút Hủy) ---
+    const [pendingAvatar, setPendingAvatar] = useState<{ file: File; url: string } | null>(null);
+    const [avatarNotice, setAvatarNotice] = useState<Notice>(null);
+    useEffect(() => () => { if (pendingAvatar) URL.revokeObjectURL(pendingAvatar.url); }, [pendingAvatar]);
+
+    const pickAvatar = (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         e.target.value = '';
         if (!file || avatarBusy) return;
-        if (file.size > AVATAR_MAX_MB * 1024 * 1024) {
-            setContactNotice({ tone: 'err', text: t("profile.avatarTooLarge", { max: AVATAR_MAX_MB }) });
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            setAvatarNotice({ tone: 'err', text: t('profile.avatarType') });
             return;
         }
+        if (file.size > AVATAR_MAX_MB * 1024 * 1024) {
+            setAvatarNotice({ tone: 'err', text: t("profile.avatarTooLarge", { max: AVATAR_MAX_MB }) });
+            return;
+        }
+        setAvatarNotice(null);
+        setPendingAvatar({ file, url: URL.createObjectURL(file) });
+    };
+
+    const saveAvatar = async () => {
+        if (!pendingAvatar || avatarBusy) return;
         setAvatarBusy(true);
         try {
             const form = new FormData();
-            form.append('file', file);
+            form.append('file', pendingAvatar.file);
             const res = await api.upload<{ avatarUrl: string; message?: string }>('profile/avatar', form);
             setUploadedAvatar(assetUrl(res.avatarUrl) ?? res.avatarUrl);
-            reload();
+            setPendingAvatar(null);
+            setAvatarNotice({ tone: 'ok', text: t('profile.avatarSaved') });
+            window.dispatchEvent(new Event(STUDENT_PROFILE_CHANGED));   // header + trang này tải lại hồ sơ
         } catch (err) {
-            setContactNotice({ tone: 'err', text: err instanceof Error ? err.message : t('alerts.avatarFailed') });
+            setAvatarNotice({ tone: 'err', text: err instanceof Error ? err.message : t('alerts.avatarFailed') });
         } finally {
             setAvatarBusy(false);
         }
@@ -221,24 +237,40 @@ function ProfilePage() {
                     <article className="sp-card sp-identity">
                         <div className="sp-avatar-box">
                             <div className="sp-avatar">
-                                {avatar
+                                {pendingAvatar
+                                    ? <img src={pendingAvatar.url} alt={t('profile.avatarPreview')} />
+                                    : avatar
                                     ? <img src={avatar} alt={profile.fullName} />
                                     : <span>{initials || <i className="fa-solid fa-user"></i>}</span>}
                             </div>
-                            <button
-                                type="button"
-                                className="sp-avatar-btn"
-                                onClick={() => avatarFileRef.current?.click()}
-                                disabled={avatarBusy}
-                            >
-                                <i className={`fa-solid ${avatarBusy ? 'fa-circle-notch fa-spin' : 'fa-camera'}`}></i>
-                                {avatarBusy ? t('profile.uploading') : t('profile.changeAvatar')}
-                            </button>
+                            {pendingAvatar ? (
+                                <div className="sp-avatar-actions">
+                                    <button type="button" className="sp-avatar-btn is-primary" onClick={saveAvatar} disabled={avatarBusy}>
+                                        <i className={`fa-solid ${avatarBusy ? 'fa-circle-notch fa-spin' : 'fa-floppy-disk'}`}></i>
+                                        {avatarBusy ? t('profile.uploading') : t('profile.saveAvatar')}
+                                    </button>
+                                    <button type="button" className="sp-avatar-btn" onClick={() => setPendingAvatar(null)} disabled={avatarBusy}>
+                                        {t('profile.cancelAvatar')}
+                                    </button>
+                                </div>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className="sp-avatar-btn"
+                                    onClick={() => avatarFileRef.current?.click()}
+                                    disabled={avatarBusy}
+                                >
+                                    <i className="fa-solid fa-camera"></i>
+                                    {t('profile.changeAvatar')}
+                                </button>
+                            )}
+                            {pendingAvatar && <span className="sp-avatar-hint">{t('profile.avatarPreviewHint')}</span>}
+                            {avatarNotice && <span className={`sp-avatar-hint ${avatarNotice.tone}`} role="status">{avatarNotice.text}</span>}
                             <input
                                 ref={avatarFileRef}
                                 type="file"
                                 accept="image/jpeg,image/png,image/webp"
-                                onChange={uploadAvatar}
+                                onChange={pickAvatar}
                                 disabled={avatarBusy}
                                 hidden
                             />

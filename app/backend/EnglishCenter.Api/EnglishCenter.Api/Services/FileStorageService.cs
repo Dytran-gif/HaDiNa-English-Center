@@ -71,4 +71,19 @@ public class FileStorageService
             Kind = AllowedExt[ext]
         };
     }
+
+    // Xóa ảnh đại diện cũ khi đã thay ảnh mới (cả ảnh tự đổi /uploads/avatars/ lẫn ảnh Admin đặt /uploads/teacher-avatars/).
+    // Chỉ xóa trong 2 thư mục đó, chặn ../ ; không lỗi khi file đã mất.
+    public void DeleteAvatar(string? oldUrl)
+    {
+        if (string.IsNullOrWhiteSpace(oldUrl)
+            || !(oldUrl.StartsWith("/uploads/avatars/", StringComparison.OrdinalIgnoreCase)
+                 || oldUrl.StartsWith("/uploads/teacher-avatars/", StringComparison.OrdinalIgnoreCase))) return;
+
+        var root = Path.GetFullPath(_env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot"));
+        var uploads = Path.Combine(root, "uploads") + Path.DirectorySeparatorChar;
+        var full = Path.GetFullPath(Path.Combine(root, oldUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+        if (!full.StartsWith(uploads, StringComparison.OrdinalIgnoreCase)) return;
+        if (File.Exists(full)) File.Delete(full);
+    }
 }

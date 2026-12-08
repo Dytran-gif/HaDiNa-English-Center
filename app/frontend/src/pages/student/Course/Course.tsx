@@ -26,9 +26,10 @@ export default function StudentCourse() {
     const { t } = useLang();
     const [params, setParams] = useSearchParams();
 
-    // Tab lấy từ URL (?tab=browse) để trang Đăng ký public chuyển thẳng sang bước chọn khóa
+    // Tab lấy từ URL. Mở "Khóa học" (không tham số) -> ưu tiên tab "Đăng ký khóa mới";
+    // ?tab=mine -> Khóa của tôi, ?tab=history -> Lịch sử (?tab=browse cũ vẫn dùng được).
     const tabParam = params.get('tab');
-    const tab: TabKey = tabParam === 'browse' || tabParam === 'history' ? tabParam : 'registered';
+    const tab: TabKey = tabParam === 'mine' || tabParam === 'registered' ? 'registered' : tabParam === 'history' ? 'history' : 'browse';
     // Mỗi tab chỉ tải dữ liệu của chính nó lần đầu được mở (rồi giữ lại): catalog khóa học cho tab "Đăng ký khóa mới",
     // lịch sử cho tab "Lịch sử". Số đếm trên tab chỉ hiện khi tab đó đã tải.
     const [visited, setVisited] = useState<Set<TabKey>>(() => new Set([tab]));
@@ -54,11 +55,12 @@ export default function StudentCourse() {
         finally { setConfirmBusy(false); }
     }
 
-    const setTab = (key: TabKey) => setParams(key === 'registered' ? {} : { tab: key }, { replace: true });
+    const setTab = (key: TabKey) => setParams(key === 'browse' ? {} : { tab: key === 'registered' ? 'mine' : key }, { replace: true });
 
-    // "Khóa của tôi": ghi danh còn Active (chia Đang học / Sắp học / Đã học theo ngày lớp).
-    // Lớp đã nghỉ / bảo lưu và lớp đã học xong cũng có trong tab Lịch sử.
+    // "Khóa của tôi": ghi danh còn Active của lớp ĐANG HỌC / SẮP HỌC.
+    // Lớp đã học xong, đã nghỉ / bảo lưu nằm ở tab Lịch sử (trước đây "Đã học xong" bị lặp ở cả 2 nơi).
     const activeEnrollments = enrollments.filter(e => e.status === 'Active');
+    const currentEnrollments = activeEnrollments.filter(e => e.classStatus !== 'Finished');
     const lookup = Number(params.get('course'));
     useEffect(() => {
         if (tab === 'browse' && lookup && courses.length && !picking) {
@@ -75,8 +77,8 @@ export default function StudentCourse() {
     });
 
     const tabs: { key: TabKey; label: string; icon: string; count: number }[] = [
-        { key: 'registered', label: t("courses.tabMine"), icon: 'fa-book-bookmark', count: activeEnrollments.length },
         { key: 'browse', label: t("sx.tabRegister"), icon: 'fa-circle-plus', count: courses.length },
+        { key: 'registered', label: t("courses.tabMine"), icon: 'fa-book-bookmark', count: currentEnrollments.length },
         { key: 'history', label: t("courses.tabHistory"), icon: 'fa-folder-tree', count: history.length }
     ];
 
@@ -117,7 +119,7 @@ export default function StudentCourse() {
                 <div className="col-12">
                     <div className="course-panel" key={tab}>
                         {tab === 'registered' && (
-                            <MyCourses items={activeEnrollments} onCancel={handleCancel} onBrowse={() => setTab('browse')} />
+                            <MyCourses items={currentEnrollments} onCancel={handleCancel} onBrowse={() => setTab('browse')} onHistory={() => setTab('history')} />
                         )}
 
                         {tab === 'browse' && (

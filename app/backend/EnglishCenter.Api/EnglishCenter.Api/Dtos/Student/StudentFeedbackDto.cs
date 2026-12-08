@@ -15,6 +15,9 @@ public class StudentFeedbackClassDto
     public decimal Tuition { get; set; }
     public int TeacherId { get; set; }
     public string TeacherName { get; set; } = "";
+    // Trạng thái lớp theo ngày (Ongoing | Upcoming | Finished) - cùng cách tính với "Khóa của tôi"
+    public string ClassStatus { get; set; } = "Ongoing";
+    public int FeedbackCount { get; set; }
 }
 
 // Một nhận xét giáo viên viết cho học viên (trang Feedback)
