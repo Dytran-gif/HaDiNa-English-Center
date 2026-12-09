@@ -24,7 +24,7 @@ Mọi response: `{ now: DateTime (giờ máy chủ), items: [{ key, count }] }`.
   `localStorage` (`notif.seen.<role>.<userId>.<key>`) và gửi lại ở lần hỏi sau. Mốc lưu theo trình duyệt
   (đổi máy/xóa dữ liệu trình duyệt thì tính lại 7 ngày gần nhất).
 - Không cache (`NoStore`). Sai vai trò trả 403.
-- Lịch sử (mảng `history` trong response): mỗi mục có thêm `link` (có thể `null`). Mục `qr-payments` link tới `/admin/payments?tab=receipts&search={số biên lai}` (suy ra từ `DedupeKey = qrpay:{paymentId}`, không thêm cột). Mục cũ `course-registrations` bị lọc khỏi lịch sử (2026-12-05).
+- Lịch sử (mảng `history` trong response): mỗi mục có thêm `link` (có thể `null`). Mục `qr-payments` link tới `/portal/payments?tab=receipts&search={số biên lai}` (trước 09/12/2026 là `/admin/payments...`) (suy ra từ `DedupeKey = qrpay:{paymentId}`, không thêm cột). Mục cũ `course-registrations` bị lọc khỏi lịch sử (2026-12-05).
 - Pop-up: khi chỉ có đúng 1 thông báo mới, pop-up hiện nội dung chi tiết của mục lịch sử mới nhất và bấm được (đi tới `link`).
 
 ## FE

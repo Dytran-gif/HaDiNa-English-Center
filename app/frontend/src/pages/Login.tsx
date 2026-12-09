@@ -7,7 +7,7 @@ import Card from "../components/ui/Card";
 import { InputField } from "../components/ui/FormField";
 import useCenterSettings from "../services/useCenterSettings";
 import { siteName } from "../data/siteConfig";
-import { registerPath, safeReturnTo } from "../data/publicPaths";
+import { PORTAL, portalPath, registerPath, safeReturnTo } from "../data/publicPaths";
 import "./Auth.css";
 
 export default function Login() {
@@ -38,7 +38,7 @@ export default function Login() {
     try {
       const user = await loginApi(email, password);
       const back = safeReturnTo(returnTo, user.role);
-      navigate(back ?? (user.role === "student" && validCourse ? `/student/courses?tab=browse&course=${chosenCourse}` : `/${user.role}`), { replace: true });
+      navigate(back ?? (user.role === "student" && validCourse ? `${portalPath("courses")}?tab=browse&course=${chosenCourse}` : PORTAL), { replace: true });
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Không đăng nhập được."); }
     finally { setBusy(false); }
   }

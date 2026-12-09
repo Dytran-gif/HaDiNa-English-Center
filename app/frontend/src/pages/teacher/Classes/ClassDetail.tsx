@@ -18,7 +18,7 @@ export default function ClassDetail() {
 
   return (
     <div className="t-page">
-      <Link className="t-link t-small" to="/teacher/classes">‹ Lớp phụ trách</Link>
+      <Link className="t-link t-small" to="/portal/classes">‹ Lớp phụ trách</Link>
       <QueryState loading={loading} error={error} onRetry={reload}>
         {c && (
           <>
@@ -37,8 +37,8 @@ export default function ClassDetail() {
                 ))}</dd>
               </dl>
               <div className="t-row" style={{ marginTop: 12 }}>
-                <Link className="t-link t-small" to={`/teacher/attendance?class=${c.id}`}>Điểm danh</Link>
-                <Link className="t-link t-small" to={`/teacher/assignments?class=${c.id}`}>Bài tập của lớp</Link>
+                <Link className="t-link t-small" to={`/portal/attendance?class=${c.id}`}>Điểm danh</Link>
+                <Link className="t-link t-small" to={`/portal/assignments?class=${c.id}`}>Bài tập của lớp</Link>
               </div>
             </Card>
 
@@ -54,7 +54,7 @@ export default function ClassDetail() {
                     {c.students.map(s => (
                       <tr key={s.id}>
                         <td>{s.code}</td>
-                        <td><Link className="t-link" to={`/teacher/students/${s.id}`}>{s.fullName}</Link></td>
+                        <td><Link className="t-link" to={`/portal/students/${s.id}`}>{s.fullName}</Link></td>
                         <td>{s.phone ?? "—"}<div className="t-muted t-small">{s.email}</div></td>
                         <td><StatusTag status={s.enrollmentStatus} labels={enrollmentLabel} /></td>
                         <td><AttendanceCell row={att.data?.items.find(x => x.studentId === s.id)} /></td>

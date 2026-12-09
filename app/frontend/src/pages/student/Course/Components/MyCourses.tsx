@@ -47,7 +47,7 @@ export default function MyCourses({ items, onCancel, onBrowse }: MyCoursesProps)
                     ))}
                 </div>
                 {owing.length > 0 && (
-                    <button type="button" className="sx-btn" onClick={() => navigate("/student/tuition")}>
+                    <button type="button" className="sx-btn" onClick={() => navigate("/portal/tuition")}>
                         <i className="fa-solid fa-wallet"></i> {t("sx.owing", { amount: money(owingTotal) })}
                     </button>
                 )}
@@ -88,12 +88,12 @@ export default function MyCourses({ items, onCancel, onBrowse }: MyCoursesProps)
                                 {(item.classStatus === "Ongoing" || item.remainingAmount > 0 || item.canCancel) && <div className="sx-card-actions">
                                     {/* Nút Lịch học chỉ cho lớp đang học: lớp sắp học chưa có buổi, lớp đã xong / đã xóa không còn lịch */}
                                     {item.classStatus === "Ongoing" && (
-                                        <button type="button" className="sx-btn" onClick={() => navigate("/student/schedule")}>
+                                        <button type="button" className="sx-btn" onClick={() => navigate("/portal/schedule")}>
                                             <i className="fa-regular fa-calendar"></i> {t("sx.schedule")}
                                         </button>
                                     )}
                                     {item.remainingAmount > 0 && (
-                                        <button type="button" className="sx-btn" onClick={() => navigate("/student/tuition")}>
+                                        <button type="button" className="sx-btn" onClick={() => navigate("/portal/tuition")}>
                                             <i className="fa-solid fa-wallet"></i> {t("sx.payNow")}
                                         </button>
                                     )}

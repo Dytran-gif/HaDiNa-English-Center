@@ -30,7 +30,7 @@ export default function CourseFE({ courses }: CourseProps) {
                         <p className="cf-section-subtitle">{t("presentLessons.sub")}</p>
                     </div>
                 </div>
-                <a href="/student/courses" className="cf-view-all-link">
+                <a href="/portal/courses" className="cf-view-all-link">
                     {t("presentLessons.viewAll")} <span>→</span>
                 </a>
             </header>

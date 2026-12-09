@@ -24,7 +24,7 @@ export default function Header({ menuOpen, onOpenMenu, notificationBell }: { men
     <div className="admin-header-account">
       {notificationBell}
       <AdminAvatarControl className="admin-user-avatar"/>
-      <Button className="admin-profile-trigger" variant="ghost" aria-label={`Xem thông tin tài khoản ${name}`} onClick={() => navigate("/admin/profile")}>
+      <Button className="admin-profile-trigger" variant="ghost" aria-label={`Xem thông tin tài khoản ${name}`} onClick={() => navigate("/portal/profile")}>
         <span className="admin-user-info"><strong title={name}>{name}</strong><span title={user?.email}>{user?.email ?? ""}</span></span>
       </Button>
       <Button className="admin-header-logout" variant="ghost" icon="logout" onClick={requestLogout}>Đăng xuất</Button>

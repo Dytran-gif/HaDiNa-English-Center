@@ -4,7 +4,7 @@ Gốc: app/frontend. Quy ước: docs/conventions/FRONTEND.md. Design Admin: doc
 
 ## Cấu trúc và vùng
 
-- src/routes.tsx giữ route/ProtectedRoute theo role, là file dùng chung.
+- src/routes.tsx giữ route/ProtectedRoute theo role, là file dùng chung. Từ 09/12/2026 cả 3 cổng dùng chung tiền tố `/portal` (URL không lộ vai trò): routes.tsx chỉ khai báo cây trang của vai trò đang đăng nhập, trang của vai trò khác là 404. Link trong trang cổng viết `/portal/<trang>` (hoặc `portalPath()` trong src/data/publicPaths.ts); `/admin/*`, `/teacher/*`, `/student/*` cũ chỉ còn là chuyển hướng.
 - Đường dẫn trang public (tiếng Anh từ 05/12/2026: /about, /courses, /teachers, /contact, /login, /register, /account, /qr-payment/:token) lấy từ src/data/publicPaths.ts (`paths.*`, `loginPath`, `registerPath`); không viết tay chuỗi. Đường dẫn tiếng Việt cũ chỉ còn trong bảng LEGACY_PATHS để chuyển hướng.
 - src/context/AuthContext.tsx giữ user/token/loginApi/login demo/logout/replaceToken; không tạo context auth thứ hai.
 - src/components/ui là nền dùng chung Public/Teacher/Student/Admin.

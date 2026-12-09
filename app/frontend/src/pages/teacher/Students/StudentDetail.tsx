@@ -26,7 +26,7 @@ export default function StudentDetail() {
 
   return (
     <div className="t-page">
-      <Link className="t-link t-small" to="/teacher/students">‹ Học viên</Link>
+      <Link className="t-link t-small" to="/portal/students">‹ Học viên</Link>
       <Notice message={notice} tone="error" onClose={() => setNotice("")} />
       <QueryState loading={loading} error={error} onRetry={reload}>
         {data && s && (
@@ -58,7 +58,7 @@ export default function StudentDetail() {
                     return (
                     <li key={c.id}>
                       <div>
-                        <Link className="t-link" to={`/teacher/classes/${c.id}`}>{c.name}</Link>
+                        <Link className="t-link" to={`/portal/classes/${c.id}`}>{c.name}</Link>
                         <div className="t-muted t-small">{c.courseName} · {fmtDate(c.startDate)} – {fmtDate(c.endDate)}</div>
                         <div className="t-small">
                           {total === 0 ? <span className="t-muted">Chưa điểm danh buổi nào</span> : (

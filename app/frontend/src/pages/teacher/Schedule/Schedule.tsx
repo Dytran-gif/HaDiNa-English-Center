@@ -38,7 +38,7 @@ export default function Schedule() {
                 <div className="t-day__head"><span>{dayNames[dayNo(d)]}</span><span className="t-muted">{fmtDate(d).slice(0, 5)}</span></div>
                 {events.length === 0 && <span className="t-muted t-small">Trống</span>}
                 {events.map((e, i) => (
-                  <Link key={i} className="t-event" to={d <= today ? `/teacher/attendance?class=${e.classId}&date=${d}` : `/teacher/classes/${e.classId}`}>
+                  <Link key={i} className="t-event" to={d <= today ? `/portal/attendance?class=${e.classId}&date=${d}` : `/portal/classes/${e.classId}`}>
                     <strong>{fmtTime(e.startTime)}–{fmtTime(e.endTime)}</strong>
                     <span>{e.className}</span>
                     <span className="t-muted">Phòng {e.roomName}</span>

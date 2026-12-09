@@ -74,7 +74,7 @@ export function FeedbackList({ items, onChanged, showStudent = true, showClass =
           <li key={f.id}>
             <div style={{ flex: 1 }}>
               <div className="t-small t-muted">
-                {showStudent && <><Link className="t-link" to={`/teacher/students/${f.studentId}`}>{f.studentName}</Link> ({f.studentCode}) · </>}
+                {showStudent && <><Link className="t-link" to={`/portal/students/${f.studentId}`}>{f.studentName}</Link> ({f.studentCode}) · </>}
                 {showClass && <>{f.className} · </>}
                 {fmtDateTime(f.createdAt)}
               </div>
