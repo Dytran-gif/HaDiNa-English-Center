@@ -34,11 +34,11 @@ export default function Students() {
                 {data.map(s => (
                   <tr key={s.id}>
                     <td>{s.code}</td>
-                    <td><Link className="t-link" to={`/teacher/students/${s.id}`}>{s.fullName}</Link></td>
+                    <td><Link className="t-link" to={`/portal/students/${s.id}`}>{s.fullName}</Link></td>
                     <td className="t-wrap">
                       {s.classes.map(c => (
                         <div key={c.id}>
-                          <Link className="t-link" to={`/teacher/classes/${c.id}`}>{c.name}</Link>
+                          <Link className="t-link" to={`/portal/classes/${c.id}`}>{c.name}</Link>
                           {c.enrollmentStatus !== "Active" && <span className="t-muted t-small"> ({enrollmentLabel[c.enrollmentStatus] ?? c.enrollmentStatus})</span>}
                         </div>
                       ))}

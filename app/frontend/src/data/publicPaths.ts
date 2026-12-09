@@ -17,6 +17,12 @@ export const paths = {
   qrPayment: (token: string) => `/qr-payment/${encodeURIComponent(token)}`,
 } as const;
 
+// Cổng sau đăng nhập (từ 09/12/2026): MỘT tiền tố chung cho cả 3 vai trò, URL không lộ vai trò.
+// /portal/payments là trang Học phí của Admin nếu đăng nhập Admin; học viên / giáo viên mở cùng URL thì là 404
+// (routes.tsx chỉ khai báo trang của đúng vai trò đang đăng nhập). Quyền thật vẫn do API kiểm tra theo JWT.
+export const PORTAL = "/portal";
+export const portalPath = (page: string) => `${PORTAL}/${page}`;
+
 // Pattern cho <Route path> (routes.tsx)
 export const routePaths = {
   about: paths.about,
@@ -60,6 +66,10 @@ export const LEGACY_PATHS: readonly { from: string; to: string }[] = [
   { from: "/dang-ky", to: paths.register },
   { from: "/tai-khoan", to: paths.account },
   { from: "/thanh-toan-qr", to: "/qr-payment" },
+  // Cổng cũ theo vai trò (trước 09/12/2026) -> /portal. Link cũ / bookmark vẫn mở được, URL hiện ra không còn vai trò.
+  { from: "/admin", to: PORTAL },
+  { from: "/teacher", to: PORTAL },
+  { from: "/student", to: PORTAL },
 ];
 
 /**
@@ -75,7 +85,7 @@ export function normalizeLegacyPath(path: string): string {
   return path;
 }
 
-// Khu vực đăng nhập theo vai trò (đúng một đoạn đường dẫn: /teacher/... là cổng giáo viên, /teachers là trang public)
+// Vai trò của đường dẫn cổng CŨ (/admin, /teacher, /student; đúng một đoạn: /teachers là trang public)
 export function portalRoleOf(path: string): "admin" | "teacher" | "student" | null {
   const match = /^\/(admin|teacher|student)(?=[/?#]|$)/i.exec(path);
   return match ? match[1].toLowerCase() as "admin" | "teacher" | "student" : null;
@@ -91,9 +101,11 @@ export function safeReturnTo(raw: string | null | undefined, role: string): stri
   let url: URL;
   try { url = new URL(raw, window.location.origin); } catch { return null; }
   if (url.origin !== window.location.origin) return null;
+  // Link cổng cũ của vai trò khác (vd học viên với returnTo=/admin/...): bỏ
+  const legacyRole = portalRoleOf(url.pathname);
+  if (legacyRole && legacyRole !== role) return null;
   const path = normalizeLegacyPath(url.pathname + url.search + url.hash);
   const page = path.split(/[?#]/)[0].toLowerCase().replace(/\/+$/, "");   // "/Login/" cũng là trang đăng nhập
   if (page === paths.login || page === paths.register) return null;
-  const portal = portalRoleOf(path);
-  return portal && portal !== role ? null : path;
+  return path;
 }

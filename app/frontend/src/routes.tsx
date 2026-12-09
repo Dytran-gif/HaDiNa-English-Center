@@ -20,7 +20,8 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const QrPaymentSim = lazy(() => import("./pages/QrPaymentSim"));
 import ProtectedRoute from "./components/ProtectedRoute";
 import LegacyRedirect from "./components/LegacyRedirect";
-import { LEGACY_PATHS, routePaths } from "./data/publicPaths";
+import { LEGACY_PATHS, PORTAL, portalPath, routePaths } from "./data/publicPaths";
+import { useAuth } from "./context/AuthContext";
 const StudentLayout = lazy(() => import("./pages/student/Layout/StudentLayout"));
 const StudentDashboard = lazy(() => import("./pages/student/Dashboard/Dashboard"));
 const StudentCourse = lazy(() => import("./pages/student/Course/Course"));
@@ -63,6 +64,9 @@ function RouteFallback() {
 }
 
 export default function AppRoutes() {
+    // Cổng /portal: chỉ khai báo trang của ĐÚNG vai trò đang đăng nhập. URL không chứa vai trò;
+    // trang của vai trò khác không tồn tại với người này (404), API vẫn chặn bằng JWT.
+    const role = useAuth().user?.role;
     return (
         <Suspense fallback={<RouteFallback />}>
         <Routes>
@@ -81,36 +85,36 @@ export default function AppRoutes() {
             <Route path={routePaths.qrPayment} element={<QrPaymentSim />} />
             {/* Đường dẫn tiếng Việt cũ -> tiếng Anh (giữ slug / token, query, hash) */}
             {LEGACY_PATHS.map(legacy => <Route key={legacy.from} path={`${legacy.from}/*`} element={<LegacyRedirect />} />)}
-            <Route
-                path="/student"
+            {/* Chưa đăng nhập: mọi /portal/... sang /login?returnTo=... */}
+            {!role && <Route path={`${PORTAL}/*`} element={<ProtectedRoute>{null}</ProtectedRoute>} />}
+            {role === "student" && <Route
+                path={PORTAL}
                 element={
                     <ProtectedRoute role="student">
                         <StudentLayout />
                     </ProtectedRoute>
                 }
             >
-                <Route index element={<Navigate to="/student/dashboard" replace />} />
+                <Route index element={<Navigate to={portalPath("dashboard")} replace />} />
                 <Route path="dashboard" element={<StudentDashboard />} />
                 <Route path="courses" element={<StudentCourse />} />
                 <Route path="schedule" element={<StudentSchedule />} />
                 <Route path="tuition" element={<StudentTuition />} />
                 <Route path="feedback" element={<StudentFeedback />} />
                 <Route path="profile" element={<StudentProfile />} />
-
-
-            </Route>
-            <Route
-                path="/admin"
+            </Route>}
+            {role === "admin" && <Route
+                path={PORTAL}
                 element={
                     <ProtectedRoute role="admin">
                         <AdminLayout />
                     </ProtectedRoute>
                 }
             >
-                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route index element={<Navigate to={portalPath("dashboard")} replace />} />
                 <Route path="dashboard" element={<AdminDashboard />} />
                 <Route path="courses" element={<CoursesManagement />} />
-                <Route path="users" element={<Navigate to="/admin/students" replace />} />
+                <Route path="users" element={<Navigate to={portalPath("students")} replace />} />
                 <Route path="blog" element={<BlogManagement />} />
                 <Route path="payments" element={<PaymentsManagement />} />
                 <Route path="reviews" element={<ReviewsManagement />} />
@@ -125,16 +129,16 @@ export default function AppRoutes() {
                 <Route path="classes/:id" element={<ClassProfile />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="profile" element={<AdminProfile />} />
-            </Route>
-            <Route
-                path="/teacher"
+            </Route>}
+            {role === "teacher" && <Route
+                path={PORTAL}
                 element={
                     <ProtectedRoute role="teacher">
                         <TeacherLayout />
                     </ProtectedRoute>
                 }
             >
-                <Route index element={<Navigate to="/teacher/dashboard" replace />} />
+                <Route index element={<Navigate to={portalPath("dashboard")} replace />} />
                 <Route path="dashboard" element={<TeacherDashboard />} />
                 <Route path="classes" element={<TeacherClasses />} />
                 <Route path="classes/:id" element={<TeacherClassDetail />} />
@@ -145,7 +149,7 @@ export default function AppRoutes() {
                 <Route path="assignments" element={<TeacherAssignments />} />
                 <Route path="schedule" element={<TeacherSchedule />} />
                 <Route path="profile" element={<TeacherProfile />} />
-            </Route>
+            </Route>}
             <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>

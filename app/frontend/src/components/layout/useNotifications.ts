@@ -24,23 +24,23 @@ const SOURCES: Record<NotificationRole, { endpoint: string; items: Source[]; cha
     changeEvents: ["consultations-changed"],
     storageKeys: ["ecw_consultations_revision"],
     items: [
-      { key: "payments", path: "/admin/payments" },
-      { key: "reviews", path: "/admin/reviews" },
-      { key: "consultations", path: "/admin/consultations", seenParam: "consultationsSince" },
+      { key: "payments", path: "/portal/payments" },
+      { key: "reviews", path: "/portal/reviews" },
+      { key: "consultations", path: "/portal/consultations", seenParam: "consultationsSince" },
       // Học phí đã về qua mã QR (mô phỏng cổng thanh toán): mới kể từ lần mở trang Học phí
-      { key: "qr-payments", path: "/admin/payments", seenParam: "qrPaymentsSince" },
+      { key: "qr-payments", path: "/portal/payments", seenParam: "qrPaymentsSince" },
     ],
   },
   teacher: {
     endpoint: "/api/teacher/notifications",
-    items: [{ key: "assignments", path: "/teacher/assignments", seenParam: "submissionsSince" }],
+    items: [{ key: "assignments", path: "/portal/assignments", seenParam: "submissionsSince" }],
   },
   student: {
     endpoint: "/api/student/notifications",
     items: [
-      { key: "courses", path: "/student/courses", seenParam: "coursesSince" },
-      { key: "tuition", path: "/student/tuition", seenParam: "tuitionSince" },
-      { key: "feedback", path: "/student/feedback", seenParam: "feedbackSince" },
+      { key: "courses", path: "/portal/courses", seenParam: "coursesSince" },
+      { key: "tuition", path: "/portal/tuition", seenParam: "tuitionSince" },
+      { key: "feedback", path: "/portal/feedback", seenParam: "feedbackSince" },
     ],
   },
 };

@@ -69,7 +69,7 @@ export default function SessionDetail({ session, onClose }: { session: SessionIn
                 </dl>
 
                 <div className="sx-modal-foot">
-                    <button type="button" className="sx-btn" onClick={() => { onClose(); navigate("/student/courses"); }}>
+                    <button type="button" className="sx-btn" onClick={() => { onClose(); navigate("/portal/courses"); }}>
                         <i className="fa-solid fa-book-open"></i> {t("sx.viewClass")}
                     </button>
                 </div>

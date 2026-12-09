@@ -10,12 +10,12 @@ import { useStudentProfile } from "../../../services/student/useStudentApi";
 import "./StudentLayout.css";
 
 const pageTitleKeys: Record<string, string> = {
-    "/student/dashboard": "page.dashboard",
-    "/student/courses": "page.courses",
-    "/student/schedule": "page.schedule",
-    "/student/tuition": "page.tuition",
-    "/student/feedback": "page.feedback",
-    "/student/profile": "page.profile",
+    "/portal/dashboard": "page.dashboard",
+    "/portal/courses": "page.courses",
+    "/portal/schedule": "page.schedule",
+    "/portal/tuition": "page.tuition",
+    "/portal/feedback": "page.feedback",
+    "/portal/profile": "page.profile",
 };
 
 // Cùng khung với Admin (PortalLayout); nhãn theo ngôn ngữ đang chọn (VI/EN).
@@ -28,16 +28,16 @@ function StudentShell() {
 
     const groups: PortalNavGroup[] = [
         { label: vi ? "Tổng quan" : "Overview", items: [
-            { label: t("nav.dashboard"), path: "/student/dashboard", icon: "dashboard" },
+            { label: t("nav.dashboard"), path: "/portal/dashboard", icon: "dashboard" },
         ] },
         { label: vi ? "Học tập" : "Learning", items: [
-            { label: t("nav.schedule"), path: "/student/schedule", icon: "clock" },
-            { label: t("nav.courses"), path: "/student/courses", icon: "book" },
-            { label: t("nav.feedback"), path: "/student/feedback", icon: "message" },
+            { label: t("nav.schedule"), path: "/portal/schedule", icon: "clock" },
+            { label: t("nav.courses"), path: "/portal/courses", icon: "book" },
+            { label: t("nav.feedback"), path: "/portal/feedback", icon: "message" },
         ] },
         { label: vi ? "Tài khoản" : "Account", items: [
-            { label: t("nav.tuition"), path: "/student/tuition", icon: "payments" },
-            { label: t("nav.profile"), path: "/student/profile", icon: "user" },
+            { label: t("nav.tuition"), path: "/portal/tuition", icon: "payments" },
+            { label: t("nav.profile"), path: "/portal/profile", icon: "user" },
         ] },
     ];
 
@@ -60,7 +60,7 @@ function StudentShell() {
         <PortalLayout
             className="student-layout"
             brandSubtitle={vi ? "Cổng học viên" : "Student portal"}
-            homePath="/student/dashboard"
+            homePath="/portal/dashboard"
             homeLabel={vi ? "về trang Tổng quan" : "go to Dashboard"}
             footerSubtitle={vi ? "Không gian học tập" : "Learning space"}
             navLabel={vi ? "Điều hướng học viên" : "Student navigation"}
@@ -73,7 +73,7 @@ function StudentShell() {
                 name,
                 email: profile?.email ?? user?.email,
                 avatarUrl: profile?.avatarUrl,
-                profilePath: "/student/profile",
+                profilePath: "/portal/profile",
                 profileLabel: t("profile.title"),
             }}
             headerExtra={<LanguageSwitch />}

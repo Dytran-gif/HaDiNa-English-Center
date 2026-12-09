@@ -7,7 +7,7 @@ import { InputField } from "../components/ui/FormField";
 import { registerStudent } from "../services/registerStudent";
 import { ApiError } from "../services/apiClient";
 import { useAuth } from "../context/AuthContext";
-import { loginPath, safeReturnTo } from "../data/publicPaths";
+import { loginPath, portalPath, safeReturnTo } from "../data/publicPaths";
 import "./Auth.css";
 
 type Field = "fullName" | "email" | "phone" | "password" | "confirmPassword" | "dateOfBirth" | "parentName" | "parentPhone";
@@ -86,7 +86,7 @@ export default function Register() {
       // Keep the selected course while signing in.
       try {
         await loginApi(values.email.trim(), values.password);
-        navigate(safeReturnTo(returnTo, "student") ?? `/student/courses?tab=browse${courseQuery}`, { replace: true });
+        navigate(safeReturnTo(returnTo, "student") ?? `${portalPath("courses")}?tab=browse${courseQuery}`, { replace: true });
       } catch {
         /* Không đăng nhập tự động được: vẫn hiện thông báo thành công + nút đăng nhập */
       }

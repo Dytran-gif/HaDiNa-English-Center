@@ -41,23 +41,23 @@ export default function StudentDashboard() {
     // Thẻ KPI cùng kiểu Admin; giá trị dạng chữ (ngày, tiền) dùng cỡ chữ nhỏ hơn để không tràn.
     // KPI "buổi kế tiếp" bấm mở popup chi tiết khóa học của buổi đó (giống bấm thẻ Present Lessons).
     const kpis: { icon: PortalIconName; to: string; label: string; value: string; text?: boolean; hint?: string; onClick?: () => void }[] = [
-        { icon: "book", to: "/student/courses", label: t("dash.kpiCourses"), value: String(data?.courses.length ?? 0) },
-        { icon: "classes", to: "/student/courses", label: t("dash.kpiSessions"), value: String(totalSessions) },
+        { icon: "book", to: "/portal/courses", label: t("dash.kpiCourses"), value: String(data?.courses.length ?? 0) },
+        { icon: "classes", to: "/portal/courses", label: t("dash.kpiSessions"), value: String(totalSessions) },
         {
-            icon: "clock", to: "/student/schedule", label: t("dash.kpiNext"), text: true,
+            icon: "clock", to: "/portal/schedule", label: t("dash.kpiNext"), text: true,
             value: nextLesson?.nextDate ? date(nextLesson.nextDate) : t("dash.noUpcoming"),
             hint: nextLesson?.startTime ? `${nextLesson.startTime.slice(0, 5)} - ${nextLesson.endTime?.slice(0, 5) ?? ""}` : undefined,
             onClick: nextLesson ? openNextCourse : undefined
         },
-        { icon: "payments", to: "/student/tuition", label: t("dash.kpiUnpaid"), value: money(unpaidTotal), text: true }
+        { icon: "payments", to: "/portal/tuition", label: t("dash.kpiUnpaid"), value: money(unpaidTotal), text: true }
     ];
 
     return (
         <div className="container dash portal-overview">
             <PortalQuickActions title={t("quick.title")} actions={[
-                { label: t("quick.viewSchedule"), to: "/student/schedule", icon: "clock", primary: true },
-                { label: t("quick.checkCourses"), to: "/student/courses", icon: "book" },
-                { label: t("nav.tuition"), to: "/student/tuition", icon: "payments" },
+                { label: t("quick.viewSchedule"), to: "/portal/schedule", icon: "clock", primary: true },
+                { label: t("quick.checkCourses"), to: "/portal/courses", icon: "book" },
+                { label: t("nav.tuition"), to: "/portal/tuition", icon: "payments" },
             ]} />
 
             <div className="admin-kpi-grid" aria-label={t("page.dashboard")}>

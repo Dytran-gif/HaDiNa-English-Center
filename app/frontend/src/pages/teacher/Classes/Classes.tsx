@@ -50,7 +50,7 @@ function ClassCard({ c }: { c: TeacherClass }) {
         <span className="t-row" style={{ gap: 6 }}><StatusTag status={c.status} labels={classStatusLabel} /></span>
         <span className="t-muted">{c.enrolledCount}/{c.maxStudents} học viên</span>
       </div>
-      <h3 style={{ margin: "0 0 4px" }}><Link className="t-link" to={`/teacher/classes/${c.id}`}>{c.name}</Link></h3>
+      <h3 style={{ margin: "0 0 4px" }}><Link className="t-link" to={`/portal/classes/${c.id}`}>{c.name}</Link></h3>
       <p className="t-muted" style={{ margin: "0 0 10px" }}>{c.courseName} · {fmtDate(c.startDate)} – {fmtDate(c.endDate)}</p>
       <ul className="t-muted" style={{ margin: "0 0 12px", paddingLeft: 18 }}>
         {c.schedules.map((s, i) => (
@@ -58,9 +58,9 @@ function ClassCard({ c }: { c: TeacherClass }) {
         ))}
       </ul>
       <div className="t-row" style={{ marginTop: 14 }}>
-        <Link className="t-link t-small" to={`/teacher/classes/${c.id}`}>Chi tiết lớp</Link>
-        <Link className="t-link t-small" to={`/teacher/attendance?class=${c.id}`}>Điểm danh</Link>
-        <Link className="t-link t-small" to={`/teacher/assignments?class=${c.id}`}>Bài tập</Link>
+        <Link className="t-link t-small" to={`/portal/classes/${c.id}`}>Chi tiết lớp</Link>
+        <Link className="t-link t-small" to={`/portal/attendance?class=${c.id}`}>Điểm danh</Link>
+        <Link className="t-link t-small" to={`/portal/assignments?class=${c.id}`}>Bài tập</Link>
       </div>
     </Card>
   );

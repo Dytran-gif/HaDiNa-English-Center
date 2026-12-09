@@ -24,7 +24,7 @@ Tài khoản demo (seed, mật khẩu `123456`): `admin@demo.com`, `teacher@demo
 
 - AuthContext hiện có user/token/loginApi/login/logout/replaceToken. Session {user,token} cùng khóa ecw_auth_user; đọc được session demo cũ.
 - Login mặc định loginApi gửi POST /api/auth/login; checkbox demo dùng login đồng bộ tra src/data/users.ts. Không tạo context/token store thứ hai.
-- services/admin/useAdminApi nhận token context, gắn Bearer, logout khi 401. ProtectedRoute: chưa đăng nhập thì sang `/login?returnTo=<trang đang mở>`, đăng nhập xong Login quay lại trang đó (`safeReturnTo` trong `src/data/publicPaths.ts`: chỉ đường dẫn trong web, đúng vai trò); sai vai trò thì về `/`.
+- services/admin/useAdminApi nhận token context, gắn Bearer, logout khi 401. Cổng sau đăng nhập là `/portal/*` cho cả 3 vai trò (routes.tsx chọn cây trang theo `user.role`; vai trò khác mở URL đó thấy 404, API vẫn 403). ProtectedRoute: chưa đăng nhập thì sang `/login?returnTo=<trang đang mở>`, đăng nhập xong Login quay lại trang đó (`safeReturnTo` trong `src/data/publicPaths.ts`: chỉ đường dẫn trong web, đúng vai trò); sai vai trò thì về `/`.
 - Đổi mật khẩu Admin nhận token mới và gọi replaceToken; không dùng token cũ. Username admin hiện có thể là email vì BE chưa có họ tên; UI không bịa tên thật.
 - Đợt UI plan 24 không thay auth/phân quyền hoặc route; chỉ hiển thị thông tin user/logout có sẵn.
 ## Luật

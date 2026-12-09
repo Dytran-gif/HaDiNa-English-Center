@@ -9,10 +9,10 @@ import type { DashboardKpisResponse } from "../../../../types/adminApi";
 export default function StatsOverview() {
   const { data, loading, error, reload } = useAdminQuery<DashboardKpisResponse>("dashboard/kpis");
   const items: { label: string; value: number | undefined; to: string; icon: IconName; currency?: boolean }[] = [
-    { label: "Học viên đang học", value: data?.activeStudents, to: "/admin/students?status=Studying", icon: "students" },
-    { label: "Lớp đang mở", value: data?.openClasses, to: "/admin/classes", icon: "classes" },
-    { label: "Giáo viên", value: data?.teachers, to: "/admin/teachers", icon: "teachers" },
-    { label: "Doanh thu tháng này (đã xác nhận)", value: data?.monthlyRevenue, to: "/admin/payments?tab=receipts", icon: "payments", currency: true },
+    { label: "Học viên đang học", value: data?.activeStudents, to: "/portal/students?status=Studying", icon: "students" },
+    { label: "Lớp đang mở", value: data?.openClasses, to: "/portal/classes", icon: "classes" },
+    { label: "Giáo viên", value: data?.teachers, to: "/portal/teachers", icon: "teachers" },
+    { label: "Doanh thu tháng này (đã xác nhận)", value: data?.monthlyRevenue, to: "/portal/payments?tab=receipts", icon: "payments", currency: true },
   ];
   return <>
     {error && <Notice tone="error" title="Không tải được số liệu" action={<Button onClick={reload}>Thử lại</Button>}>{error}</Notice>}

@@ -37,7 +37,7 @@ export default function Attendance() {
           {!classes?.length && <option value="">Chưa có lớp</option>}
           {classes?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        {classId && <Link className="t-link t-small" to={`/teacher/classes/${classId}`}>Chi tiết lớp & chuyên cần</Link>}
+        {classId && <Link className="t-link t-small" to={`/portal/classes/${classId}`}>Chi tiết lớp & chuyên cần</Link>}
       </div>
 
       {!classId ? <Empty>Bạn chưa phụ trách lớp nào.</Empty> : (
@@ -150,7 +150,7 @@ function RosterEditor({ classId, date, onSaved }: { classId: number; date: strin
                       return (
                         <tr key={i.studentId}>
                           <td>
-                            <Link className="t-link" to={`/teacher/students/${i.studentId}`}>{i.fullName}</Link>
+                            <Link className="t-link" to={`/portal/students/${i.studentId}`}>{i.fullName}</Link>
                             <div className="t-muted t-small">{i.code}{i.enrollmentStatus !== "Active" ? " · đã nghỉ" : ""}</div>
                           </td>
                           <td>

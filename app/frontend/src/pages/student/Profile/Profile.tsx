@@ -210,7 +210,7 @@ function ProfilePage() {
                     <h1>{t("page.profile")}</h1>
                     <p>{t("profile.subtitle")}</p>
                 </div>
-                <Link to="/student/dashboard" className="sp-hero-back">
+                <Link to="/portal/dashboard" className="sp-hero-back">
                     <i className="fa-solid fa-arrow-left"></i> {t("profile.back")}
                 </Link>
             </section>

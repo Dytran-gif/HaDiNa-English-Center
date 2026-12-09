@@ -49,8 +49,13 @@ mã QR cũ) tự chuyển sang đường dẫn mới, giữ nguyên slug / token
 | `/tai-khoan` | `/account` |
 | `/thanh-toan-qr/:token` | `/qr-payment/:token` |
 
-`/blog`, `/blog/:slug`, `/student/*`, `/teacher/*`, `/admin/*` giữ nguyên. Trang cần đăng nhập chuyển sang
+`/blog`, `/blog/:slug` giữ nguyên. Trang cần đăng nhập chuyển sang
 `/login?returnTo=<trang đang mở>`; đăng nhập xong quay lại trang đó (chỉ đường dẫn trong web, đúng vai trò).
+
+**Cổng sau đăng nhập (từ 09/12/2026):** `/admin/*`, `/teacher/*`, `/student/*` → một tiền tố chung `/portal/*`
+(vd `/admin/payments` → `/portal/payments`), URL không còn lộ vai trò. FE chỉ khai báo trang của vai trò đang đăng nhập:
+học viên / giáo viên mở `/portal/payments` thấy 404; chưa đăng nhập thì sang `/login`. Quyền thật vẫn do API kiểm tra
+theo JWT (`api/admin|teacher|student/...` không đổi, sai vai trò trả 403). Link cũ `/admin/...` vẫn chuyển sang `/portal/...`.
 
 ## Định dạng
 

@@ -45,7 +45,7 @@ public class NotificationsController(AppDbContext db) : ControllerBase
                 .Where(n => n.Type != "course-registrations").ToList();
             var receipts = await QrReceiptsAsync(history);
             historyItems = history.Select(n => new NotificationHistoryItem(n.Id, n.Type, n.Detail, n.OccurredAt, n.ReadAt != null,
-                receipts.TryGetValue(n.Id, out var receiptNo) ? $"/admin/payments?tab=receipts&search={Uri.EscapeDataString(receiptNo)}" : null))
+                receipts.TryGetValue(n.Id, out var receiptNo) ? $"/portal/payments?tab=receipts&search={Uri.EscapeDataString(receiptNo)}" : null))   // trang FE (cổng /portal, URL không chứa vai trò)
                 .ToList();
         }
 

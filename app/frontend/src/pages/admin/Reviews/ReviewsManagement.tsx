@@ -54,9 +54,9 @@ export default function ReviewsManagement() {
               <thead><tr><th>Học viên / Lớp</th><th>Giáo viên</th><th>Đánh giá</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
               <tbody>{list.loading ? <TableSkeleton columns={5} /> : (list.data?.items ?? []).map(r => (
                 <tr key={r.id}>
-                  <td><Link className="admin-management-name" to={`/admin/students/${r.studentId}`}>{r.studentName}</Link>
+                  <td><Link className="admin-management-name" to={`/portal/students/${r.studentId}`}>{r.studentName}</Link>
                     <span className="admin-management-subtitle"><span className="admin-code">{r.className}</span> {r.courseName}</span></td>
-                  <td><Link className="admin-management-name" to={`/admin/teachers/${r.teacherId}`}>{r.teacherName}</Link></td>
+                  <td><Link className="admin-management-name" to={`/portal/teachers/${r.teacherId}`}>{r.teacherName}</Link></td>
                   <td><span aria-label={`${r.rating} trên 5 sao`} style={{ color: "#d99a00", letterSpacing: 1 }}>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span>
                     <span className="admin-management-subtitle" style={{ whiteSpace: "normal", maxWidth: 420 }}>{r.comment}</span>
                     <span className="admin-management-subtitle">{new Date(r.createdAt).toLocaleDateString("vi-VN")}</span></td>

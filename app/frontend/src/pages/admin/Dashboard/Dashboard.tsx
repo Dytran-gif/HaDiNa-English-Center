@@ -5,9 +5,9 @@ import TodayClasses from "./Components/TodayClasses";
 export default function AdminDashboard() {
   return <div className="admin-overview">
     <QuickActions actions={[
-      { label: "Thêm học viên", to: "/admin/students?action=create", primary: true },
-      { label: "Tạo lớp", to: "/admin/classes?action=create" },
-      { label: "Tạo phiếu thu", to: "/admin/payments?action=create" },
+      { label: "Thêm học viên", to: "/portal/students?action=create", primary: true },
+      { label: "Tạo lớp", to: "/portal/classes?action=create" },
+      { label: "Tạo phiếu thu", to: "/portal/payments?action=create" },
     ]}/>
     <StatsOverview/>
     <TodayClasses/>
