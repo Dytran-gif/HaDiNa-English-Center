@@ -10,6 +10,7 @@ import Modal from "../Ui/Modal";
 import RowActions from "../Ui/RowActions";
 import ActionMenu from "../Ui/ActionMenu";
 import TeacherPhoto from "./TeacherPhoto";
+import StudentClassPicker, { type ClassChoice } from "./StudentClassPicker";
 import { notifyTeachersChanged } from "../../../../services/usePublicTeachers";
 import Badge from "../Ui/Badge";
 import ConfirmDialog from "../Ui/ConfirmDialog";
@@ -26,6 +27,7 @@ import "./AdminApi.css";
 
 type Field = { key: string; label: string; type?: string; required?: boolean; min?: number; max?: number; step?: number; options?: string[]; optionLabels?: Record<string, string>; createOnly?: boolean; maxLength?: number; help?: string };
 export interface ResourceConfig { path: string; title: string; singular: string; paged: boolean; pageSize?: number; search?: boolean; status?: string[]; fields: Field[]; columns: { key: string; label: string; currency?: boolean }[] }
+const noClassChoice: ClassChoice = { courseId: "", classId: "", className: "" };
 function errorText(reason: unknown) { return reason instanceof Error ? reason.message : "Không thực hiện được thao tác."; }
 function TeacherSpecialtyFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   // Chỉ tải toàn bộ giáo viên (để lấy danh sách chuyên môn) khi người dùng dùng ô lọc này hoặc URL đã có bộ lọc
@@ -50,6 +52,9 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
   const [busy,setBusy] = useState(false); const [editorLoading,setEditorLoading] = useState(false); const [actionError,setActionError] = useState("");
   const [fieldErrors,setFieldErrors] = useState<Record<string,string>>({}); const [resetRow,setResetRow] = useState<AdminRecord|null>(null); const [password,setPassword] = useState("");
   const [confirmation,setConfirmation] = useState<{row:AdminRecord; action:"delete"|"lock"}|null>(null);
+  // Thêm học viên: chọn lớp để ghi danh ngay (không bắt buộc, không gửi khi trạng thái Nghỉ học)
+  const [enroll,setEnroll] = useState<ClassChoice>(noClassChoice);
+  const enrollClassId = config.path==="students" && editing===null && form.status!=="Dropped" && enroll.classId ? Number(enroll.classId) : null;
   const editId = params.get("edit");
   useEffect(() => {
     if (!editId || !Number.isSafeInteger(Number(editId)) || Number(editId) < 1) return;
@@ -66,7 +71,7 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
   },[config.paged,list.loading,list.error,list.data,total,pageSize,page,setParams]);
   function changeParam(key:string,value:string) { setParams(previous => { const next = new URLSearchParams(previous); if(value)next.set(key,value);else next.delete(key); if(key!=="page")next.set("page","1"); return next; }); }
   function closeEditor() { if(busy)return; setOpen(false); setEditorLoading(false); setParams(previous => { const next = new URLSearchParams(previous); next.delete("edit"); next.delete("action"); return next; },{replace:true}); }
-  function edit(row?:AdminRecord) { setEditorLoading(false); setParams(previous => { const next = new URLSearchParams(previous); next.delete("edit"); next.delete("action"); return next; },{replace:true}); setEditing(row?.id ?? null); setForm(makeForm(row)); setFieldErrors({}); setActionError(""); setOpen(true); }
+  function edit(row?:AdminRecord) { setEditorLoading(false); setParams(previous => { const next = new URLSearchParams(previous); next.delete("edit"); next.delete("action"); return next; },{replace:true}); setEditing(row?.id ?? null); setForm(makeForm(row)); setEnroll(noClassChoice); setFieldErrors({}); setActionError(""); setOpen(true); }
   function updateField(key:string,value:string) { setForm(previous => ({...previous,[key]:value})); setFieldErrors(previous => {const next={...previous};delete next[key.toLowerCase()];if(key==="bandFrom"||key==="bandTo"){delete next.bandfrom;delete next.bandto;}return next;}); }
   async function mutate(action:()=>Promise<unknown>,success:string|((result:unknown)=>string),deleted=false,rethrow=false) {
     if(busy)return false;setBusy(true);setActionError("");setFieldErrors({});
@@ -78,7 +83,8 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
     event.preventDefault();if(busy||editorLoading)return;
     if(isCourse){const errors=validateCourseForm(form);if(Object.keys(errors).length){setFieldErrors(errors);return;}}
     const body=Object.fromEntries(config.fields.filter(field=>editing===null||!field.createOnly).map(field=>[field.key,field.type==="number"?Number(form[field.key]):field.type==="boolean"?form[field.key]==="true":form[field.key]||null]));
-    if(await mutate(()=>api.send(editing===null?"POST":"PUT",config.path+(editing===null?"":`/${editing}`),body),"Đã lưu thay đổi.")) {setOpen(false);setParams(previous=>{const next=new URLSearchParams(previous);next.delete("edit");next.delete("action");return next;},{replace:true});}
+    if(enrollClassId)body.classId=enrollClassId;
+    if(await mutate(()=>api.send(editing===null?"POST":"PUT",config.path+(editing===null?"":`/${editing}`),body),enrollClassId?`Đã tạo học viên và ghi danh vào lớp ${enroll.className}.`:"Đã lưu thay đổi.")) {setOpen(false);setParams(previous=>{const next=new URLSearchParams(previous);next.delete("edit");next.delete("action");return next;},{replace:true});}
   }
   const nameOf=(row:AdminRecord)=>String(row.fullName ?? row.name ?? config.singular);
   function actions(row:AdminRecord){
@@ -119,6 +125,7 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
         {config.path === "teachers" && editing !== null && <TeacherPhoto key={editing} id={editing} name={form.fullName || "Giáo viên"} initialUrl={rows.find(row=>row.id===editing)?.avatarUrl as string | null | undefined} onChanged={list.reload}/>}
         {config.path === "teachers" && editing === null && <p className="admin-api-muted">Sau khi tạo giáo viên, mở Sửa hồ sơ để tải ảnh đại diện.</p>}
         {config.fields.filter(field=>editing===null||!field.createOnly).map(field=>field.options?<SelectField key={field.key} label={field.label} required={field.required} disabled={busy} error={fieldErrors[field.key.toLowerCase()]} value={form[field.key]??""} onChange={event=>updateField(field.key,event.target.value)} help={field.help} options={field.options.map(value=>({value,label:field.optionLabels?.[value]??display(value)}))}/>:field.type==="textarea"?<TextareaField key={field.key} label={field.label} disabled={busy} error={fieldErrors[field.key.toLowerCase()]} maxLength={field.maxLength} value={form[field.key]??""} onChange={event=>updateField(field.key,event.target.value)}/>:<InputField key={field.key} label={field.label} help={field.help} placeholder={`Nhập ${field.label.toLowerCase()}`} type={field.type??"text"} required={field.required} disabled={busy} error={fieldErrors[field.key.toLowerCase()]} min={field.min} max={field.max} step={field.step} maxLength={field.maxLength} minLength={field.type==="password"?8:undefined} value={form[field.key]??""} onChange={event=>updateField(field.key,event.target.value)}/>)}
+        {config.path==="students"&&editing===null&&<StudentClassPicker value={enroll} onChange={value=>{setEnroll(value);setFieldErrors(previous=>{const next={...previous};delete next.classid;return next;});}} disabled={busy} dropped={form.status==="Dropped"} error={fieldErrors.classid}/>}
         {isCourse&&<><p>Học phí sau giảm: <strong>{money(Number(form.tuition||0)*(1-Number(form.discountPercent||0)/100))}</strong></p>{editing!==null&&<Notice tone="info">Thay đổi học phí và giảm giá chỉ áp dụng cho học viên ghi danh từ bây giờ.</Notice>}</>}
         {editing!==null&&accounts&&<p className="admin-api-muted">Email đăng nhập được giữ nguyên khi sửa hồ sơ.</p>}
         <div className="admin-row-actions"><Button disabled={busy} onClick={closeEditor}>Hủy</Button><Button type="submit" variant="primary" loading={busy}>Lưu {config.singular}</Button></div>

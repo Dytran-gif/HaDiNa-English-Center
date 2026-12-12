@@ -54,6 +54,15 @@ public static class AdminStudentAccounts
         return (student, 201, null);
     }
 
+    // Bù trừ: xóa tài khoản vừa tạo khi ghi danh ngay sau đó thất bại (tài khoản mới chưa có ghi danh / phiếu thu nào).
+    // Dùng ở POST api/admin/students (có classId) và "Ghi danh" từ yêu cầu tư vấn.
+    // Không dùng token của request: client ngắt kết nối giữa chừng vẫn phải dọn.
+    public static async Task RemoveCreatedAsync(AppDbContext db, int userId)
+    {
+        db.ChangeTracker.Clear();
+        await db.Users.Where(u => u.Id == userId && u.Role == "student").ExecuteDeleteAsync(CancellationToken.None);
+    }
+
     // Số điện thoại chỉ còn chữ số, "+84xxxxxxxxx" / "84xxxxxxxxx" -> "0xxxxxxxxx" (để so khớp và lưu gọn ≤ 20 ký tự)
     public static string NormalizePhone(string? phone)
     {

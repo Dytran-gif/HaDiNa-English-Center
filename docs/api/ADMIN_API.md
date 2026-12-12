@@ -56,7 +56,7 @@ Luật: ít nhất 1 lịch/tuần, giờ bắt đầu < giờ kết thúc, các
 |---|---|---|
 | GET | `/api/admin/students?search=&status=Studying\|OnHold\|Dropped&page=1&pageSize=10` | Tìm theo tên / SĐT / mã HV |
 | GET | `/api/admin/students/{id}` | Chi tiết + các ghi danh |
-| POST | `/api/admin/students` | Tạo học viên + tài khoản. 409 "Email đã được sử dụng" |
+| POST | `/api/admin/students` | Tạo học viên + tài khoản. 409 "Email đã được sử dụng". `classId` (không bắt buộc): tạo xong ghi danh luôn vào lớp đó, cùng luật với `POST .../{id}/enrollments`. Ghi danh lỗi thì **không tạo học viên** và trả mã lỗi của ghi danh (404/409) dạng `{ "message", "errors": { "classId": [..] } }`; `classId` kèm `status: "Dropped"` → 400 |
 | PUT | `/api/admin/students/{id}` | Sửa hồ sơ (không đổi email) |
 | DELETE | `/api/admin/students/{id}` | 409 nếu đã có ghi danh / phiếu thu (chuyển trạng thái `Dropped` thay vì xóa) |
 | POST | `/api/admin/students/{id}/reset-password` | `{ "newPassword" }` (≥ 6 ký tự) |
@@ -66,8 +66,10 @@ Luật: ít nhất 1 lịch/tuần, giờ bắt đầu < giờ kết thúc, các
 
 ```json
 { "fullName": "Phạm Văn D", "phone": "0900000004", "email": "hv@demo.com", "dateOfBirth": "2008-05-20",
-  "address": "...", "parentName": "...", "parentPhone": "...", "status": "Studying", "tempPassword": "123456" }
+  "address": "...", "parentName": "...", "parentPhone": "...", "status": "Studying", "tempPassword": "matkhau123", "classId": 3 }
 ```
+
+`classId` bỏ trống hoặc `null` = chỉ tạo tài khoản (ghi danh sau ở hồ sơ học viên). FE lấy danh sách lớp chọn được từ `GET /api/admin/classes/available`.
 
 ## 5. Giáo viên: `api/admin/teachers`
 

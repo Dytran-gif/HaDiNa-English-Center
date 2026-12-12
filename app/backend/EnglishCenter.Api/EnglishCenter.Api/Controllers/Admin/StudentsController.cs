@@ -165,15 +165,39 @@ public class StudentsController : ControllerBase
         });
     }
 
-    // POST api/admin/students
+    // POST api/admin/students (classId không bắt buộc: tạo xong ghi danh luôn, ghi danh lỗi thì không tạo học viên)
     [HttpPost]
     public async Task<IActionResult> Create(StudentCreateRequest req)
     {
+        if (req.ClassId != null && req.Status == "Dropped")
+            return BadRequest(new { message = "Học viên ở trạng thái Nghỉ học không thể ghi danh. Bỏ chọn lớp hoặc đổi trạng thái.",
+                errors = new { classId = new[] { "Học viên Nghỉ học không thể ghi danh" } } });
+
         // Dùng chung với "Ghi danh" từ yêu cầu tư vấn (AdminStudentAccounts.cs)
         var (student, status, error) = await AdminStudentAccounts.CreateAsync(_db, new StudentAccountInput(
             req.FullName, req.Email, req.Phone, req.TempPassword, req.DateOfBirth, req.Address, req.ParentName, req.ParentPhone, req.Status));
         if (student == null)
             return StatusCode(status, new { message = error });
+
+        if (req.ClassId is int classId)
+        {
+            EnrollmentResult enrolled;
+            try
+            {
+                enrolled = await _enrollments.EnrollAsync(student.Id, classId, new EnrollOptions());
+            }
+            catch
+            {
+                await AdminStudentAccounts.RemoveCreatedAsync(_db, student.Id);
+                throw;
+            }
+            if (!enrolled.Success)
+            {
+                await AdminStudentAccounts.RemoveCreatedAsync(_db, student.Id);   // không để lại tài khoản mồ côi
+                return StatusCode(enrolled.StatusCode, new { message = $"Chưa tạo học viên vì không ghi danh được vào lớp đã chọn: {enrolled.Message}",
+                    errors = new { classId = new[] { enrolled.Message } } });
+            }
+        }
 
         var result = await Project(Students.Where(s => s.Id == student.Id), Today()).FirstAsync();
         return CreatedAtAction(nameof(GetById), new { id = student.Id }, result);

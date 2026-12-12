@@ -181,12 +181,12 @@ public class ConsultationsController(AppDbContext db, EnrollmentService enrollme
         }
         catch
         {
-            if (created != null) await RemoveCreatedAsync(created.Id);
+            if (created != null) await AdminStudentAccounts.RemoveCreatedAsync(db, created.Id);
             throw;
         }
         if (!result.Success)
         {
-            if (created != null) await RemoveCreatedAsync(created.Id);   // không để lại tài khoản mồ côi
+            if (created != null) await AdminStudentAccounts.RemoveCreatedAsync(db, created.Id);   // không để lại tài khoản mồ côi
             return StatusCode(result.StatusCode, new { message = result.Message });
         }
 
@@ -204,13 +204,5 @@ public class ConsultationsController(AppDbContext db, EnrollmentService enrollme
                 ? $"Đã tạo tài khoản {code} và ghi danh vào lớp {cls.Name}"
                 : $"Đã ghi danh {code} vào lớp {cls.Name}"
         });
-    }
-
-    // Bù trừ: xóa tài khoản vừa tạo khi ghi danh thất bại (tài khoản mới chưa có ghi danh / phiếu thu nào).
-    // Không dùng token của request: client ngắt kết nối giữa chừng vẫn phải dọn.
-    private async Task RemoveCreatedAsync(int userId)
-    {
-        db.ChangeTracker.Clear();
-        await db.Users.Where(u => u.Id == userId && u.Role == "student").ExecuteDeleteAsync(CancellationToken.None);
     }
 }
