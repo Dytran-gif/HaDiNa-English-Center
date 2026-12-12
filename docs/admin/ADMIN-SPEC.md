@@ -100,7 +100,7 @@ FE expected: Bảng nhỏ gồm tên lớp, sĩ số 18/20, thanh tiến độ; 
 
 - What: Nhập: tên khóa *, band từ *, band đến *, tổng số buổi *, số buổi mỗi tuần *, học phí gốc *, phần trăm giảm giá (mặc định 0), mô tả.
 
-- BE expected: POST /api/admin/courses. Validate: các trường có dấu * bắt buộc; band trong khoảng 0 đến 9, bước 0.5, và bandFrom ≤ bandTo; tổng số buổi là số nguyên dương; số buổi mỗi tuần từ 1 đến 7 và không lớn hơn tổng số buổi; học phí ≥ 0; discountPercent từ 0 đến 50 (mặc định 0, tối đa 50%); tên khóa không trùng. Lỗi trả 400/409 kèm lỗi theo từng trường.
+- BE expected: POST /api/admin/courses. Validate: các trường có dấu * bắt buộc; band trong khoảng 0 đến 9, bước 0.5, và bandFrom ≤ bandTo; tổng số buổi là số nguyên dương; số buổi mỗi tuần từ 1 đến 7 và không lớn hơn tổng số buổi; học phí ≥ 0; discountPercent từ 0 đến 100 (mặc định 0, tối đa 100%); tên khóa không trùng. Lỗi trả 400/409 kèm lỗi theo từng trường.
 
 - FE expected: Modal/form có validate phía client và hiển thị lỗi theo từng trường (kể cả lỗi từ BE). Hai ô band chọn từ danh sách 0 đến 9 bước 0.5. Thời lượng mỗi buổi không nhập ở khóa học mà lấy từ giờ bắt đầu và giờ kết thúc trong lịch học của từng lớp (xem 5.2.2). Ô giảm giá nhập số từ 0 đến 50 (vượt 50 thì báo lỗi), bên cạnh hiện xem trước học phí sau giảm (vd. học phí 5.000.000 VNĐ, giảm 20% thì hiện 4.000.000 VNĐ). Nút Lưu bị khóa khi đang gửi. Thành công thì đóng form, toast và tải lại danh sách.
 

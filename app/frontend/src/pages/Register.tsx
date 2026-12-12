@@ -8,19 +8,18 @@ import { registerStudent } from "../services/registerStudent";
 import { ApiError } from "../services/apiClient";
 import { useAuth } from "../context/AuthContext";
 import { loginPath, portalPath, safeReturnTo } from "../data/publicPaths";
+import { PHONE_ERROR, isPhone, phoneInput } from "../utils/inputFormat";
 import "./Auth.css";
 
 type Field = "fullName" | "email" | "phone" | "password" | "confirmPassword" | "dateOfBirth" | "parentName" | "parentPhone";
 type Errors = Partial<Record<Field, string>>;
-
-const digits = (value: string) => value.replace(/\D/g, "").length;
 
 // Kiểm tra ngay ở trình duyệt (BE vẫn kiểm tra lại), lỗi hiện dưới từng ô
 function validate(v: Record<Field, string>): Errors {
   const e: Errors = {};
   if (v.fullName.trim().length < 2) e.fullName = "Nhập họ và tên.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim())) e.email = "Email chưa đúng định dạng.";
-  if (digits(v.phone) < 8 || digits(v.phone) > 15) e.phone = "Số điện thoại cần 8–15 chữ số.";
+  if (!isPhone(v.phone)) e.phone = PHONE_ERROR;
   if (v.password.length < 8) e.password = "Mật khẩu tối thiểu 8 ký tự.";
   else if (new TextEncoder().encode(v.password).length > 72) e.password = "Mật khẩu quá dài.";
   if (v.confirmPassword !== v.password) e.confirmPassword = "Mật khẩu nhập lại không khớp.";
@@ -29,7 +28,7 @@ function validate(v: Record<Field, string>): Errors {
     const age = (Date.now() - dob.getTime()) / (365.25 * 86400000);
     if (Number.isNaN(age) || age < 4 || age > 100) e.dateOfBirth = "Ngày sinh không hợp lệ.";
   }
-  if (v.parentPhone && (digits(v.parentPhone) < 8 || digits(v.parentPhone) > 15)) e.parentPhone = "Số điện thoại cần 8–15 chữ số.";
+  if (v.parentPhone && !isPhone(v.parentPhone)) e.parentPhone = PHONE_ERROR;
   return e;
 }
 
@@ -131,8 +130,8 @@ export default function Register() {
                 <div className="auth-grid">
                   <InputField label="Email" id="register-email" type="email" inputMode="email" autoComplete="email" maxLength={255}
                     value={values.email} onChange={set("email")} onBlur={blur("email")} error={shown("email")} />
-                  <InputField label="Số điện thoại" id="register-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={20}
-                    value={values.phone} onChange={set("phone")} onBlur={blur("phone")} error={shown("phone")} />
+                  <InputField label="Số điện thoại" id="register-phone" type="tel" inputMode="numeric" autoComplete="tel" maxLength={20}
+                    value={values.phone} onChange={e => set("phone")({ target: { value: phoneInput(e.target.value) } })} onBlur={blur("phone")} error={shown("phone")} />
                 </div>
                 <div className="auth-grid">
                   <InputField label="Mật khẩu" id="register-password" type="password" autoComplete="new-password" maxLength={72}
@@ -154,8 +153,8 @@ export default function Register() {
                   <div className="auth-grid">
                     <InputField label="Họ tên phụ huynh" id="register-parent" maxLength={150}
                       value={values.parentName} onChange={set("parentName")} />
-                    <InputField label="SĐT phụ huynh" id="register-parent-phone" type="tel" inputMode="tel" maxLength={20}
-                      value={values.parentPhone} onChange={set("parentPhone")} onBlur={blur("parentPhone")} error={shown("parentPhone")} />
+                    <InputField label="SĐT phụ huynh" id="register-parent-phone" type="tel" inputMode="numeric" maxLength={20}
+                      value={values.parentPhone} onChange={e => set("parentPhone")({ target: { value: phoneInput(e.target.value) } })} onBlur={blur("parentPhone")} error={shown("parentPhone")} />
                   </div>
                 </fieldset>
               )}

@@ -1,5 +1,5 @@
 import { validateCourseForm } from "./courseValidation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import Card from "../../../../components/ui/Card";
 import { useAdminApi, useAdminQuery } from "../../../../services/admin/useAdminApi";
@@ -10,6 +10,7 @@ import Modal from "../Ui/Modal";
 import RowActions from "../Ui/RowActions";
 import ActionMenu from "../Ui/ActionMenu";
 import TeacherPhoto from "./TeacherPhoto";
+import StudentClassPicker, { type ClassChoice } from "./StudentClassPicker";
 import { notifyTeachersChanged } from "../../../../services/usePublicTeachers";
 import Badge from "../Ui/Badge";
 import ConfirmDialog from "../Ui/ConfirmDialog";
@@ -21,11 +22,15 @@ import useToast from "../Ui/useToast";
 import { Pager } from "./AdminUi";
 import { deleteMessage, display, money } from "./adminFormat";
 import SearchField from "./SearchField";
+import { PHONE_ERROR, isPhone, moneyFromNumber, moneyText, normalizePhone, onMoneyChange, phoneInput } from "../../../../utils/inputFormat";
 import "../../admin-shared.css";
 import "./AdminApi.css";
 
 type Field = { key: string; label: string; type?: string; required?: boolean; min?: number; max?: number; step?: number; options?: string[]; optionLabels?: Record<string, string>; createOnly?: boolean; maxLength?: number; help?: string };
 export interface ResourceConfig { path: string; title: string; singular: string; paged: boolean; pageSize?: number; search?: boolean; status?: string[]; fields: Field[]; columns: { key: string; label: string; currency?: boolean }[] }
+const noClassChoice: ClassChoice = { courseId: "", classId: "", className: "" };
+// Giá trị API -> giá trị trong form: "money" giữ chuỗi chữ số (ô hiện 3.000.000), "tel" bỏ dấu cách / +84 của số cũ
+const toForm = (field: Field, value: unknown) => field.type === "money" ? moneyFromNumber(value) : field.type === "tel" ? normalizePhone(String(value ?? "")) : String(value ?? "");
 function errorText(reason: unknown) { return reason instanceof Error ? reason.message : "Không thực hiện được thao tác."; }
 function TeacherSpecialtyFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   // Chỉ tải toàn bộ giáo viên (để lấy danh sách chuyên môn) khi người dùng dùng ô lọc này hoặc URL đã có bộ lọc
@@ -43,19 +48,24 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
   const list = useAdminQuery<PagedResponse<AdminRecord> | AdminRecord[]>(config.path + (config.paged ? `?${query}` : ""));
   const rows = Array.isArray(list.data) ? list.data : list.data?.items ?? [];
   const total = Array.isArray(list.data) ? list.data.length : list.data?.totalItems ?? 0;
-  const makeForm = (row?: AdminRecord) => Object.fromEntries(config.fields.map(field => [field.key, row ? String(row[field.key] ?? "") : field.options?.[0] ?? (field.key === "discountPercent" ? "0" : "")]));
+  const makeForm = (row?: AdminRecord) => Object.fromEntries(config.fields.map(field => [field.key, row ? toForm(field, row[field.key]) : field.options?.[0] ?? (field.key === "discountPercent" ? "0" : "")]));
   // Giá trị gửi lên: số -> number, "boolean" -> true/false, chuỗi rỗng -> null
   const [form,setForm] = useState<Record<string,string>>(() => makeForm()); const [editing,setEditing] = useState<number|null>(null);
   const [open,setOpen] = useState(params.get("action") === "create");
   const [busy,setBusy] = useState(false); const [editorLoading,setEditorLoading] = useState(false); const [actionError,setActionError] = useState("");
   const [fieldErrors,setFieldErrors] = useState<Record<string,string>>({}); const [resetRow,setResetRow] = useState<AdminRecord|null>(null); const [password,setPassword] = useState("");
   const [confirmation,setConfirmation] = useState<{row:AdminRecord; action:"delete"|"lock"}|null>(null);
+  // Thêm học viên: chọn lớp để ghi danh ngay (không bắt buộc, không gửi khi trạng thái Nghỉ học)
+  const [enroll,setEnroll] = useState<ClassChoice>(noClassChoice);
+  // Ô số đang là "0": bấm vào thì xóa để gõ, rời ô mà vẫn trống thì trả lại "0"
+  const clearedZero = useRef<string|null>(null);
+  const enrollClassId = config.path==="students" && editing===null && form.status!=="Dropped" && enroll.classId ? Number(enroll.classId) : null;
   const editId = params.get("edit");
   useEffect(() => {
     if (!editId || !Number.isSafeInteger(Number(editId)) || Number(editId) < 1) return;
     const controller = new AbortController(); setEditorLoading(true); setActionError(""); setOpen(true); setFieldErrors({});
     api.get<AdminRecord>(`${config.path}/${editId}`,controller.signal).then(row => {
-      if (!controller.signal.aborted) { setEditing(row.id); setForm(Object.fromEntries(config.fields.map(field => [field.key,String(row[field.key] ?? "")]))); }
+      if (!controller.signal.aborted) { setEditing(row.id); setForm(Object.fromEntries(config.fields.map(field => [field.key,toForm(field,row[field.key])]))); }
     }).catch(reason => { if (!controller.signal.aborted) { setActionError(errorText(reason)); setOpen(false); } }).finally(() => { if (!controller.signal.aborted) setEditorLoading(false); });
     return () => controller.abort();
   },[editId,api,config.path,config.fields]);
@@ -66,7 +76,7 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
   },[config.paged,list.loading,list.error,list.data,total,pageSize,page,setParams]);
   function changeParam(key:string,value:string) { setParams(previous => { const next = new URLSearchParams(previous); if(value)next.set(key,value);else next.delete(key); if(key!=="page")next.set("page","1"); return next; }); }
   function closeEditor() { if(busy)return; setOpen(false); setEditorLoading(false); setParams(previous => { const next = new URLSearchParams(previous); next.delete("edit"); next.delete("action"); return next; },{replace:true}); }
-  function edit(row?:AdminRecord) { setEditorLoading(false); setParams(previous => { const next = new URLSearchParams(previous); next.delete("edit"); next.delete("action"); return next; },{replace:true}); setEditing(row?.id ?? null); setForm(makeForm(row)); setFieldErrors({}); setActionError(""); setOpen(true); }
+  function edit(row?:AdminRecord) { setEditorLoading(false); setParams(previous => { const next = new URLSearchParams(previous); next.delete("edit"); next.delete("action"); return next; },{replace:true}); setEditing(row?.id ?? null); setForm(makeForm(row)); setEnroll(noClassChoice); setFieldErrors({}); setActionError(""); setOpen(true); }
   function updateField(key:string,value:string) { setForm(previous => ({...previous,[key]:value})); setFieldErrors(previous => {const next={...previous};delete next[key.toLowerCase()];if(key==="bandFrom"||key==="bandTo"){delete next.bandfrom;delete next.bandto;}return next;}); }
   async function mutate(action:()=>Promise<unknown>,success:string|((result:unknown)=>string),deleted=false,rethrow=false) {
     if(busy)return false;setBusy(true);setActionError("");setFieldErrors({});
@@ -76,9 +86,13 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
   }
   async function save(event:FormEvent) {
     event.preventDefault();if(busy||editorLoading)return;
-    if(isCourse){const errors=validateCourseForm(form);if(Object.keys(errors).length){setFieldErrors(errors);return;}}
-    const body=Object.fromEntries(config.fields.filter(field=>editing===null||!field.createOnly).map(field=>[field.key,field.type==="number"?Number(form[field.key]):field.type==="boolean"?form[field.key]==="true":form[field.key]||null]));
-    if(await mutate(()=>api.send(editing===null?"POST":"PUT",config.path+(editing===null?"":`/${editing}`),body),"Đã lưu thay đổi.")) {setOpen(false);setParams(previous=>{const next=new URLSearchParams(previous);next.delete("edit");next.delete("action");return next;},{replace:true});}
+    const sent=config.fields.filter(field=>editing===null||!field.createOnly);
+    // Số điện thoại: đúng 10 chữ số, bắt đầu bằng 0 (BE kiểm lại); để trống thì do "required" của trình duyệt xử lý
+    const errors={...(isCourse?validateCourseForm(form):{}),...Object.fromEntries(sent.filter(field=>field.type==="tel"&&form[field.key]&&!isPhone(form[field.key])).map(field=>[field.key.toLowerCase(),PHONE_ERROR]))};
+    if(Object.keys(errors).length){setFieldErrors(errors);return;}
+    const body=Object.fromEntries(sent.map(field=>[field.key,field.type==="number"||field.type==="money"?Number(form[field.key]):field.type==="boolean"?form[field.key]==="true":form[field.key]||null]));
+    if(enrollClassId)body.classId=enrollClassId;
+    if(await mutate(()=>api.send(editing===null?"POST":"PUT",config.path+(editing===null?"":`/${editing}`),body),enrollClassId?`Đã tạo học viên và ghi danh vào lớp ${enroll.className}.`:"Đã lưu thay đổi.")) {setOpen(false);setParams(previous=>{const next=new URLSearchParams(previous);next.delete("edit");next.delete("action");return next;},{replace:true});}
   }
   const nameOf=(row:AdminRecord)=>String(row.fullName ?? row.name ?? config.singular);
   function actions(row:AdminRecord){
@@ -118,7 +132,8 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
         {actionError&&<Notice tone="error">{actionError}</Notice>}
         {config.path === "teachers" && editing !== null && <TeacherPhoto key={editing} id={editing} name={form.fullName || "Giáo viên"} initialUrl={rows.find(row=>row.id===editing)?.avatarUrl as string | null | undefined} onChanged={list.reload}/>}
         {config.path === "teachers" && editing === null && <p className="admin-api-muted">Sau khi tạo giáo viên, mở Sửa hồ sơ để tải ảnh đại diện.</p>}
-        {config.fields.filter(field=>editing===null||!field.createOnly).map(field=>field.options?<SelectField key={field.key} label={field.label} required={field.required} disabled={busy} error={fieldErrors[field.key.toLowerCase()]} value={form[field.key]??""} onChange={event=>updateField(field.key,event.target.value)} help={field.help} options={field.options.map(value=>({value,label:field.optionLabels?.[value]??display(value)}))}/>:field.type==="textarea"?<TextareaField key={field.key} label={field.label} disabled={busy} error={fieldErrors[field.key.toLowerCase()]} maxLength={field.maxLength} value={form[field.key]??""} onChange={event=>updateField(field.key,event.target.value)}/>:<InputField key={field.key} label={field.label} help={field.help} placeholder={`Nhập ${field.label.toLowerCase()}`} type={field.type??"text"} required={field.required} disabled={busy} error={fieldErrors[field.key.toLowerCase()]} min={field.min} max={field.max} step={field.step} maxLength={field.maxLength} minLength={field.type==="password"?8:undefined} value={form[field.key]??""} onChange={event=>updateField(field.key,event.target.value)}/>)}
+        {config.fields.filter(field=>editing===null||!field.createOnly).map(field=>field.options?<SelectField key={field.key} label={field.label} required={field.required} disabled={busy} error={fieldErrors[field.key.toLowerCase()]} value={form[field.key]??""} onChange={event=>updateField(field.key,event.target.value)} help={field.help} options={field.options.map(value=>({value,label:field.optionLabels?.[value]??display(value)}))}/>:field.type==="textarea"?<TextareaField key={field.key} label={field.label} disabled={busy} error={fieldErrors[field.key.toLowerCase()]} maxLength={field.maxLength} value={form[field.key]??""} onChange={event=>updateField(field.key,event.target.value)}/>:field.type==="money"?<InputField key={field.key} label={field.label} help={field.help} placeholder={`Nhập ${field.label.toLowerCase()}`} inputMode="numeric" required={field.required} disabled={busy} error={fieldErrors[field.key.toLowerCase()]} value={moneyText(form[field.key]??"")} onChange={event=>onMoneyChange(event,digits=>updateField(field.key,digits))}/>:<InputField key={field.key} label={field.label} help={field.help??(field.type==="tel"?"Gồm 10 chữ số, bắt đầu bằng 0.":undefined)} placeholder={`Nhập ${field.label.toLowerCase()}`} type={field.type??"text"} inputMode={field.type==="tel"?"numeric":undefined} required={field.required} disabled={busy} error={fieldErrors[field.key.toLowerCase()]} min={field.min} max={field.max} step={field.step} maxLength={field.maxLength} minLength={field.type==="password"?8:undefined} value={form[field.key]??""} onFocus={field.type==="number"?()=>{if(form[field.key]==="0"){clearedZero.current=field.key;updateField(field.key,"");}}:undefined} onBlur={field.type==="number"?()=>{if(clearedZero.current!==field.key)return;clearedZero.current=null;if(!form[field.key])updateField(field.key,"0");}:undefined} onChange={event=>updateField(field.key,field.type==="tel"?phoneInput(event.target.value):event.target.value)}/>)}
+        {config.path==="students"&&editing===null&&<StudentClassPicker value={enroll} onChange={value=>{setEnroll(value);setFieldErrors(previous=>{const next={...previous};delete next.classid;return next;});}} disabled={busy} dropped={form.status==="Dropped"} error={fieldErrors.classid}/>}
         {isCourse&&<><p>Học phí sau giảm: <strong>{money(Number(form.tuition||0)*(1-Number(form.discountPercent||0)/100))}</strong></p>{editing!==null&&<Notice tone="info">Thay đổi học phí và giảm giá chỉ áp dụng cho học viên ghi danh từ bây giờ.</Notice>}</>}
         {editing!==null&&accounts&&<p className="admin-api-muted">Email đăng nhập được giữ nguyên khi sửa hồ sơ.</p>}
         <div className="admin-row-actions"><Button disabled={busy} onClick={closeEditor}>Hủy</Button><Button type="submit" variant="primary" loading={busy}>Lưu {config.singular}</Button></div>

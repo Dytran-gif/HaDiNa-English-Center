@@ -23,9 +23,9 @@ public class StudentProfileResponse
 public class StudentUpdateProfileRequest
 {
     public DateOnly? DateOfBirth { get; set; }
-    public string Phone { get; set; } = "";
+    [VnPhone] public string Phone { get; set; } = "";
     public string? Address { get; set; }
-    public string? ParentPhone { get; set; }
+    [VnPhone] public string? ParentPhone { get; set; }
 }
 
 public class StudentChangePasswordRequest

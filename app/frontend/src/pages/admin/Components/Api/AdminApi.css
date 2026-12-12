@@ -32,6 +32,9 @@
 .admin-main, .admin-content, .admin-api-stack { min-width: 0; }
 .admin-api-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .admin-api-fieldset:disabled { opacity: .65; }
+/* Form Thêm học viên: nhóm "Ghi danh vào lớp" (StudentClassPicker). legend float để nằm trong lưới, không đè lên viền */
+.admin-layout .admin-api-enroll { padding-block-start: var(--admin-space-4); border-block-start: 1px solid var(--admin-border); }
+.admin-layout .admin-api-enroll > legend { float: left; padding: 0; }
 
 /* Desktop management components; mobile refinements remain deferred. */
 .admin-layout .admin-api-stack { grid-template-columns: minmax(0, 1fr); }

@@ -7,6 +7,7 @@ import Badge from "../Components/Ui/Badge";
 import Button from "../Components/Ui/Button";
 import Notice from "../Components/Ui/Notice";
 import { InputField } from "../Components/Ui/FormField";
+import { PHONE_ERROR, isPhone, phoneInput } from "../../../utils/inputFormat";
 import useToast from "../Components/Ui/useToast";
 import PasswordCard from "./PasswordCard";
 import AdminAvatarControl from "../Components/Ui/AdminAvatarControl";
@@ -32,6 +33,7 @@ function PersonalInfo({ initial }: { initial: AdminProfile }) {
     if (busy || !dirty) return;
     setError(""); setFields({});
     if (!form.fullName.trim()) { setError("Vui lòng nhập họ và tên."); return; }
+    if (form.phone.trim() && !isPhone(form.phone)) { setFields({ phone: [PHONE_ERROR] }); return; }
     setBusy(true);
     try {
       const result = await api.send<AdminProfile>("PUT", "profile", { fullName: form.fullName.trim(), phone: form.phone.trim() || null });
@@ -50,7 +52,7 @@ function PersonalInfo({ initial }: { initial: AdminProfile }) {
       {error && <Notice tone="error">{error}</Notice>}
       <InputField label="Họ và tên" autoComplete="name" placeholder="Nhập họ và tên của bạn" required maxLength={150} disabled={busy} value={form.fullName} error={fieldError("fullName")} onChange={event => setForm({ ...form, fullName: event.target.value })}/>
       <InputField label="Email đăng nhập" type="email" value={saved.email} readOnly help="Email đăng nhập không thay đổi trong form hồ sơ."/>
-      <InputField label="Số điện thoại" type="tel" autoComplete="tel" placeholder="Nhập số điện thoại" maxLength={20} disabled={busy} value={form.phone} error={fieldError("phone")} onChange={event => setForm({ ...form, phone: event.target.value })}/>
+      <InputField label="Số điện thoại" type="tel" inputMode="numeric" autoComplete="tel" placeholder="Nhập số điện thoại" help="Gồm 10 chữ số, bắt đầu bằng 0." maxLength={20} disabled={busy} value={form.phone} error={fieldError("phone")} onChange={event => { setForm({ ...form, phone: phoneInput(event.target.value) }); setFields(previous => { const next = { ...previous }; delete next.phone; delete next.Phone; return next; }); }}/>
       <p className="admin-personal-hint">Vai trò: Quản trị viên (Admin). Thông tin được lưu theo tài khoản đang đăng nhập.</p>
       <div className="admin-panel-submit"><Button disabled={busy || !dirty} onClick={() => { setForm({ fullName: saved.fullName ?? "", phone: saved.phone ?? "" }); setError(""); setFields({}); }}>Hủy thay đổi</Button><Button type="submit" variant="primary" icon="check" disabled={!dirty} loading={busy}>Lưu thông tin</Button></div>
     </form>

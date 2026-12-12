@@ -19,7 +19,7 @@ Doc này được **tổng hợp từ code hiện tại** (`Controllers/Admin/`)
 { "name": "IELTS 6.5", "description": "...", "bandFrom": 5.0, "bandTo": 6.5,
   "totalSessions": 30, "sessionsPerWeek": 3, "tuition": 4000000, "discountPercent": 10 }
 ```
-Luật: band 0–9 bước 0.5, `bandFrom ≤ bandTo`, `sessionsPerWeek` 1–7 và ≤ `totalSessions`, giảm giá 0–50%.
+Luật: band 0–9 bước 0.5, `bandFrom ≤ bandTo`, `sessionsPerWeek` 1–7 và ≤ `totalSessions`, giảm giá 0–100% (DB có ràng buộc `CK_Courses_Discount` 0–100 từ migration `CourseDiscountUpTo100`).
 
 ## 2. Lớp học: `api/admin/classes`
 
@@ -56,7 +56,7 @@ Luật: ít nhất 1 lịch/tuần, giờ bắt đầu < giờ kết thúc, các
 |---|---|---|
 | GET | `/api/admin/students?search=&status=Studying\|OnHold\|Dropped&page=1&pageSize=10` | Tìm theo tên / SĐT / mã HV |
 | GET | `/api/admin/students/{id}` | Chi tiết + các ghi danh |
-| POST | `/api/admin/students` | Tạo học viên + tài khoản. 409 "Email đã được sử dụng" |
+| POST | `/api/admin/students` | Tạo học viên + tài khoản. 409 "Email đã được sử dụng". `classId` (không bắt buộc): tạo xong ghi danh luôn vào lớp đó, cùng luật với `POST .../{id}/enrollments`. Ghi danh lỗi thì **không tạo học viên** và trả mã lỗi của ghi danh (404/409) dạng `{ "message", "errors": { "classId": [..] } }`; `classId` kèm `status: "Dropped"` → 400 |
 | PUT | `/api/admin/students/{id}` | Sửa hồ sơ (không đổi email) |
 | DELETE | `/api/admin/students/{id}` | 409 nếu đã có ghi danh / phiếu thu (chuyển trạng thái `Dropped` thay vì xóa) |
 | POST | `/api/admin/students/{id}/reset-password` | `{ "newPassword" }` (≥ 6 ký tự) |
@@ -66,8 +66,12 @@ Luật: ít nhất 1 lịch/tuần, giờ bắt đầu < giờ kết thúc, các
 
 ```json
 { "fullName": "Phạm Văn D", "phone": "0900000004", "email": "hv@demo.com", "dateOfBirth": "2008-05-20",
-  "address": "...", "parentName": "...", "parentPhone": "...", "status": "Studying", "tempPassword": "123456" }
+  "address": "...", "parentName": "...", "parentPhone": "...", "status": "Studying", "tempPassword": "matkhau123", "classId": 3 }
 ```
+
+`classId` bỏ trống hoặc `null` = chỉ tạo tài khoản (ghi danh sau ở hồ sơ học viên). FE lấy danh sách lớp chọn được từ `GET /api/admin/classes/available`.
+
+`phone` (bắt buộc) và `parentPhone` (không bắt buộc) khi tạo / sửa: đúng 10 chữ số, bắt đầu bằng 0 (vd `0912345678`, không dấu cách / `+84`); sai → 400 ProblemDetails `errors.Phone` / `errors.ParentPhone` "Số điện thoại phải gồm đúng 10 chữ số, bắt đầu bằng 0".
 
 ## 5. Giáo viên: `api/admin/teachers`
 
@@ -84,6 +88,8 @@ Luật: ít nhất 1 lịch/tuần, giờ bắt đầu < giờ kết thúc, các
 { "fullName": "Lê Văn C", "phone": "0900000003", "email": "gv@demo.com", "specialty": "IELTS",
   "degree": "IELTS 8.0, TESOL", "hireDate": "2026-01-10", "status": "Teaching", "tempPassword": "123456" }
 ```
+
+`phone` (bắt buộc) khi tạo / sửa: đúng 10 chữ số, bắt đầu bằng 0, như học viên. Số điện thoại của trung tâm (`settings/center`) không áp luật này (hotline / máy bàn có thể 8 hoặc 11 số).
 
 ## 6. Đơn giáo viên — đã gỡ khỏi Admin
 
