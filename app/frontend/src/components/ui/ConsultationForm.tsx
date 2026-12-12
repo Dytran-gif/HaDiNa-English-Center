@@ -4,6 +4,7 @@ import { InputField, SelectField } from "./FormField";
 import usePublicCourses from "../../services/usePublicCourses";
 import type { PublicCourse } from "../../services/usePublicCourse";
 import { sendConsultation } from "../../services/consultations";
+import { PHONE_ERROR, isPhone, phoneInput } from "../../utils/inputFormat";
 import "./ConsultationForm.css";
 
 // chosenClass: lớp khách bấm "Đăng ký" ở trang chi tiết khóa -> gửi kèm để Admin ghi danh thẳng vào lớp đó
@@ -16,8 +17,7 @@ export default function ConsultationForm({ course, chosenClass, idPrefix = "regi
   async function submit(event: FormEvent) {
     event.preventDefault(); if (busy) return;
     if (!name.trim()) { setError("Vui lòng nhập họ và tên."); return; }
-    const digits = phone.replace(/\D/g, "").length;
-    if (digits < 8 || digits > 15) { setError("Số điện thoại cần từ 8 đến 15 chữ số."); return; }
+    if (!isPhone(phone)) { setError(PHONE_ERROR); return; }
     if (!selected) { setError("Vui lòng chọn khóa học bạn quan tâm."); return; }
     setBusy(true); onBusyChange?.(true); setError("");
     try {
@@ -33,7 +33,7 @@ export default function ConsultationForm({ course, chosenClass, idPrefix = "regi
     {!course && catalog.error && <div role="alert"><p>{catalog.error}</p><Button type="button" variant="outline" onClick={() => void catalog.reload()}>Tải lại khóa học</Button></div>}
     <fieldset className="consultation-form__fields" disabled={busy} onChange={() => setSubmissionId(crypto.randomUUID())}>
       <InputField label="Họ và tên" id={`${idPrefix}-name`} autoComplete="name" required maxLength={150} value={name} onChange={e => setName(e.target.value)} />
-      <InputField label="Số điện thoại" id={`${idPrefix}-phone`} autoComplete="tel" type="tel" required minLength={8} maxLength={30} value={phone} onChange={e => setPhone(e.target.value)} />
+      <InputField label="Số điện thoại" id={`${idPrefix}-phone`} autoComplete="tel" type="tel" inputMode="numeric" required maxLength={30} value={phone} onChange={e => setPhone(phoneInput(e.target.value))} />
       <InputField label="Email" id={`${idPrefix}-email`} autoComplete="email" type="email" required maxLength={255} value={email} onChange={e => setEmail(e.target.value)} />
       {course ? <InputField label="Khóa học đăng ký" id={`${idPrefix}-course`} value={course.course_name} readOnly />
         : <SelectField label="Quan tâm khoá học" id={`${idPrefix}-course`} required disabled={catalog.loading || !!catalog.error || !catalog.courses.length} value={slug} onChange={e => setSlug(e.target.value)} options={[{ value: "", label: catalog.loading ? "Đang tải khóa học…" : "Chọn khóa học" }, ...catalog.courses.map(c => ({ value: c.slug, label: c.course_name }))]} />}

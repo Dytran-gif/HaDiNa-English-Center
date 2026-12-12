@@ -4,6 +4,7 @@ import "./Tuition.css";
 import "../StudentExtra.css";
 import { useStudentApi, useStudentBankInfo, useStudentTuition, type StudentTuitionItem } from "../../../services/student/useStudentApi";
 import { useLang } from "../../../i18n/LanguageContext";
+import { moneyText, onMoneyChange } from "../../../utils/inputFormat";
 import PaymentHistory from "./Components/PaymentHistory";
 import QrPaymentDialog, { type QrPayItem } from "./Components/QrPaymentDialog";
 
@@ -171,7 +172,7 @@ export default function StudentTuition() {
                                             <label className="sx-field">
                                                 {t("sx.amount", { max: money(canRequest) })}
                                                 <input inputMode="numeric" placeholder={canRequest.toLocaleString("vi-VN")}
-                                                    value={amount} onChange={e => setAmount(e.target.value.replace(/[^\d.]/g, ""))} />
+                                                    value={moneyText(amount)} onChange={e => onMoneyChange(e, setAmount)} />
                                             </label>
                                         ) : selected.length > 1 ? (
                                             <div className="tuition-multi-total">

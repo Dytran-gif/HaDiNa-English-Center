@@ -2,7 +2,7 @@
 
 `POST /api/auth/register` — anonymous, creates only role `student`.
 
-JSON: `fullName` (required, max150), `email` (required valid email, max255), `phone` (required, max20, 8–15 digits with optional separators), `password` (8–72 characters, at most72 UTF-8 bytes), `confirmPassword` (must match).
+JSON: `fullName` (required, max150), `email` (required valid email, max255), `phone` (required, exactly 10 digits starting with 0, e.g. `0912345678`), `parentPhone` (optional, same rule), `password` (8–72 characters, at most72 UTF-8 bytes), `confirmPassword` (must match).
 
 Response201: `{message,code}`. Response400: validation ProblemDetails. Response409: email already used or code allocation conflicted repeatedly. No password/hash/JWT returned. After success, sign in using existing POST /api/auth/login.
 

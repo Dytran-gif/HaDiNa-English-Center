@@ -10,6 +10,7 @@ public class TeacherCreateRequest
 
     [Required(ErrorMessage = "Số điện thoại là bắt buộc")]
     [StringLength(20)]
+    [VnPhone]
     public string Phone { get; set; } = "";
 
     [Required(ErrorMessage = "Email là bắt buộc")]

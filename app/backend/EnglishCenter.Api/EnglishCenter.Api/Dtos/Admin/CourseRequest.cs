@@ -49,7 +49,7 @@ public class CourseRequest : IValidatableObject
     [Range(typeof(decimal), "0", "1000000000", ErrorMessage = "Học phí không hợp lệ")]
     public decimal Tuition { get; set; }
 
-    [Range(typeof(decimal), "0", "50", ErrorMessage = "Giảm giá phải trong khoảng 0-50%")]
+    [Range(typeof(decimal), "0", "100", ErrorMessage = "Giảm giá phải trong khoảng 0-100%")]
     public decimal DiscountPercent { get; set; }
 
     // Các luật cần so sánh giữa nhiều trường

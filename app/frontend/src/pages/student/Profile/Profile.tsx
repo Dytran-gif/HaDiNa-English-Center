@@ -6,6 +6,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { useStudentApi, useStudentProfile } from "../../../services/student/useStudentApi";
 import { assetUrl } from "../../../services/apiClient";
 import { useLang } from "../../../i18n/LanguageContext";
+import { phoneInput } from "../../../utils/inputFormat";
 
 const AVATAR_MAX_MB = 5;
 
@@ -287,7 +288,7 @@ function ProfilePage() {
                                     icon="fa-solid fa-phone"
                                     type="tel"
                                     value={phone}
-                                    onChange={setPhone}
+                                    onChange={v => setPhone(phoneInput(v))}
                                     placeholder={t("profile.phonePlaceholder")}
                                     disabled={savingContact}
                                     error={phoneErr}
@@ -306,7 +307,7 @@ function ProfilePage() {
                                     icon="fa-solid fa-phone-volume"
                                     type="tel"
                                     value={parentPhone}
-                                    onChange={setParentPhone}
+                                    onChange={v => setParentPhone(phoneInput(v))}
                                     placeholder={t("profile.parentPhonePlaceholder")}
                                     disabled={savingContact}
                                     error={parentPhoneErr}

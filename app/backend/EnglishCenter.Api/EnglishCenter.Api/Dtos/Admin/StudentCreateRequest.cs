@@ -12,6 +12,7 @@ public class StudentCreateRequest
 
     [Required(ErrorMessage = "Số điện thoại là bắt buộc")]
     [StringLength(20)]
+    [VnPhone]
     public string Phone { get; set; } = "";
 
     [Required(ErrorMessage = "Email là bắt buộc")]
@@ -26,6 +27,7 @@ public class StudentCreateRequest
     public string? ParentName { get; set; }
 
     [StringLength(20)]
+    [VnPhone]
     public string? ParentPhone { get; set; }
 
     [RegularExpression("^(Studying|OnHold|Dropped)$", ErrorMessage = "Trạng thái phải là Studying, OnHold hoặc Dropped")]

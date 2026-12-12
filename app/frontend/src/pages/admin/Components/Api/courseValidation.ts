@@ -12,7 +12,7 @@ export function validateCourseForm(form: Record<string, string>): Record<string,
   }
   const tuition = number("tuition"), discount = number("discountPercent");
   if (!Number.isFinite(tuition) || tuition < 0 || tuition > 1000000000) errors.tuition = "Học phí phải từ 0 đến 1.000.000.000 VND.";
-  if (!Number.isFinite(discount) || discount < 0 || discount > 50) errors.discountpercent = "Giảm giá phải từ 0 đến 50%.";
+  if (!Number.isFinite(discount) || discount < 0 || discount > 100) errors.discountpercent = "Giảm giá phải từ 0 đến 100%.";
   const total = number("totalSessions"), weekly = number("sessionsPerWeek");
   if (!Number.isInteger(total) || total < 1 || total > 1000) errors.totalsessions = "Tổng số buổi phải là số nguyên từ 1 đến 1000.";
   if (!Number.isInteger(weekly) || weekly < 1 || weekly > 7 || weekly > total) errors.sessionsperweek = "Số buổi mỗi tuần từ 1 đến 7 và không vượt quá tổng số buổi.";

@@ -15,6 +15,7 @@ import type { AdminRecord, PagedResponse, PaymentResponse, PaymentSummaryRespons
 import { Pager } from "../Components/Api/AdminUi";
 import { display, money } from "../Components/Api/adminFormat";
 import SearchField from "../Components/Api/SearchField";
+import { moneyFromNumber, moneyText, onMoneyChange } from "../../../utils/inputFormat";
 import "../admin-shared.css";
 import "../Components/Api/AdminApi.css";
 
@@ -78,9 +79,9 @@ function PaymentForm({ studentId, busy, onBusyChange, saved }: { studentId: numb
           </div>
         )}
         <InputField label="Số tiền thu đợt này" inputMode="numeric" placeholder={selected ? selected.remainingAmount.toLocaleString("vi-VN") : ""}
-          help="Để trống = thu đủ số còn nợ. Có thể thu nhiều đợt." value={amount}
+          help="Để trống = thu đủ số còn nợ. Có thể thu nhiều đợt." value={moneyText(amount)}
           error={tooMuch ? `Không vượt số còn nợ ${money(selected!.remainingAmount)}` : undefined}
-          onChange={event => setAmount(event.target.value.replace(/[^\d.]/g, ""))} />
+          onChange={event => onMoneyChange(event, setAmount)} />
         <SelectField label="Hình thức thanh toán" value={method} onChange={event => setMethod(event.target.value)}
           options={[{ value: "Cash", label: "Tiền mặt" }, { value: "Transfer", label: "Chuyển khoản" }]} />
         {method === "Transfer" && <InputField label="Mã giao dịch" maxLength={100} value={transferRef} onChange={event => setTransferRef(event.target.value)} />}
@@ -167,7 +168,7 @@ function ReasonDialog({ title, label, confirmText, onClose, onSubmit }: { title:
 function RefundDialog({ row, onClose, saved }: { row: ReceivableResponse; onClose: () => void; saved: () => void }) {
   const api = useAdminApi();
   const net = row.paidAmount - row.refundedAmount;
-  const [amount, setAmount] = useState(String(net));
+  const [amount, setAmount] = useState(() => moneyFromNumber(net));
   const [method, setMethod] = useState("Cash");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -187,7 +188,7 @@ function RefundDialog({ row, onClose, saved }: { row: ReceivableResponse; onClos
       <div className="admin-api-stack">
         {error && <Notice tone="error">{error}</Notice>}
         <p className="admin-api-muted">Đã thu thực: {money(net)}. Phiếu hoàn trừ vào doanh thu ngày lập.</p>
-        <InputField label="Số tiền hoàn" inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/[^\d.]/g, ""))} />
+        <InputField label="Số tiền hoàn" inputMode="numeric" value={moneyText(amount)} onChange={e => onMoneyChange(e, setAmount)} />
         <SelectField label="Hình thức" value={method} onChange={e => setMethod(e.target.value)} options={[{ value: "Cash", label: "Tiền mặt" }, { value: "Transfer", label: "Chuyển khoản" }]} />
         <TextareaField label="Lý do (vd: nghỉ học sau 3 buổi, hoàn 70%)" maxLength={300} value={reason} onChange={e => setReason(e.target.value)} />
       </div>

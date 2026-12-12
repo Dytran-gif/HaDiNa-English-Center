@@ -19,7 +19,7 @@ Doc này được **tổng hợp từ code hiện tại** (`Controllers/Admin/`)
 { "name": "IELTS 6.5", "description": "...", "bandFrom": 5.0, "bandTo": 6.5,
   "totalSessions": 30, "sessionsPerWeek": 3, "tuition": 4000000, "discountPercent": 10 }
 ```
-Luật: band 0–9 bước 0.5, `bandFrom ≤ bandTo`, `sessionsPerWeek` 1–7 và ≤ `totalSessions`, giảm giá 0–50%.
+Luật: band 0–9 bước 0.5, `bandFrom ≤ bandTo`, `sessionsPerWeek` 1–7 và ≤ `totalSessions`, giảm giá 0–100% (DB có ràng buộc `CK_Courses_Discount` 0–100 từ migration `CourseDiscountUpTo100`).
 
 ## 2. Lớp học: `api/admin/classes`
 
@@ -71,6 +71,8 @@ Luật: ít nhất 1 lịch/tuần, giờ bắt đầu < giờ kết thúc, các
 
 `classId` bỏ trống hoặc `null` = chỉ tạo tài khoản (ghi danh sau ở hồ sơ học viên). FE lấy danh sách lớp chọn được từ `GET /api/admin/classes/available`.
 
+`phone` (bắt buộc) và `parentPhone` (không bắt buộc) khi tạo / sửa: đúng 10 chữ số, bắt đầu bằng 0 (vd `0912345678`, không dấu cách / `+84`); sai → 400 ProblemDetails `errors.Phone` / `errors.ParentPhone` "Số điện thoại phải gồm đúng 10 chữ số, bắt đầu bằng 0".
+
 ## 5. Giáo viên: `api/admin/teachers`
 
 | Method | URL | Mô tả |
@@ -86,6 +88,8 @@ Luật: ít nhất 1 lịch/tuần, giờ bắt đầu < giờ kết thúc, các
 { "fullName": "Lê Văn C", "phone": "0900000003", "email": "gv@demo.com", "specialty": "IELTS",
   "degree": "IELTS 8.0, TESOL", "hireDate": "2026-01-10", "status": "Teaching", "tempPassword": "123456" }
 ```
+
+`phone` (bắt buộc) khi tạo / sửa: đúng 10 chữ số, bắt đầu bằng 0, như học viên. Số điện thoại của trung tâm (`settings/center`) không áp luật này (hotline / máy bàn có thể 8 hoặc 11 số).
 
 ## 6. Đơn giáo viên — đã gỡ khỏi Admin
 

@@ -7,7 +7,7 @@ Existing Users table gains nullable `FullName` nvarchar(150) and `Phone` nvarcha
 ## API
 
 - `GET /api/admin/profile`: current admin's `{userId,fullName,phone,email,role}`.
-- `PUT /api/admin/profile`: `{fullName,phone}`; name required/max150, optional phone max20 with8–15digits and optional separators. Trim input; blank phone stored as null. Returns saved profile.
+- `PUT /api/admin/profile`: `{fullName,phone}`; name required/max150, optional phone: exactly 10 digits starting with 0 (e.g. `0912345678`), else 400 `errors.Phone`. Trim input; blank phone stored as null. Returns saved profile.
 - Both require role admin. User ID comes exclusively from the JWT NameIdentifier. Additional request IDs/emails/roles are ignored. No password/hash/token-version data exposed.
 - Email and role cannot be edited through this endpoint. Existing password change remains separate and only shown on Admin Profile.
 

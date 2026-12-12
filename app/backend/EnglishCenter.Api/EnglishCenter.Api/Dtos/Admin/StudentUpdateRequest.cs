@@ -12,6 +12,7 @@ public class StudentUpdateRequest
 
     [Required(ErrorMessage = "Số điện thoại là bắt buộc")]
     [StringLength(20)]
+    [VnPhone]
     public string Phone { get; set; } = "";
 
     [StringLength(300)]
@@ -21,6 +22,7 @@ public class StudentUpdateRequest
     public string? ParentName { get; set; }
 
     [StringLength(20)]
+    [VnPhone]
     public string? ParentPhone { get; set; }
 
     [RegularExpression("^(Studying|OnHold|Dropped)$", ErrorMessage = "Trạng thái phải là Studying, OnHold hoặc Dropped")]
